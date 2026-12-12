@@ -105,7 +105,7 @@
     // 통계
     '인증서 보러 가기 →': ['See certificates →', '証明書を見る →'], '닫고 인증서 보기 →': ['Close and see certificates →', '閉じて証明書を見る →'],
     '사진 저장': ['Save image', '画像を保存'], '링크 공유': ['Share link', 'リンクを共有'], '저장 중…': ['Saving…', '保存中…'],
-    '상세보기': ['Details', '詳しく'], '앞면 보기': ['Front', '表を見る'], '접기': ['Collapse', 'たたむ'], '집계 기준': ['How it’s counted', '集計の基準'],
+    '상세보기': ['Details', '詳しく'], '눌러서 열기': ['Tap to open', 'タップして開く'], '인증서 열기': ['Open certificate', '証明書を開く'], '앞면 보기': ['Front', '表を見る'], '접기': ['Collapse', 'たたむ'], '집계 기준': ['How it’s counted', '集計の基準'],
     '이전 카드': ['Previous card', '前のカード'], '다음 카드': ['Next card', '次のカード'],
     '대화 정리': ['Organizing chat', 'トーク整理'], '기록 측정': ['Measuring records', '記録を測定'], '기관 배정': ['Assigning issuers', '発行機関を割り当て'],
     '대표 인증서 선정': ['Picking top certificates', '代表証明書を選定'], '발급 순번 기록': ['Recording serials', '発行番号を記録'],
