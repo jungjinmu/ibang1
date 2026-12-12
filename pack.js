@@ -33,6 +33,7 @@
     '<div class="pk-people"></div>' +
     '<div class="pk-scene">' +
       '<div class="pk-bag pk-bagback" aria-hidden="true"></div>' +
+      '<div class="pk-glow" aria-hidden="true"></div>' +
       '<div class="pk-stack"></div>' +
       '<div class="pk-bag pk-bagfront" role="button" tabindex="0" aria-label="팩 열기">' +
         '<div class="pk-strip" aria-hidden="true"></div>' +
@@ -45,7 +46,7 @@
   header.after(stage);
   var scene = stage.querySelector('.pk-scene'), stack = stage.querySelector('.pk-stack'), info = stage.querySelector('.pk-info');
   var back = stage.querySelector('.pk-bagback'), front = stage.querySelector('.pk-bagfront'), strip = stage.querySelector('.pk-strip'), body = stage.querySelector('.pk-body');
-  var face = stage.querySelector('.pk-face'), next = stage.querySelector('.pk-next'), skip = stage.querySelector('.pk-skip'), peopleSlot = stage.querySelector('.pk-people');
+  var glow = stage.querySelector('.pk-glow'), face = stage.querySelector('.pk-face'), next = stage.querySelector('.pk-next'), skip = stage.querySelector('.pk-skip'), peopleSlot = stage.querySelector('.pk-people');
 
   var phase = 'idle', curKey = '', reals = [], cards = [], total = 0, G = null, peopleHome = null;
 
@@ -65,13 +66,18 @@
 
   /* ---------- 크기 · 위치 ---------- */
   var RATIO = 1.75;
-  function measureRatio(c) { var x = c.querySelector('.tkx'); if (!x) return; var prev = x.style.zoom; x.style.zoom = 1; var h = c.offsetHeight, w = c.offsetWidth; x.style.zoom = prev; if (w && h) RATIO = h / w; }
+  /* 가장 긴 카드 기준으로 팩 크기를 정함 (진단서처럼 긴 카드가 팩 밖으로 삐져나오지 않게) */
+  function measure() {
+    var pw = stack.style.width, mx = 0; stack.style.width = '360px';
+    cards.forEach(function (w) { var t = w.querySelector('.tk3d'), x = w.querySelector('.tkx'); if (x) x.style.zoom = 1; var h = t ? t.offsetHeight : 0; if (h > mx) mx = h; });
+    stack.style.width = pw; if (mx) RATIO = mx / 360;
+  }
   function geo() {
     var W = scene.clientWidth || main.clientWidth, vh = innerHeight, wide = W >= 860;
     var avail = vh - (scene.getBoundingClientRect().top + scrollY) - 18, H, CW;
-    if (wide) { H = Math.max(520, avail); CW = Math.min(340, (H - 80) / RATIO, (H - 48) / 1.09 / RATIO, W * 0.4); }
+    if (wide) { H = Math.max(520, avail); CW = Math.min(340, (H - 80) / RATIO, (H - 48) / 1.13 / RATIO, W * 0.4); }
     else { CW = Math.min(280, W * 0.64, (vh * 0.5) / RATIO); }
-    var CH = CW * RATIO, PW = CW * 1.16, PH = CH * 1.09;
+    var CH = CW * RATIO, PW = CW * 1.16, PH = CH * 1.13;
     if (!wide) H = CH + 30 + PH * 0.3;
     var g = { W: W, H: H, wide: wide, CW: CW, CH: CH, PW: PW, PH: PH };
     g.sBag = { x: (W - PW) / 2, y: wide ? Math.max(20, (H - PH) / 2) : 16 };
@@ -120,10 +126,10 @@
     var w = document.createElement('div'); w.className = 'pk-c'; w.appendChild(c); w._real = real;
     return w;
   }
-  function restack(animate) {
+  function restack(animate, flush) {
     cards.forEach(function (w, i) {
-      w.style.transition = animate ? 'transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s' : 'none';
-      w.style.transform = 'translateY(' + (i * 9) + 'px) scale(' + (1 - i * 0.035).toFixed(3) + ')';
+      w.style.transition = animate ? 'transform .5s cubic-bezier(.3,1.35,.5,1),opacity .3s' : 'none';
+      w.style.transform = flush ? 'none' : 'translateY(' + (i * 9) + 'px) scale(' + (1 - i * 0.035).toFixed(3) + ')';
       w.style.opacity = i < 4 ? 1 : 0; w.style.zIndex = 100 - i;
       w.setAttribute('aria-hidden', i ? 'true' : 'false'); if ('inert' in w) w.inert = !!i;
     });
@@ -141,15 +147,72 @@
       extra = m.innerHTML;
     }
     info.innerHTML =
-      '<div class="pk-i-hd"><span class="pk-i-type">' + esc(TYPE[o.type] || o.type || '') + (o.issuer ? ' · ' + esc(o.issuer) : '') + '</span><span class="pk-i-n">' + (i + 1) + ' / ' + total + '</span></div>' +
+      '<div class="pk-i-hd">' + (o.issuer && IB.issuerBadge ? '<span class="pk-i-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
+        '<span class="pk-i-org"><b>' + esc(o.issuer || '') + '</b><span class="pk-i-type">' + esc(TYPE[o.type] || o.type || '') + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
+        '<span class="pk-i-n">' + (i + 1) + ' / ' + total + '</span></div>' +
       '<h2 class="pk-i-title">' + esc(o.title || '') + '</h2>' +
       '<p class="pk-i-who">' + esc(o.name || '') + '</p>' +
       (stats.length ? '<div class="pk-i-stats">' + stats.map(function (s) { return '<div><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
       (d.crit ? '<blockquote class="pk-i-crit">' + esc(d.crit) + '</blockquote>' : '') +
       (extra ? '<div class="pk-i-more">' + extra + '</div>' : '');
     var mi = info.querySelector('.pk-i-more'); if (mi) requestAnimationFrame(function () { requestAnimationFrame(function () { mi.classList.add('on'); }); });
-    if (!reduce) info.animate([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
     info.scrollTop = 0;
+    if (reduce) return;
+    /* 위에서부터 차례로 들어옴. 방향은 카드마다 조금씩 다르게 */
+    var from = ['translateY(16px)', 'translateX(22px)', 'translateY(-12px) scale(.98)'][i % 3], k = 0;
+    [].slice.call(info.querySelectorAll('.pk-i-hd,.pk-i-title,.pk-i-who,.pk-i-stats>div,.pk-i-crit,.pk-i-more>section')).forEach(function (e) {
+      e.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 40 + k++ * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    });
+    var bd = info.querySelector('.pk-i-badge'); if (bd) bd.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15) rotate(6deg)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
+    info.querySelectorAll('.pk-i-stats b').forEach(function (b, j) { countUp(b, 650 + j * 120, 160 + j * 60); });
+    var arc = info.querySelector('.tk-gauge .g1'); if (arc && arc.getTotalLength) { var L = arc.getTotalLength(); arc.style.strokeDasharray = L; arc.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 900, delay: 300, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); }
+  }
+
+  function countUp(el, ms, delay) {
+    var m = /^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/.exec(el.textContent); if (!m) return;
+    var to = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, t0 = 0; if (!isFinite(to) || to === 0) return;
+    var fmt = function (v) { return m[1] + v.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3]; };
+    el.textContent = fmt(0);
+    setTimeout(function () { requestAnimationFrame(function step(t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(dec ? Math.round(to * e * Math.pow(10, dec)) / Math.pow(10, dec) : Math.round(to * e)); if (p < 1) requestAnimationFrame(step); }); }, delay);
+  }
+
+  /* ---------- 효과 ---------- */
+  var PAL = ['#004BFA', '#F86227', '#FFE45C', '#FFEEDB', '#272727'], GOLD = ['#FFE45C', '#E2B400', '#FFF4C2', '#C8961E', '#FFFFFF'];
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  /* 종이 조각 · 별 튀기기 (scene 좌표) */
+  function burst(x, y, n, o) {
+    if (reduce) return; o = o || {};
+    for (var i = 0; i < n; i++) {
+      var e = document.createElement('i'); e.className = 'pk-bit' + (o.star ? ' star' : '');
+      var col = (o.pal || PAL)[i % (o.pal || PAL).length];
+      if (o.star) { e.textContent = '✦'; e.style.color = col; } else e.style.background = col;
+      e.style.left = x + 'px'; e.style.top = y + 'px';
+      var a = rnd(o.a0 == null ? -160 : o.a0, o.a1 == null ? -20 : o.a1) * Math.PI / 180, d = rnd(o.d0 || 80, o.d1 || 220), dx = Math.cos(a) * d, dy = Math.sin(a) * d, r = rnd(-540, 540);
+      scene.appendChild(e);
+      e.animate([{ transform: 'translate(-50%,-50%) scale(' + (o.star ? .2 : 1) + ')', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + dx.toFixed(0) + 'px),calc(-50% + ' + dy.toFixed(0) + 'px)) rotate(' + (r * .6).toFixed(0) + 'deg) scale(1)', opacity: 1, offset: .55 },
+        { transform: 'translate(calc(-50% + ' + (dx * 1.15).toFixed(0) + 'px),calc(-50% + ' + (dy + (o.star ? -10 : 90)).toFixed(0) + 'px)) rotate(' + r.toFixed(0) + 'deg) scale(' + (o.star ? 0 : .8) + ')', opacity: 0 }],
+        { duration: rnd(800, 1300), delay: rnd(0, 90), easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' }).onfinish = function () { this.effect.target.remove(); };
+    }
+  }
+  function scenePt(el, fx, fy) { var r = el.getBoundingClientRect(), s = scene.getBoundingClientRect(); return { x: r.left - s.left + r.width * fx, y: r.top - s.top + r.height * fy }; }
+  /* 카드가 맨 위로 올라올 때: 문서 종류마다 다른 등장 */
+  function reveal(w) {
+    if (reduce || !w) return;
+    var o = data(w._real), t = w.querySelector('.tk3d'), x = w.querySelector('.tkx'), st = w.querySelector('.tk-stamp'); if (!x) return;
+    var fx = function (cls, ms) { var e = document.createElement('i'); e.className = 'pk-fx ' + cls; x.appendChild(e); setTimeout(function () { e.remove(); }, ms); return e; };
+    t.animate([{ transform: 'scale(.95)' }, { transform: 'scale(1.035)', offset: .45 }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    if (st) {
+      var ang = ['-26deg', '18deg', '-8deg'][Math.floor(Math.random() * 3)];
+      st.animate([{ transform: 'scale(2.4) rotate(' + ang + ')', opacity: 0 }, { transform: 'scale(.9)', opacity: 1, offset: .62 }, { transform: 'none', opacity: .88 }], { duration: 460, delay: 260, easing: 'cubic-bezier(.5,0,.6,1.4)', fill: 'backwards', composite: 'add' });
+      var ring = document.createElement('i'); ring.className = 'pk-fx-ring'; st.appendChild(ring); setTimeout(function () { ring.remove(); }, 1200);
+    }
+    var ty = o.type;
+    if (ty === '표창장') { fx('pk-fx-shine gold', 1300); setTimeout(function () { var p = scenePt(w, .5, .12); burst(p.x, p.y, 22, { pal: GOLD, d0: 60, d1: 200 }); }, 320); }
+    else if (ty === '질병') { fx('pk-fx-scan', 1500); }
+    else if (ty === '고발서') { fx('pk-fx-alarm', 1200); t.animate([{ transform: 'none' }, { transform: 'translateX(-7px) rotate(-1deg)' }, { transform: 'translateX(6px) rotate(1deg)' }, { transform: 'translateX(-4px)' }, { transform: 'none' }], { duration: 420, delay: 300, composite: 'add' }); }
+    else if (ty === '칭호') { fx('pk-fx-shine', 1200); setTimeout(function () { var p = scenePt(w, .5, .4); burst(p.x, p.y, 14, { star: true, pal: GOLD, a0: -180, a1: 180, d0: 90, d1: 190 }); }, 300); }
+    else { fx('pk-fx-shine', 1200); }
   }
 
   /* ---------- 단계 ---------- */
@@ -166,7 +229,7 @@
     stack.innerHTML = ''; cards = list.map(cloneOf); total = cards.length;
     cards.forEach(function (w) { stack.appendChild(w); });
     drawFace(personName() || data(list[list.length - 1]).name || '', total);
-    measureRatio(cards[0]); layout('sealed'); restack(false);
+    measure(); layout('sealed'); restack(false, true);
     info.innerHTML = ''; stack.style.zIndex = 2;
     strip.style.transform = strip.style.opacity = '';
     [back, front, stack, strip].forEach(function (e) { e.getAnimations().forEach(function (a) { a.cancel(); }); e.style.transform = ''; });
@@ -193,22 +256,34 @@
     T(strip, [{ offset: 0, transform: 'none', opacity: 1 }, { offset: 0.2, transform: 'none', opacity: 1, easing: 'cubic-bezier(.3,0,.6,1)' },
       { offset: 0.42, transform: 'translate(46px,-110px) rotate(24deg)', opacity: 0 }, { offset: 1, transform: 'translate(46px,-110px) rotate(24deg)', opacity: 0 }], DUR);
     setTimeout(function () { stack.style.zIndex = 5; }, D(DUR * 0.55));
+    if (!reduce) {
+      glow.style.left = (g.sBag.x + g.PW / 2) + 'px'; glow.style.top = (g.sBag.y + g.PH * 0.1) + 'px'; glow.style.width = glow.style.height = (g.PW * 2) + 'px';
+      glow.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.2)' }, { opacity: 0, offset: .22 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .42 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.5)' }], { duration: DUR, fill: 'both' });
+      setTimeout(function () { var p = scenePt(front, .5, .06); burst(p.x, p.y, 34, { a0: -165, a1: -15, d0: 120, d1: 300 }); }, DUR * 0.3);
+    }
     setTimeout(function () {
       if (phase !== 'opening') return;
       phase = 'review'; stage.className = 'pk pk-review' + (G.wide ? ' pk-wide' : '');
-      drawInfo(0); next.focus({ preventScroll: true });
+      restack(true); drawInfo(0); reveal(cards[0]); next.focus({ preventScroll: true });
       if (!reduce && cards[0]) cards[0].animate([{ transform: 'none' }, { transform: 'translateX(26px) rotate(2deg)' }, { transform: 'none' }, { transform: 'translateX(16px) rotate(1deg)' }, { transform: 'none' }], { duration: 1100, delay: 350, easing: 'ease-in-out', composite: 'add' });
     }, D(DUR));
   }
   function advance(fromDrag) {
     if (phase !== 'review' || !cards.length) return;
-    var w = cards.shift(), dx = G.W, last = !cards.length;
-    w.style.transition = 'none';
-    var cur = w.style.transform || 'none';
-    var a = w.animate([{ transform: fromDrag || cur, opacity: 1 }, { transform: 'translate(' + dx + 'px,-40px) rotate(26deg)', opacity: 0 }], { duration: D(420), easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+    var w = cards.shift(), X = G.W, last = !cards.length;
+    w.style.transition = 'none'; w.style.zIndex = 200;
+    var s0 = fromDrag || 'translate(0px,0px) rotate(0deg)';
+    /* 넘길 때마다 다른 퇴장: 던지기 · 포물선 · 회전 · 뒤집기 */
+    var V = [
+      [{ transform: s0 }, { transform: 'translate(' + X + 'px,-130px) rotate(30deg)', opacity: .2 }],
+      [{ transform: s0 }, { transform: 'translate(' + (X * .38).toFixed(0) + 'px,-190px) rotate(14deg)', offset: .45 }, { transform: 'translate(' + (X * 1.05).toFixed(0) + 'px,110px) rotate(52deg)', opacity: .2 }],
+      [{ transform: s0 + ' scale(1)' }, { transform: 'translate(' + (X * .95).toFixed(0) + 'px,40px) rotate(220deg) scale(.55)', opacity: 0 }],
+      [{ transform: 'perspective(900px) ' + s0 + ' rotateY(0deg)' }, { transform: 'perspective(900px) translate(' + (X * .3).toFixed(0) + 'px,-30px) rotate(6deg) rotateY(-70deg)', offset: .4 }, { transform: 'perspective(900px) translate(' + (X * .95).toFixed(0) + 'px,-10px) rotate(12deg) rotateY(-110deg)', opacity: 0 }]];
+    var v = (advance.n = ((advance.n || 0) + 1 + Math.floor(Math.random() * 3)) % V.length);
+    var a = w.animate(V[v], { duration: D([420, 560, 520, 540][v]), easing: ['cubic-bezier(.3,.6,.4,1)', 'cubic-bezier(.35,.1,.5,1)', 'cubic-bezier(.4,0,.6,1)', 'cubic-bezier(.4,.1,.5,1)'][v], fill: 'forwards' });
     a.onfinish = function () { w.remove(); };
     restack(true);
-    if (last) finish(true); else drawInfo(total - cards.length);
+    if (last) finish(true); else { drawInfo(total - cards.length); setTimeout(function () { reveal(cards[0]); }, D(120)); }
   }
   function finish(anim) {
     if (phase === 'idle' || phase === 'closing') return;
@@ -217,8 +292,8 @@
     var r = (wasSealed ? front : stack).getBoundingClientRect(), origin = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: G ? G.CW : 300 };
     if (!anim || reduce) { lay(null); return; }
     info.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-    [back, front].forEach(function (b) { b.getAnimations().forEach(function (a) { a.commitStyles && a.commitStyles(); a.cancel(); }); b.animate([{ transform: b.style.transform || 'none' }, { transform: 'translateY(' + (G.H + 80) + 'px)' }], { duration: 560, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }); });
-    setTimeout(function () { lay(origin); }, wasSealed ? 120 : 520);
+    [back, front].forEach(function (b) { b.getAnimations().forEach(function (a) { a.commitStyles && a.commitStyles(); a.cancel(); }); b.animate([{ transform: b.style.transform || 'none' }, { transform: 'translateY(-26px) rotate(4deg)', offset: .25 }, { transform: 'translate(-60px,' + (G.H + 120) + 'px) rotate(-28deg)' }], { duration: 640, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' }); });
+    setTimeout(function () { lay(origin); }, wasSealed ? 120 : 560);
   }
   /* 카드를 화면에 깔기 */
   function lay(origin) {
@@ -230,9 +305,14 @@
     list.forEach(function (el, i) {
       var b = el.getBoundingClientRect(); if (!b.width) return;
       var dx = origin.x - (b.left + b.width / 2), dy = origin.y - (b.top + b.height / 2), s = Math.max(0.4, Math.min(1.6, origin.w / b.width));
-      el.animate([{ transform: 'translate(' + dx.toFixed(0) + 'px,' + dy.toFixed(0) + 'px) scale(' + s.toFixed(3) + ') rotate(' + (i % 2 ? 4 : -4) + 'deg)', opacity: 0 },
-        { offset: 0.12, opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: i * 70, easing: 'cubic-bezier(.2,.75,.25,1.04)', fill: 'backwards' });
+      var r0 = rnd(-24, 24).toFixed(1), mid = 'translate(' + (dx * .25).toFixed(0) + 'px,' + (dy * .25 - 40).toFixed(0) + 'px) rotate(' + (r0 * -.3).toFixed(1) + 'deg) scale(1.04)';
+      el.animate([{ transform: 'translate(' + dx.toFixed(0) + 'px,' + dy.toFixed(0) + 'px) scale(' + s.toFixed(3) + ') rotate(' + r0 + 'deg)', opacity: 0 },
+        { offset: 0.1, opacity: 1 }, { offset: 0.72, transform: mid }, { transform: 'none', opacity: 1 }], { duration: rnd(720, 900), delay: i * 75, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'backwards' });
     });
+    if (!reduce) { var c = document.createElement('div'); c.className = 'pk-rain'; document.body.appendChild(c);
+      for (var j = 0; j < 40; j++) { var b = document.createElement('i'); b.style.left = rnd(0, 100) + 'vw'; b.style.background = PAL[j % 4]; c.appendChild(b);
+        b.animate([{ transform: 'translateY(-30px) rotate(0)', opacity: 1 }, { transform: 'translate(' + rnd(-80, 80).toFixed(0) + 'px,' + rnd(55, 95).toFixed(0) + 'vh) rotate(' + rnd(-720, 720).toFixed(0) + 'deg)', opacity: 0 }], { duration: rnd(1400, 2400), delay: rnd(0, 500), easing: 'cubic-bezier(.2,.5,.4,1)', fill: 'both' }); }
+      setTimeout(function () { c.remove(); }, 3200); }
     main.querySelectorAll('h2,.people,.it .r,.issuer-grid,#issuerResult').forEach(function (e) { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 250 + list.length * 40, fill: 'backwards' }); });
   }
 
