@@ -140,6 +140,10 @@ async function verify(browser,base,width,archive){
   await page.locator('#people button').first().waitFor();
   assert.equal(await page.locator('#people button').count(),3);
   await page.locator('#people button').filter({hasText:'Fixture C'}).click();
+  // 카드팩(pack.js): 처음 보는 사람의 팩은 덮여 있음 → 건너뛰기로 바로 펼친 화면
+  await page.locator('.pk-name').filter({hasText:'Fixture C'}).waitFor();
+  await page.locator('#pkSkip').click();
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   assert.equal(await page.locator('#rep [data-ib-box]').count(),1);
   assert.match(await page.locator('#rep').textContent(),/대화 참여 인증서/);
   assert.doesNotMatch(await page.locator('#people').textContent(),/자격 미달/);
