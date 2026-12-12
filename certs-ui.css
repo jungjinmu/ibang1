@@ -120,3 +120,36 @@ main.wrap>section>h2,#sharedLbl{display:flex;align-items:baseline;gap:10px;margi
 /* 1:1 대결 판이 머리 띠의 둥근 모서리 밑으로 이어지게 */
 .top{position:relative;z-index:2}
 .top + .battle:not([hidden]){margin-top:-28px;padding-top:62px}
+
+/* ---------- 인증서 여는 연출 (card-open.js) ----------
+   뒷면으로 올라옴 → 뒤집힘 → 도장 쾅 → 빛 한 번 지나감 */
+.tk3d.tk-pre{opacity:0}
+.tk3d.tk-opening{animation:tkOpen 1150ms var(--tk-d,0ms) both;will-change:transform,opacity}
+@keyframes tkOpen{
+  0%{opacity:0;transform:perspective(1400px) translateY(64px) scale(.86) rotateY(-180deg);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+  30%{opacity:1;transform:perspective(1400px) translateY(0) scale(1) rotateY(-180deg);animation-timing-function:cubic-bezier(.55,0,.9,.55)}
+  54%{transform:perspective(1400px) translateY(-8px) scale(1.04) rotateY(-90deg);animation-timing-function:cubic-bezier(.1,.45,.3,1)}
+  80%{transform:perspective(1400px) translateY(0) scale(1) rotateY(7deg);animation-timing-function:ease-in-out}
+  100%{opacity:1;transform:perspective(1400px) translateY(0) scale(1) rotateY(0)}
+}
+.tk-back{position:absolute;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none;
+  background:repeating-linear-gradient(135deg,rgba(255,238,219,.07) 0 2px,transparent 2px 14px),#004BFA;color:#FFEEDB}
+.tk-back::before{content:'';position:absolute;inset:14px;border:1.5px solid rgba(255,238,219,.45);border-radius:10px}
+.tk-back-in{transform:scaleX(-1);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.tk-back-mark{width:92px;height:92px;border-radius:50%;border:2px solid rgba(255,238,219,.7);display:grid;place-items:center}
+.tk-back-mark svg{width:52px;height:52px}
+.tk-back b{font-size:28px;font-weight:900;letter-spacing:-.02em}
+.tk-back span{font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.24em;opacity:.75}
+.tk-opening .tk-back{animation:tkBack 1150ms var(--tk-d,0ms) both}
+@keyframes tkBack{0%,53.8%{opacity:1}54%,100%{opacity:0}}
+.tk-opening .tk-stamp{animation:tkStamp .44s calc(var(--tk-d,0ms) + 820ms) both}
+@keyframes tkStamp{
+  0%{opacity:0;transform:rotate(-14deg) scale(2.2)}
+  62%{opacity:.95;transform:rotate(-14deg) scale(.9)}
+  100%{opacity:.88;transform:rotate(-14deg) scale(1)}
+}
+.tk-swipe{position:absolute;inset:0;z-index:19;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);transform:translateX(-110%)}
+.tk-opening .tk-swipe{animation:tkSwipe .75s calc(var(--tk-d,0ms) + 700ms) cubic-bezier(.4,0,.2,1) both}
+@keyframes tkSwipe{0%{opacity:1;transform:translateX(-110%)}100%{opacity:1;transform:translateX(110%)}}
+@media (prefers-reduced-motion:reduce){.tk3d.tk-pre{opacity:1}.tk-opening,.tk-opening *{animation:none!important}.tk-back,.tk-swipe{display:none}}
