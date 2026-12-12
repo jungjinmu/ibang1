@@ -26,22 +26,23 @@ body{background:#004BFA;color:#fff;overflow-x:clip}
 .top{position:relative;z-index:6;padding:20px max(4vw,18px) 0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:28px 40px}
 h1{margin:0;font-weight:900;font-size:clamp(52px,10.4vw,150px);line-height:1.08;letter-spacing:-.055em}
 h1 span{display:inline-block;margin-left:1.1em}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:76px;padding:0 40px;background:#F86227;color:#272727;border:0;border-radius:999px;font-weight:900;font-size:26px;letter-spacing:-.8px;text-decoration:none;box-shadow:0 14px 30px rgba(0,14,70,.3);transition:transform .15s,box-shadow .15s;white-space:nowrap;cursor:pointer;font-family:inherit}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:88px;padding:0 44px;background:#F86227;color:#272727;border:2.5px solid #272727;font-weight:900;font-size:28px;letter-spacing:-.8px;text-decoration:none;box-shadow:8px 8px 0 #272727;white-space:nowrap;cursor:pointer;font-family:inherit}
 .cta-g{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
-.how-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border:1.5px solid rgba(255,255,255,.6);border-radius:999px;color:#fff;font-weight:800;font-size:16px;text-decoration:none;transition:background .15s,color .15s}
+.how-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border:2.5px solid #fff;border-radius:999px;color:#fff;font-weight:800;font-size:16px;text-decoration:none;transition:background .15s,color .15s}
 .how-btn:hover{background:#fff;color:#004BFA}
 .how-btn svg{flex:none}
-.cta:hover{transform:translateY(-2px);box-shadow:0 18px 36px rgba(0,14,70,.36)}
-.cta:active{transform:translateY(1px);box-shadow:0 8px 18px rgba(0,14,70,.3)}
+.cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #272727}
 .fan{position:relative;flex:1;min-height:var(--fan-h,520px);margin-top:28px}
 .fan .tk{position:absolute;left:50%;bottom:0;width:360px;transform-origin:50% 100%;transform:translateX(-50%)}
 .fan .tk[hidden]{display:none}
+/* 히어로 카드는 무광: 반짝이는 빛 반사 층을 끔 */
+.fan .tk-glare,.fan .tk-sheen{display:none}
 /* 히어로: 파란 바탕에 어울리는 부드러운 남색 그림자 (딱딱한 판은 기울일 때 따로 놀아서 뺌) */
 .fan .tk-sh{left:3%;right:3%;top:5%;bottom:-3%}
 .fan .tk-sh::before{border-radius:24px;background:rgba(0,14,70,.55);filter:blur(22px);transform:translateY(22px)}
 .fan .badge{z-index:2}
-.badge{position:absolute;right:-26px;top:-18px;padding:8px 12px;background:#FFEEDB;color:#272727;border:2px solid #272727;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px;transform:rotate(-14deg)}
-@media(max-width:700px){.cta{font-size:21px;min-height:64px;padding:0 24px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.cta-g{width:100%}.fan{margin-top:22px}}
+.badge{position:absolute;right:-26px;top:-18px;padding:8px 12px;background:#FF5CA8;color:#272727;border:2px solid #272727;font-family:'Unbounded',sans-serif;font-weight:800;font-size:13px;transform:rotate(-14deg)}
+@media(max-width:700px){.cta{font-size:22px;min-height:72px;padding:0 26px;width:100%;justify-content:center}.hd .brand span{font-size:24px}.hd .brand svg{width:38px;height:38px}.pill{display:none}.cta-g{width:100%}.fan{margin-top:22px}}
 /* 버전 칩 (디자인 담당) */
 .hero-legal{position:absolute;right:clamp(10px,2vw,24px);bottom:clamp(10px,2vw,20px);z-index:20;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px;padding:4px;border-radius:999px;background:rgba(10,12,40,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .hero-legal a{padding:5px 10px;border-radius:999px;color:#fff;font-size:12px;font-weight:700;text-decoration:none;white-space:nowrap;opacity:.88}
@@ -49,16 +50,16 @@ h1 span{display:inline-block;margin-left:1.1em}
 @media(max-width:420px){.hero-legal a{padding:5px 7px;font-size:11px}}
 .hd-l{display:flex;align-items:center;gap:14px;min-width:0}
 .ver{position:relative;display:inline-flex;flex:none}
-.ver-tag{display:inline-flex;align-items:center;height:28px;background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:7px;font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em}
-.ver-tag i{align-self:stretch;display:grid;place-items:center;padding:0 7px;border-right:1.5px dashed rgba(255,255,255,.45);font:800 11px/1 'Unbounded',sans-serif;font-style:normal}
+.ver-tag{display:inline-flex;align-items:center;height:30px;background:#FFE45C;color:#272727;border:2px solid #272727;border-radius:7px;box-shadow:2px 2px 0 #272727;font:500 12px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:-.02em;transform:rotate(-3deg)}
+.ver-tag i{align-self:stretch;display:grid;place-items:center;padding:0 7px;border-right:1.5px dashed #272727;font:800 11px/1 'Unbounded',sans-serif;font-style:normal}
 .ver-tag b{font-weight:500;padding:0 2px 0 8px}
-#siteVersionCheck{position:relative;width:26px;height:26px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer}
+#siteVersionCheck{position:relative;width:26px;height:26px;margin:0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:#272727;display:grid;place-items:center;cursor:pointer}
 #siteVersionCheck[hidden]{display:none}
 #siteVersionCheck::after{content:'';position:absolute;inset:-9px}
-#siteVersionCheck:hover{background:rgba(255,255,255,.15)}
+#siteVersionCheck:hover{background:rgba(0,0,0,.1)}
 #siteVersionCheck:disabled svg{animation:verSpin .8s linear infinite}
 @keyframes verSpin{to{transform:rotate(360deg)}}
-.ver.has-new .ver-tag::after{content:'';position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:#F86227}
+.ver.has-new .ver-tag::after{content:'';position:absolute;top:-5px;right:-5px;width:10px;height:10px;border-radius:50%;background:#F86227;border:2px solid #272727}
 .ver-pop{position:absolute;top:calc(100% + 10px);left:0;z-index:30;display:flex;align-items:center;gap:6px;white-space:nowrap}
 #siteVersionStatus{position:relative;padding:7px 10px;border-radius:8px;background:#272727;color:#fff;font-size:12px;font-weight:700;transition:opacity .3s,visibility .3s}
 #siteVersionStatus::before{content:'';position:absolute;top:-5px;left:16px;border:5px solid transparent;border-top:0;border-bottom-color:#272727}
@@ -198,7 +199,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
         <span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span>
       </span>
     </span>
-    <span class="hd-r"><span data-lang-slot></span></span>
+    <span class="hd-r"><span data-lang-slot></span><button class="pill" type="button" data-open>인증서 발급받기</button></span>
   </header>
   <div class="top">
     <h1>올해 우리 대화<br><span>정체가 뭐야?</span></h1>
@@ -281,11 +282,11 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
 const T = [
-  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '대화자산운용', type: '인증서', title: '대화자산 잔고증명서', name: '지우', rid: 'R095', stats: [['누적 메시지', '4,812'], ['활동일', '301일'], ['방 안 지분', '32%'], ['최장 연속', '43일']], look: Object.assign(F('실버 크롬'), { noise: 23, edge: 3, serial: 38412 }) } },
-  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '쌍방인증원', type: '인증서', title: '쌍방 통행 허가증', name: '서연', rid: 'R092', stats: [['보낸 메시지', '2,104'], ['받은 메시지', '2,087'], ['지분', '50 : 50'], ['차이', '17개']], look: Object.assign(F('펄'), { noise: 47, edge: 6, serial: 38419 }) } },
-  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: '대화징계위원회', type: '고발서', title: '무의미 웃음 남발 고발장', name: '민준', rid: 'R100', stats: [['해당 건수', '31건'], ['평가 질문', '96건'], ['비율', '32%'], ['최장 연속', 'ㅋ 6회']], look: Object.assign(F('블랙 크롬'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
-  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '답장속도측정소', type: '표창장', title: '칼답 마스터 표창장', name: '하린', rid: 'R043', stats: [['답장 중앙값', '1분'], ['응답 수', '2,140건'], ['5분 내 답장', '81%'], ['순위', '6명 중 1위']], look: Object.assign(F('크림 페이퍼'), { noise: 61, edge: 1, serial: 38433 }) } },
-  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '채팅질병관리청', type: '질병', title: '초성 통신 증후군', name: '도윤', rid: 'R113', stats: [['초성 메시지', '1,204개'], ['비율', '18%'], ['활동일', '188일'], ['중증도', '3단계']], look: Object.assign(F('감열지'), { noise: 89, edge: 10, serial: 38440, paper: true }) } }
+  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '대화자산운용', type: '인증서', title: '대화자산 잔고증명서', name: '지우', rid: 'R095', stats: [['누적 메시지', '4,812'], ['활동일', '301일'], ['방 안 지분', '32%'], ['최장 연속', '43일']], look: Object.assign(F('스모크'), { noise: 23, edge: 3, serial: 38412 }) } },
+  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '쌍방인증원', type: '인증서', title: '쌍방 통행 허가증', name: '서연', rid: 'R092', stats: [['보낸 메시지', '2,104'], ['받은 메시지', '2,087'], ['지분', '50 : 50'], ['차이', '17개']], look: Object.assign(F('라일락'), { noise: 47, edge: 6, serial: 38419 }) } },
+  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: '대화징계위원회', type: '고발서', title: '무의미 웃음 남발 고발장', name: '민준', rid: 'R100', stats: [['해당 건수', '31건'], ['평가 질문', '96건'], ['비율', '32%'], ['최장 연속', 'ㅋ 6회']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
+  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '답장속도측정소', type: '표창장', title: '칼답 마스터 표창장', name: '하린', rid: 'R043', stats: [['답장 중앙값', '1분'], ['응답 수', '2,140건'], ['5분 내 답장', '81%'], ['순위', '6명 중 1위']], look: Object.assign(F('크라프트'), { noise: 61, edge: 1, serial: 38433 }) } },
+  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '채팅질병관리청', type: '질병', title: '초성 통신 증후군', name: '도윤', rid: 'R113', stats: [['초성 메시지', '1,204개'], ['비율', '18%'], ['활동일', '188일'], ['중증도', '3단계']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38440, paper: true }) } }
 ];
 const fan = document.getElementById('fan');
 fan.innerHTML = T.map((t) => '<div class="tk">' + IB.ticket(Object.assign({ room: '야식 원정대', compact: true }, t.o)) + (t.badge ? '<div class="badge">NEW 2026</div>' : '') + '</div>').join('');
@@ -295,16 +296,18 @@ function layFan() {
   const narrow = W < 700, use = narrow ? [1, 2, 3] : [0, 1, 2, 3, 4];
   const H = cards[2].offsetHeight || 660;
   const free = innerHeight - (fan.getBoundingClientRect().top + scrollY);
-  const sW = W < 420 ? .5 : W < 520 ? .56 : W < 900 ? .7 : W < 1280 ? .86 : W < 1800 ? 1 : 1.12;
-  const s = Math.max(narrow ? .42 : .5, Math.min(sW, free / (H * .55)));
-  const vis = Math.max(H * s * .5, Math.min(H * s * .88, free)), cut = H * s - vis;
-  const cw = 360 * s, span = Math.min(W, 1560) - cw - 24, step = Math.min((narrow ? 210 : 280) * s, span / (use.length - 1));
+  const sW = W < 420 ? .42 : W < 520 ? .46 : W < 900 ? .56 : W < 1280 ? .64 : W < 1800 ? .72 : .8;
+  const s = Math.max(narrow ? .38 : .44, Math.min(sW, free / (H * .45)));
+  /* 카드는 위쪽 58%만 보이게 화면 아래로 내림 */
+  const show = narrow ? .7 : .58, vis = Math.max(H * s * .42, Math.min(H * s * show, free)), cut = H * s - vis;
+  /* 겹침은 카드 폭의 22%만, 전체 묶음은 가운데 */
+  const cw = 360 * s, span = Math.min(W, 1400) - cw - 24, step = Math.min(cw * .78, span / (use.length - 1));
   cards.forEach((c, i) => {
     const k = use.indexOf(i); c.hidden = k < 0; if (k < 0) return;
     const d = k - (use.length - 1) / 2, a = Math.abs(d);
     c.style.left = 'calc(50% + ' + Math.round(d * step) + 'px)';
     c.style.zIndex = String(10 - Math.round(a * 2) + (d < 0 ? 1 : 0));
-    c.style.transform = 'translate(-50%,' + Math.round(cut + Math.pow(a, 1.5) * 30 * s) + 'px) rotate(' + (d * (narrow ? 8 : 6.5)).toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')';
+    c.style.transform = 'translate(-50%,' + Math.round(cut + Math.pow(a, 1.5) * 18 * s) + 'px) rotate(' + (d * (narrow ? 5 : 4)).toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')';
   });
   fan.style.setProperty('--fan-h', Math.round(vis) + 'px');
 }
