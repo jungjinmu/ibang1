@@ -192,45 +192,6 @@ body.pk-on main.wrap,body.pk-on #battle,body.pk-on .wrap:has(#shared),body.pk-on
 .pk-info{position:absolute;z-index:4;overflow:auto;color:var(--ink);opacity:0;pointer-events:none;transition:opacity .3s;scrollbar-width:thin}
 .pk-review .pk-info{opacity:1;pointer-events:auto}
 .pk:not(.pk-wide) .pk-info{position:static;margin-top:18px}
-.pk-i-hd{display:flex;align-items:center;gap:14px;font-size:13px;font-weight:800}
-.pk-i-badge{flex:none;display:grid;place-items:center;width:56px;height:56px}
-.pk-i-badge>*{width:56px;height:56px}
-.pk-i-org{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-.pk-i-org b{font-size:16px;font-weight:900;letter-spacing:-.02em;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pk-i-type{color:#004BFA;font-size:12.5px;font-weight:700}
-.pk-i-n{align-self:flex-start}
-.pk-i-n{font-family:ui-monospace,Menlo,monospace;font-weight:700;color:var(--sub);letter-spacing:.06em}
-.pk-i-title{margin:14px 0 6px;font-size:clamp(28px,3.2vw,42px);line-height:1.12;font-weight:900;letter-spacing:-.045em;word-break:keep-all}
-.pk-i-who{margin:0;font-size:16px;font-weight:700;color:var(--sub)}
-.pk-i-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:24px}
-.pk-i-stats div{padding:16px 18px;border-radius:18px;background:var(--card);border:1.5px solid var(--line)}
-.pk-i-stats span{display:block;font-size:12.5px;font-weight:700;color:var(--sub)}
-.pk-i-stats b{display:block;margin-top:6px;font-family:'Unbounded','Noto Sans KR',sans-serif;font-size:clamp(20px,2.1vw,28px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
-.pk-i-stats div:first-child{background:#272727;border-color:#272727;color:#FFEEDB}
-.pk-i-stats div:first-child span{color:rgba(255,238,219,.7)}
-.pk-i-crit{margin:18px 0 0;padding:14px 18px;border-left:4px solid #F86227;background:rgba(248,98,39,.08);border-radius:0 14px 14px 0;font-size:14px;line-height:1.6;font-weight:600;word-break:keep-all}
-.pk-i-more{margin-top:10px;display:flex;flex-direction:column;gap:22px}
-.pk-i-more>section{padding-top:18px;border-top:1.5px solid var(--line)}
-.pk-i-more .tk-k{font-size:12px;font-weight:800;opacity:1;color:var(--sub);letter-spacing:.04em}
-.pk-i-more .tk-row{display:flex;justify-content:space-between;gap:10px}
-.pk-i-more .tk-ranks{font-size:13px;gap:9px;margin-top:14px}
-.pk-i-more .tk-ranks>div{grid-template-columns:72px minmax(0,1fr) 70px;opacity:.55}
-.pk-i-more .tk-ranks>div.me{opacity:1}
-.pk-i-more .tk-ranks em{background:#272727;height:12px;border-radius:999px}
-.pk-i-more .tk-ranks>div.me em{background:#004BFA}
-.pk-i-more .tk-ranks i{height:12px;border-radius:999px}
-.pk-i-more.on .tk-ranks em,.pk-i-more.on .tk-stack i{transform:scaleX(1)}
-.pk-i-more .tk-ranks s{border-left:2px dashed #F86227}
-.pk-i-more .tk-ends{margin-top:8px;font-size:11.5px;color:var(--sub)}
-.pk-i-more .tk-gauge svg{width:150px}
-.pk-i-more .tk-gauge .g1{stroke:#004BFA}
-.pk-i-more .tk-gauge circle{fill:#004BFA}
-.pk-i-more .tk-gauge b{font-size:34px}
-.pk-i-more .tk-gauge span{font-size:12.5px;opacity:1;color:var(--sub)}
-.pk-i-more .tk-stack{height:14px;border-radius:999px}
-.pk-i-more .tk-legend{font-size:12px}
-.pk-i-more .tk-runs{margin-top:12px}
-.pk-i-more .tk-est{font-size:12px;color:var(--sub)}
 /* 효과 */
 .pk-glow{z-index:1;pointer-events:none;border-radius:50%;opacity:0;background:radial-gradient(circle,rgba(255,228,92,.9) 0%,rgba(255,238,219,.55) 28%,rgba(255,238,219,0) 62%)}
 .pk-bit{position:absolute;z-index:7;width:9px;height:13px;border-radius:2px;pointer-events:none}
@@ -252,6 +213,6 @@ body.pk-on main.wrap,body.pk-on #battle,body.pk-on .wrap:has(#shared),body.pk-on
   .pk-people .people{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%;scrollbar-width:none}
   .pk-people .people::-webkit-scrollbar{display:none}
   .pk-skip{top:26px}
-  .pk-i-title{font-size:28px}
+  .pk-info .ti-title{font-size:28px}
 }
 @media (prefers-reduced-motion:reduce){.pk-sealed .pk-bag,.pk-sealed .pk-strip,.pk-sealed .pk-body,.pk-fx,.pk-fx-ring{animation:none}.pk-fx,.pk-fx-ring{display:none}}
