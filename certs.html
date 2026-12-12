@@ -74,16 +74,19 @@ main.wrap>section{margin-block:24px}
 <header class="top">
   <div class="wrap">
     <nav class="tnav"><a class="brand" href="./" id="brand">이방뭐야</a><span style="display:flex;align-items:center;gap:12px"><span data-lang-slot></span><a id="back" href="stats.html">← 통계 다시 보기</a></span></nav>
-    <h1>인증서 발급 완료</h1>
-    
-    <div class="rooms" role="group" aria-label="샘플 대화 선택">
-      <button id="r-group" aria-pressed="true">단톡방 · 야식 원정대 (6명)</button>
-      <button id="r-duo" aria-pressed="false">1:1 · 우리 둘만의 방</button>
-    </div>
-    <div class="acts">
-      <button id="again">같은 파일 다시 올리기</button>
-      <button id="other" class="ghost">다른 방 올리기</button>
-      <button id="dbg" class="ghost" aria-pressed="false">디버그 보기 켜기</button>
+    <div class="top-row">
+      <h1>인증서 발급 완료</h1>
+      <div class="top-ctrl">
+        <div class="rooms" role="group" aria-label="샘플 대화 선택">
+          <button id="r-group" aria-pressed="true">단톡방 · 야식 원정대 (6명)</button>
+          <button id="r-duo" aria-pressed="false">1:1 · 우리 둘만의 방</button>
+        </div>
+        <div class="acts">
+          <button id="again">같은 파일 다시 올리기</button>
+          <button id="other" class="ghost">다른 방 올리기</button>
+          <button id="dbg" class="ghost" aria-pressed="false">디버그 보기 켜기</button>
+        </div>
+      </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
     <div class="sum" id="sum"></div>
@@ -370,6 +373,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="stylesheet" href="certs-ui.css?v=20261213-ui2">
 <script src="site.js?v=20261211-legal1"></script>
 </body>
 </html>
