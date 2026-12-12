@@ -138,42 +138,16 @@
   /* ---------- 오른쪽 그래프 ---------- */
   function drawInfo(i) {
     var w = cards[0]; if (!w) { info.innerHTML = ''; return; }
-    var o = data(w._real), d = o.detail || {}, stats = (o.stats || []).slice(0, 4);
-    var more = w._real.querySelector('.tk-more-in'), extra = '';
-    if (more) {
-      var m = more.cloneNode(true);
-      m.querySelectorAll('section').forEach(function (s) { if (s.querySelector('.tk-reason,.tk-notes')) s.remove(); });
-      m.querySelectorAll('.tk-sign').forEach(function (s) { s.remove(); });
-      extra = m.innerHTML;
-    }
-    info.innerHTML =
-      '<div class="pk-i-hd">' + (o.issuer && IB.issuerBadge ? '<span class="pk-i-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
-        '<span class="pk-i-org"><b>' + esc(o.issuer || '') + '</b><span class="pk-i-type">' + esc(TYPE[o.type] || o.type || '') + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
-        '<span class="pk-i-n">' + (i + 1) + ' / ' + total + '</span></div>' +
-      '<h2 class="pk-i-title">' + esc(o.title || '') + '</h2>' +
-      '<p class="pk-i-who">' + esc(o.name || '') + '</p>' +
-      (stats.length ? '<div class="pk-i-stats">' + stats.map(function (s) { return '<div><span>' + esc(s[0]) + '</span><b>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
-      (d.crit ? '<blockquote class="pk-i-crit">' + esc(d.crit) + '</blockquote>' : '') +
-      (extra ? '<div class="pk-i-more">' + extra + '</div>' : '');
-    var mi = info.querySelector('.pk-i-more'); if (mi) requestAnimationFrame(function () { requestAnimationFrame(function () { mi.classList.add('on'); }); });
+    info.innerHTML = IB.ticketInfo(data(w._real), { i: i + 1, total: total });
     info.scrollTop = 0;
+    IB.infoPlay(info);
     if (reduce) return;
     /* 위에서부터 차례로 들어옴. 방향은 카드마다 조금씩 다르게 */
     var from = ['translateY(16px)', 'translateX(22px)', 'translateY(-12px) scale(.98)'][i % 3], k = 0;
-    [].slice.call(info.querySelectorAll('.pk-i-hd,.pk-i-title,.pk-i-who,.pk-i-stats>div,.pk-i-crit,.pk-i-more>section')).forEach(function (e) {
+    [].slice.call(info.querySelectorAll('.ti-hd,.ti-title,.ti-who,.ti-copy,.ti-viz,.ti-big,.ti-line,.ti>section,.ti-stats>div,.ti-crit,.ti-more>section')).forEach(function (e) {
       e.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 40 + k++ * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
     });
-    var bd = info.querySelector('.pk-i-badge'); if (bd) bd.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15) rotate(6deg)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
-    info.querySelectorAll('.pk-i-stats b').forEach(function (b, j) { countUp(b, 650 + j * 120, 160 + j * 60); });
-    var arc = info.querySelector('.tk-gauge .g1'); if (arc && arc.getTotalLength) { var L = arc.getTotalLength(); arc.style.strokeDasharray = L; arc.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 900, delay: 300, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); }
-  }
-
-  function countUp(el, ms, delay) {
-    var m = /^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/.exec(el.textContent); if (!m) return;
-    var to = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, t0 = 0; if (!isFinite(to) || to === 0) return;
-    var fmt = function (v) { return m[1] + v.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3]; };
-    el.textContent = fmt(0);
-    setTimeout(function () { requestAnimationFrame(function step(t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(dec ? Math.round(to * e * Math.pow(10, dec)) / Math.pow(10, dec) : Math.round(to * e)); if (p < 1) requestAnimationFrame(step); }); }, delay);
+    var bd = info.querySelector('.ti-badge'); if (bd) bd.animate([{ transform: 'scale(.3) rotate(-30deg)', opacity: 0 }, { transform: 'scale(1.15) rotate(6deg)', opacity: 1, offset: .65 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' });
   }
 
   /* ---------- 효과 ---------- */

@@ -146,19 +146,6 @@
   };
   var p2 = function (x) { return String(x).padStart(2, '0'); };
 
-  /* 상세보기: 티켓 안에서 아래로 펼쳐지는 부분 (캔버스 Ticket의 full 버전) */
-  function full(o, dc, name) {
-    var d = o.detail, sc = Number(d.score), has = isFinite(sc) && d.score != null;
-    var pct = function (v) { return Math.round(v * 100) + '%'; };
-    var notes = (d.stats || o.stats || []).slice();
-    return '<div class="tk-more"><div class="tk-more-in">' +
-      (d.crit ? '<section><div class="tk-mono tk-k">' + (dc.reason || '발급 기준') + ' · 발급 기준</div><p class="tk-reason">' + esc(d.crit) + '</p></section>' : '') +
-      streak(d) + gauge(d) + ranks(d, name) + compose(d, sc, has) +
-      (notes.length ? '<section><div class="tk-mono tk-k">특기사항</div><div class="tk-notes">' + notes.map(function (n) { return '<div><span>' + esc(n[0]) + '</span><i></i><b>' + esc(n[1]) + '</b></div>'; }).join('') + '</div></section>' : '') +
-      (d.est ? '<p class="tk-est">' + esc(d.est) + '</p>' : '') +
-      '<div class="tk-sign"><div><div class="tk-sig">' + esc(C(o.issuer)) + '</div><span>' + T('{issuer}장 (인)', { issuer: esc(C(o.issuer)) }) + '</span></div><div><div class="tk-sig"></div><span>' + T('수령인 {name} (인)', { name: esc(name) }) + '</span></div></div>' +
-      '</div></div><button type="button" class="tk-more-btn" aria-expanded="false">상세보기</button>';
-  }
   var num = function (v) { var n = Number(v); return isFinite(n) ? n : null; };
   var show = function (v, u) { var n = num(v); if (n == null) return '–'; var r = Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10; return r.toLocaleString('ko-KR') + (u || ''); };
   /* 연속 기록: [ 앞 구간 ] ✕ 쉰 날 [ 최장 구간 ] ✕ 쉰 날 [ 뒤 구간 ]
@@ -207,52 +194,132 @@
       '<div class="tk-legend">' + seg.map(function (x) { return '<span class="' + x[2] + '"><i></i>' + x[0] + ' ' + x[1].toFixed(2) + '</span>'; }).join('') + '</div><div class="tk-row tk-ends"><span>아슬아슬</span><span>압도적</span></div></section>';
   }
 
-  /* o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact, detail:{ crit, score, parts, stats, est } } */
+  /* ---------- 카드 (단순형) ----------
+     크림색 종이 + 문서 종류별 모양 창(그 카드의 마감 색) + 이름 · 칭호 + 아래 태그 줄.
+     수치 · 사유 · 그래프는 카드 밖 오른쪽 정보판(IB.ticketInfo)으로.
+     o: { look, type, issuer, title, name, room, rid, stats:[[k,v]...], copy, compact, detail:{ crit, score, parts, stats, est, ranks, thr, unit, lower, runs } } */
+  var INK = { '칭호': '#7A4E00', '표창장': '#5B2A86', '인증서': '#0039C4', '고발서': '#B4122B', '질병': '#0B5E58' };
+  var SHAPE = { '칭호': 'sun', '표창장': 'arch', '인증서': 'bridge', '고발서': 'cut', '질병': 'capsule' };
+  /* 모양 창: 316×270 기준 SVG 마스크. 같은 종류 안에서도 발급 순번으로 좌우 · 위치가 달라짐 */
+  function shapeMask(kind, v) {
+    var W = 316, H = 270, r = 8, p;
+    var rr = function (x, y, w, h, k) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + k + '"/>'; };
+    if (kind === 'arch') p = '<path d="M0 158A158 158 0 0 1 316 158V262Q316 270 308 270H8Q0 270 0 262Z"/>';
+    else if (kind === 'bridge') { var a = [60, 40, 80][v % 3]; p = '<path d="M8 0H308Q316 0 316 8V' + (118 + a / 4) + 'Q158 ' + (118 - a) + ' 0 ' + (118 + a / 4) + 'V8Q0 0 8 0Z"/><path d="M0 ' + (152 + a / 4) + 'Q158 ' + (152 - a) + ' 316 ' + (152 + a / 4) + 'V262Q316 270 308 270H8Q0 270 0 262Z"/>'; }
+    else if (kind === 'sun') { var cx = [158, 104, 212][v % 3]; p = '<circle cx="' + cx + '" cy="100" r="96"/>' + rr(0, 212, W, 58, r); }
+    else if (kind === 'capsule') p = v % 2 ? rr(0, 0, W, 124, 62) + rr(0, 146, W, 124, 62) : rr(0, 0, 148, H, 74) + rr(168, 0, 148, H, 74);
+    else { var m = v % 2; p = '<path d="' + (m ? 'M8 0H308Q316 0 316 8V180L0 92V8Q0 0 8 0Z' : 'M8 0H308Q316 0 316 8V92L0 180V8Q0 0 8 0Z') + '"/><path d="' + (m ? 'M0 128L316 216V262Q316 270 308 270H8Q0 270 0 262Z' : 'M0 216L316 128V262Q316 270 308 270H8Q0 270 0 262Z') + '"/>'; }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><g fill="#000">' + p + '</g></svg>';
+    var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')";
+    return '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
+  }
   IB.ticket = function (o) {
-    var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], edge = EDGES[Math.max(1, Math.min(10, look.edge || 1)) - 1];
-    var fname = look.finish || '블랙 크롬', fx = finishIndex(fname), paper = !!look.paper, ink = look.ink || '#111111', light = isLight(ink);
-    var hl = HL[HMAP[fname] || 'W'], ang = 100 + (fx * 7) % 36, st0 = 22 + (fx * 5) % 22, span = 16 + (fx * 3) % 14;
-    var stops = hl.map(function (c, i) { return c + ' ' + (st0 + 8 + (i * span) / Math.max(1, hl.length - 1)).toFixed(0) + '%'; }).join(',');
-    var sheen = paper ? 'linear-gradient(180deg,rgba(255,255,255,.18),transparent 30%)' : 'linear-gradient(' + ang + 'deg,transparent ' + st0 + '%,' + stops + ',transparent ' + (st0 + span + 18) + '%),repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)';
-    var holo = look.holo || '';
+    var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], type = DOCS[o.type] ? o.type : '인증서';
+    var fname = look.finish || '블랙 크롬', paper = !!look.paper, holo = look.holo || '';
     var bg = paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
-    var serial = look.serial || 0, no = String(serial).padStart(7, '0');
-    var ii = Math.max(0, ISSUER_ORDER.indexOf(o.issuer)), pool = o.type === '표창장' ? 'A' : paper ? 'P' : 'M';
-    var pi = pool === 'A' ? Math.max(0, POOL_AWARD.indexOf(fname)) : pool === 'P' ? Math.max(0, fx - 57) : fx;
-    var code = pool + '·I' + p2(ii + 1) + '·F' + p2(pi + 1) + '·N' + String(look.noise || 1).padStart(3, '0') + '·E' + p2(look.edge || 1);
-    var name = o.name || '', nameSize = name.length > 6 ? 30 : name.length > 4 ? 36 : 44;
-    var stampInk = dc.red ? '#D7263D' : 'currentColor', rid = o.rid || '';
-    var field = dc.fk ? (o.type === '고발서' ? '가상 대화법 ' + (look.article || '제1조 제1항') : 'K-CHAT-' + (String(rid).replace(/^R/, '') || '000') + ' · 중증도 ' + '●●●●●'.slice(0, 1 + serial % 5) + '○○○○○'.slice(0, 4 - serial % 5)) : '';
-    var micro = (C(o.issuer) + ' · ' + C('제 2026-' + no + '호') + ' · ' + C('이방뭐야') + ' · ').repeat(6);
-    var stats = (o.stats || []).slice(0, 4);
+    var serial = look.serial || 0, no = String(serial).padStart(7, '0'), rid = o.rid || '';
+    var name = o.name || '', nameSize = name.length > 8 ? 24 : name.length > 5 ? 30 : 36;
+    var ink = INK[type], stamp = IB.lang && IB.lang !== 'ko' ? T('도장 ' + dc.stamp) : dc.stamp;
     var label = o.issuer + ' 발급 ' + dc.name.replace(/ /g, '') + ' · ' + o.title + ' · ' + name;
-    var style = 'border-radius:' + edge.radius + ';background:' + bg + ';color:' + ink + ';' +
-      (edge.mask ? '-webkit-mask:' + edge.mask + ';mask:' + edge.mask + ';' + (edge.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') +
-      (edge.clip ? 'clip-path:' + edge.clip + ';' : '');
     var tid = 't' + (++uid); (IB._t = IB._t || {})[tid] = o;
-    return '<div class="tk3d' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i><div class="tkx" role="img" aria-label="' + esc(label) + '" style="' + style + '">' +
-      '<div class="tk-sheen" style="background:' + sheen + '"></div><div class="tk-glare"></div>' +
-      '<div class="tk-body">' +
-        '<div class="tk-hd"><span class="tk-iss">' + IB.issuerLogo(o.issuer, 16) + esc(o.issuer) + '</span><span class="tk-mono">제 2026-' + no + '호</span></div>' +
-        '<div class="tk-doc" style="border-top:' + dc.rule + ';border-bottom:' + dc.rule + '"><span style="letter-spacing:' + dc.track + '">' + dc.name + '</span><span class="tk-mono tk-sub">' + (IB.lang === 'en' ? '' : C(dc.sub) + (rid ? ' · ' : '')) + (rid ? esc(rid) : '') + '</span></div>' +
-        '<div class="tk-panel" style="background:' + (light ? 'rgba(255,255,255,.13)' : 'rgba(0,0,0,.08)') + ';color:' + ink + '">' + IB.noise(look.noise || 1, ink) +
-          '<span class="tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</span>' +
-          '<div class="tk-stamp" style="border-color:' + stampInk + ';box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4.5px ' + stampInk + ';color:' + stampInk + '"><div><b data-no-i18n>' + (IB.lang && IB.lang !== 'ko' ? T('도장 ' + dc.stamp) : dc.stamp) + '</b><i class="tk-mono">' + esc(rid) + '</i></div></div>' +
-          (o.room ? '<span class="tk-room">' + T('{room}에서', { room: esc(o.room) }) + '</span>' : '') +
+    return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
+      '<div class="tkx tk-card" role="img" aria-label="' + esc(label) + '" style="--ink:' + ink + '">' +
+        '<div class="tk-sheen"></div><div class="tk-glare"></div>' +
+        '<div class="tc-art" style="background:' + bg + ';' + shapeMask(SHAPE[type], serial + (rid.length ? rid.charCodeAt(rid.length - 1) : 0)) + '"><i class="tc-grain"></i></div>' +
+        '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div>' +
+        '<div class="tc-title tk-title">' + esc(o.title) + '</div>' +
+        '<div class="tc-foot">' +
+          '<div class="tc-left"><div class="tk-stamp"><div><b data-no-i18n>' + stamp + '</b><i class="tk-mono">' + esc(rid) + '</i></div></div>' +
+            '<div class="tc-tag"><b>' + esc(T(dc.stamp)) + '</b><i aria-hidden="true"></i><span class="tk-mono">' + T('제 2026-{no}호', { no: no }) + '</span></div></div>' +
+          '<div class="tc-iss">' + IB.issuerLogo(o.issuer, 18) + '<span>' + esc(C(o.issuer)) + '</span></div>' +
         '</div>' +
-        '<div><div class="tk-mono tk-k">' + dc.kicker + '</div><div class="tk-title" style="font-size:' + dc.size + 'px">' + esc(o.title) + '</div><div class="tk-award">' + dc.award + esc(name) + '</div>' +
-          (field ? '<div class="tk-field" style="border-color:' + stampInk + ';color:' + stampInk + '"><span>' + dc.fk + '</span><span>' + esc(field) + '</span></div>' : '') +
-          (o.copy && !o.compact ? '<p class="tk-copy">' + esc(o.copy) + '</p>' : '') + '</div>' +
-        (stats.length ? '<div class="tk-stats">' + stats.map(function (s) { return '<div><div class="tk-sk">' + esc(s[0]) + '</div><div class="tk-sv">' + esc(s[1]) + '</div></div>'; }).join('') + '</div>' : '') +
-        '<div class="tk-micro tk-mono" aria-hidden="true">' + esc(micro) + '</div>' +
-        (dc.notice ? '<div class="tk-notice">' + dc.notice + '</div>' : '') +
-        (o.detail ? full(o, dc, name) : '') +
-      '</div>' +
-      '<div class="tk-perf" style="border-top-color:' + (light ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.35)') + '"></div>' +
-      '<div class="tk-stub"><div class="tk-seal">' + (IB.mark ? IB.mark(28) : '') + '</div>' +
-        '<div class="tk-sinfo"><b>이방뭐야 발급</b><div class="tk-mono">발급 순번 #' + Number(serial).toLocaleString('ko-KR') + '</div><div class="tk-mono">' + code + '</div><div class="tk-mono">425만 종 중 1장</div></div>' +
-        '<div class="tk-qr" aria-hidden="true" style="background:repeating-conic-gradient(' + ink + ' 0 25%,transparent 0 50%) 0 0/9px 9px"></div></div>' +
-    '</div></div>';
+        (dc.notice ? '<div class="tc-notice">' + dc.notice + '</div>' : '') +
+      '</div></div>';
+  };
+
+  /* ---------- 오른쪽 정보판: 문서 종류마다 다른 그래프 ---------- */
+  var pct = function (v) { return Math.round(v * 100) + '%'; };
+  function me(d) { return (d.ranks || []).filter(function (x) { return x.me; })[0] || null; }
+  function sorted(d) { var R = (d.ranks || []).filter(function (x) { return num(x.v) != null; }).slice(); R.sort(function (a, b) { return d.lower ? a.v - b.v : b.v - a.v; }); return R; }
+  function mainNum(o) { var d = o.detail || {}, m = me(d); if (m && num(m.v) != null) return { v: num(m.v), u: d.unit || '' }; var s = (o.stats || [])[0]; if (!s) return null; var x = /(-?[\d,.]+)\s*(.*)$/.exec(String(s[1])); return x ? { v: parseFloat(x[1].replace(/,/g, '')), u: x[2] } : null; }
+  function bigNum(o, cls) { var n = mainNum(o); if (!n) return ''; return '<div class="ti-big ' + (cls || '') + '"><b data-count>' + show(n.v, '') + '</b><span>' + esc(n.u) + '</span></div>'; }
+  /* 표창장: 시상대 */
+  function podium(o) {
+    var d = o.detail || {}, R = sorted(d); if (R.length < 2) return bigNum(o);
+    var top = R.slice(0, 3), max = Math.max.apply(null, top.map(function (x) { return d.lower ? 1 / Math.max(x.v, 1e-6) : x.v; })) || 1;
+    var order = top.length === 3 ? [1, 0, 2] : [1, 0], a = R[0], b = R[1];
+    var gap = d.lower ? (a.v ? b.v / a.v : 0) : (b.v ? a.v / b.v : 0);
+    return '<div class="ti-viz ti-podium">' + order.map(function (k) {
+      var x = top[k]; if (!x) return ''; var h = (d.lower ? 1 / Math.max(x.v, 1e-6) : x.v) / max;
+      return '<div class="pd' + (x.me ? ' me' : '') + '" style="--h:' + Math.max(0.3, h).toFixed(3) + ';--d:' + (k === 0 ? 0.5 : k * 0.18) + 's"><span class="pd-n">' + esc(x.name) + '</span><b>' + show(x.v, d.unit) + '</b><i><em>' + (k + 1) + '</em></i></div>';
+    }).join('') + '</div>' +
+      (gap > 1 ? '<p class="ti-line">' + T('2위 {name}보다 {x}배', { name: esc(b.name), x: (Math.round(gap * 10) / 10) }) + (gap >= 3 ? ' · ' + T('사실상 독주') : '') + '</p>' : a.v === b.v ? '<p class="ti-line">' + T('공동 1위') + '</p>' : '');
+  }
+  /* 칭호: 방 전체에서 내 몫 (도넛) */
+  function share(o) {
+    var d = o.detail || {}, R = sorted(d), m = me(d); if (R.length < 2 || !m || d.lower) return bigNum(o);
+    var sum = R.reduce(function (s, x) { return s + Math.max(0, num(x.v)); }, 0); if (!sum) return bigNum(o);
+    var f = Math.max(0, m.v) / sum, C2 = 2 * Math.PI * 52, others = R.filter(function (x) { return !x.me; }).slice(0, 3);
+    return '<div class="ti-viz ti-share"><svg viewBox="0 0 128 128" aria-hidden="true"><circle cx="64" cy="64" r="52" class="s0"/><circle cx="64" cy="64" r="52" class="s1" style="--c:' + C2.toFixed(1) + ';--f:' + (C2 * (1 - f)).toFixed(1) + '"/></svg>' +
+      '<div class="sh-c"><b data-count>' + Math.round(f * 100) + '</b><span>%</span></div>' +
+      '<div class="sh-l"><p>' + T('방 전체 기록 중 {name}의 몫', { name: esc(m.name) }) + '</p>' +
+      others.map(function (x) { return '<div><span>' + esc(x.name) + '</span><b>' + pct(Math.max(0, x.v) / sum) + '</b></div>'; }).join('') + '</div></div>';
+  }
+  /* 인증서: 기준선을 넘기는 막대 */
+  function pass(o) {
+    var d = o.detail || {}, m = me(d), thr = num(d.thr), n = mainNum(o); if (thr == null || !n) return bigNum(o) + ranks(d, o.name);
+    var v = n.v, ratio = d.lower ? (v ? thr / v : 3) : v / thr, scale = Math.max(v, thr) * 1.15 || 1;
+    return '<div class="ti-viz ti-pass"><div class="ps-row"><b data-count>' + show(v, '') + '</b><span>' + esc(d.unit || n.u) + '</span><em class="ps-stamp">PASS</em></div>' +
+      '<div class="ps-bar"><i style="--w:' + (Math.min(v, scale) / scale).toFixed(3) + '"></i><s style="left:' + (thr / scale * 100).toFixed(1) + '%"><span>' + T('기준') + ' ' + show(thr, d.unit) + '</span></s></div>' +
+      '<p class="ti-line">' + (d.lower ? T('기준보다 {x}배 빠름', { x: Math.round(ratio * 10) / 10 }) : T('기준의 {x}배', { x: ratio >= 10 ? '10+' : Math.round(ratio * 10) / 10 })) + '</p></div>' + ranks(d, o.name);
+  }
+  /* 진단서: 모니터 + 중증도 */
+  function monitor(o) {
+    var d = o.detail || {}, n = mainNum(o), sev = 1 + ((o.look && o.look.serial) || 0) % 5;
+    var path = 'M0 40H40L48 40L54 14L62 64L70 30L76 40H120L128 40L134 8L142 70L150 26L156 40H200L208 40L214 18L222 60L230 34L236 40H320';
+    return '<div class="ti-viz ti-monitor"><svg viewBox="0 0 320 80" preserveAspectRatio="none" aria-hidden="true"><path class="ecg" d="' + path + '"/><path class="ecg2" pathLength="400" d="' + path + '"/></svg>' +
+      '<div class="mn-read"><div><span>' + T('수치') + '</span><b data-count>' + (n ? show(n.v, '') : '–') + '</b><small>' + esc(n ? (d.unit || n.u) : '') + '</small></div>' +
+      '<div><span>' + T('중증도') + '</span><div class="mn-sev">' + [1, 2, 3, 4, 5].map(function (k) { return '<i class="' + (k <= sev ? 'f' : '') + '" style="--k:' + k + '"></i>'; }).join('') + '</div><small>' + sev + ' / 5</small></div></div></div>' + ranks(d, o.name);
+  }
+  /* 고발장: 용의자 라인업 */
+  function lineup(o) {
+    var d = o.detail || {}, R = (d.ranks || []).filter(function (x) { return num(x.v) != null; }); if (R.length < 2) return bigNum(o, 'red');
+    var max = Math.max.apply(null, R.map(function (x) { return x.v; })) || 1;
+    return '<div class="ti-viz ti-lineup"><div class="lu-grid">' + R.slice(0, 6).map(function (x, k) {
+      return '<div class="lu' + (x.me ? ' me' : '') + '" style="--h:' + Math.max(0.12, x.v / max).toFixed(3) + ';--d:' + (k * 0.08).toFixed(2) + 's"><i></i><b>' + show(x.v, '') + '</b><span>' + esc(x.name) + '</span>' + (x.me ? '<em>' + T('피고발인') + '</em>' : '') + '</div>';
+    }).join('') + '</div><p class="ti-line">' + T('단위') + ': ' + esc(d.unit || '건') + '</p></div>';
+  }
+  var VIZ = { '표창장': podium, '칭호': share, '인증서': pass, '질병': monitor, '고발서': lineup };
+  IB.ticketInfo = function (o, opt) {
+    opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
+    var stats = (o.stats || []).slice(0, 4);
+    return '<div class="ti ti-' + SHAPE[type] + '" style="--ink:' + INK[type] + '">' +
+      '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
+        '<span class="ti-org"><b>' + esc(C(o.issuer || '')) + '</b><span>' + esc(T(dc.name.replace(/ /g, ''))) + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
+        (opt.total ? '<span class="ti-n">' + opt.i + ' / ' + opt.total + '</span>' : '') + '</div>' +
+      '<h2 class="ti-title">' + esc(o.title || '') + '</h2>' +
+      '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
+      (o.copy ? '<p class="ti-copy">' + esc(o.copy) + '</p>' : '') +
+      (VIZ[type] || bigNum)(o) +
+      (stats.length ? '<div class="ti-stats">' + stats.map(function (s) { return '<div><span>' + esc(s[0]) + '</span><b data-count>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
+      (d.crit ? '<blockquote class="ti-crit"><span>' + T('발급 기준') + '</span>' + esc(d.crit) + '</blockquote>' : '') +
+      '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>' +
+      (d.est ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
+      (dc.notice ? '<p class="ti-est">' + dc.notice + '</p>' : '') +
+    '</div>';
+  };
+  /* 정보판 움직이기: 숫자 올라감, 막대 · 도넛 · 시상대 차오름 */
+  IB.infoPlay = function (root) {
+    var el = root && root.querySelector('.ti'); if (!el) return;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('on'); }); });
+    if (reduce) return;
+    el.querySelectorAll('[data-count]').forEach(function (b, j) {
+      var m = /^([^\d-]*)(-?[\d,]+(?:\.\d+)?)(.*)$/.exec(b.textContent); if (!m) return;
+      var to = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, t0 = 0; if (!isFinite(to) || !to) return;
+      var f = function (v) { return m[1] + v.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3]; };
+      b.textContent = f(0);
+      setTimeout(function () { requestAnimationFrame(function st(t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - p, 3); b.textContent = f(dec ? Math.round(to * e * Math.pow(10, dec)) / Math.pow(10, dec) : Math.round(to * e)); if (p < 1) requestAnimationFrame(st); }); }, 180 + j * 70);
+    });
   };
 
   /* ---------- 3D 기울임 + 흔들림 ----------
@@ -321,6 +388,8 @@
       el.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'mouse') return; c.rect = el.getBoundingClientRect(); c.on = true; aim(c, e.clientX, e.clientY); wake(c); });
       el.addEventListener('pointermove', function (e) { if (c.on) aim(c, e.clientX, e.clientY); }, { passive: true });
       el.addEventListener('pointerleave', function () { release(c); });
+      /* 목록의 카드는 PC에서도 눌러서 크게 보기 (수치 · 그래프는 카드 밖 정보판에) */
+      if (el.closest('[data-ib-box]') && !el.closest('[data-ib-solo]')) tapable(el);
       return;
     }
     if (el.closest('[data-ib-solo]')) { touchTilt(el); return; }
@@ -340,10 +409,11 @@
     var o = IB._t && IB._t[tid]; if (!o || focusEl) return;
     opener = document.activeElement;
     focusEl = document.createElement('div'); focusEl.className = 'tk-focus'; focusEl.setAttribute('role', 'dialog'); focusEl.setAttribute('aria-modal', 'true'); focusEl.setAttribute('aria-label', o.title + ' 크게 보기');
-    focusEl.innerHTML = '<button type="button" class="tk-focus-x" aria-label="닫기">✕</button><div class="tk-focus-in" data-ib-box data-ib-solo>' + IB.ticket(o) +
-      '<div class="tk-focus-acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
+    focusEl.innerHTML = '<button type="button" class="tk-focus-x" aria-label="닫기">✕</button><div class="tk-focus-in"><div class="tk-focus-card" data-ib-box data-ib-solo>' + IB.ticket(o) +
+      '<div class="tk-focus-acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>' +
+      '<aside class="tk-focus-info">' + IB.ticketInfo(o) + '</aside></div>';
     document.body.appendChild(focusEl); document.documentElement.classList.add('tk-noscroll');
-    var t = focusEl.querySelector('.tk3d'); IB.fit(focusEl); setup(t);
+    var t = focusEl.querySelector('.tk3d'); IB.fit(focusEl); setup(t); IB.infoPlay(focusEl.querySelector('.tk-focus-info'));
     requestAnimationFrame(function () { focusEl.classList.add('on'); });
     focusEl.addEventListener('click', function (e) { if (e.target === focusEl || e.target.closest('.tk-focus-x')) history.back(); });
     try { history.pushState({ ibFocus: 1 }, ''); } catch (e) {}
