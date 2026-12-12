@@ -25,7 +25,7 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip}
 .how h1{margin:0 0 40px;font-weight:900;font-size:clamp(44px,8vw,112px);line-height:1.04;letter-spacing:-.055em;color:#fff}
 .hw{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1240px}
 .hw-c{position:relative;display:flex;flex-direction:column;background:#1A1A1A;border:2px solid #2C2C2C;border-radius:20px;overflow:hidden;transition:transform .2s ease,border-color .2s ease}
-.hw-c:hover{transform:translateY(-4px);border-color:#4A4A4A}
+.hw-c:has(.hw-go):hover{transform:translateY(-4px);border-color:#4A4A4A}
 .hw-c:focus-within{outline:3px solid #FFE45C;outline-offset:3px}
 .hw-art{position:relative;height:230px;overflow:hidden;flex:none}
 .hw-1 .hw-art{background:#004BFA}.hw-2 .hw-art{background:#F86227}.hw-3 .hw-art{background:#FFE45C}
@@ -111,13 +111,13 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip}
         <div class="hw-card back"><b>04:12</b></div>
         <div class="hw-card front"><span class="hw-card-h"></span><b>D+344</b><span class="hw-dots"></span><em>1 / 8</em></div>
       </div></div>
-      <div class="hw-body"><div><b class="hw-n">02</b><h3><a class="hw-go" href="stats.html?room=group">통계 카드 넘겨 보기</a></h3></div><span class="hw-ar" aria-hidden="true">→</span></div>
+      <div class="hw-body"><div><b class="hw-n">02</b><h3>통계 카드 넘겨 보기</h3></div></div>
     </li>
     <li class="hw-c hw-3">
       <div class="hw-art"><div class="hw-stage" aria-hidden="true">
         <div class="hw-slot"></div><div class="hw-tk" id="hwTicket"></div>
       </div></div>
-      <div class="hw-body"><div><b class="hw-n">03</b><h3><a class="hw-go" href="certs.html?room=group">사람별 인증서 받기</a></h3></div><span class="hw-ar" aria-hidden="true">→</span></div>
+      <div class="hw-body"><div><b class="hw-n">03</b><h3>사람별 인증서 받기</h3></div></div>
     </li>
   </ol>
   <a class="cta" href="./#upload">내 대화로 발급받기<svg aria-hidden="true" width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#272727" stroke-width="2.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
