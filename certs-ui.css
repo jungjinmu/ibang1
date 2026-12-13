@@ -216,3 +216,12 @@ body.pk-on main.wrap,body.pk-on #battle,body.pk-on .wrap:has(#shared),body.pk-on
   .pk-info .ti-title{font-size:28px}
 }
 @media (prefers-reduced-motion:reduce){.pk-sealed .pk-bag,.pk-sealed .pk-strip,.pk-sealed .pk-body,.pk-fx,.pk-fx-ring{animation:none}.pk-fx,.pk-fx-ring{display:none}}
+/* 펼친 화면: 다시 열기 */
+main.wrap,main.wrap>section:first-of-type{position:relative}
+.pk-replay{position:absolute;top:36px;right:0;z-index:5;display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 16px 0 13px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:800;cursor:pointer;transition:border-color .2s,transform .2s}
+.pk-replay[hidden]{display:none}
+.pk-replay svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.pk-replay:hover{border-color:var(--ink)}
+.pk-replay:hover svg{transform:rotate(-200deg)}
+.pk-replay:focus-visible{outline:3px solid #004BFA;outline-offset:3px}
+@media(max-width:640px){.pk-replay{position:relative;top:auto;right:auto;display:flex;margin:22px 0 -20px auto}}
