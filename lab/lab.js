@@ -7,6 +7,13 @@
   var AWARD = ['골드 포일', '샴페인 골드', '앤티크 골드', '화이트 골드', '골드 기요셰', '실버 크롬', '플래티넘', '브러시드 실버', '실버 기요셰', '실버 펄'];
   var MAIN = F.slice(0, 50).map(function (f) { return f[0]; }), PAPER = F.slice(57).map(function (f) { return f[0]; });
   var NAMES = ['지우', '서연', '하린', '도윤', '민준', '수아', '예준', '하은'];
+  /* 실험실 전용: 기관 이름을 하는 일이 바로 보이게 (로고는 원래 기관 것을 그대로 씀) */
+  var ISSUER_NAMES = { '국립칭호수여원': '별명 수여원', '대화징계위원회': '채팅 경찰서', '채팅질병관리청': '채팅 병원', '국립채팅언어원': '맞춤법 검사소', 'ㅋㅋ학회': '웃음 연구소',
+    '대화문화진흥원': '대화 잘하기 협회', '이모티콘표준원': '이모티콘 연구소', '답장속도측정소': '답장 속도 측정소', '읽씹피해자연대': '읽씹 피해자 모임', '선처요청본부': '늦은 답장 변명 심사소',
+    '선톡진흥공사': '먼저 연락하기 협회', '새벽대화보존회': '새벽 수다 동호회', '채팅근로감독청': '채팅 출근부 관리소', '대화취향조사원': '관심사 조사소', '다정표창협회': '다정함 시상식',
+    '관계기상청': '우리 사이 날씨 예보', '감정감정원': '감정 표현 심사소', '말빚청산사무소': '약속 지키기 관리소', '단톡민 청원게시판': '단톡방 민원 창구', '단톡금융감독원': '더치페이 관리소',
+    '단톡방 인사처': '단톡방 인사팀', '쌍방인증원': '주고받기 인증소', '우정보증보험': '오래된 우정 보증소', '대화자산운용': '대화 저금통', '디지털기록관리청': '대화 기록 보관소' };
+  var nameOf = function (iss) { return ISSUER_NAMES[iss] || iss; };
   var W = 316, H = 270, CX = 158, CY = 135;
 
   /* ---------- 해시 · 난수 ---------- */
@@ -62,7 +69,7 @@
     /* 가운데 눈금 원 + 둘레 기관명 + 로고 */
     var R = 98; out += '<circle cx="' + CX + '" cy="' + CY + '" r="' + (R + 6) + '" fill="' + acc + '" opacity=".18"/><circle cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke="' + ink + '" stroke-width="1.6"/><circle cx="' + CX + '" cy="' + CY + '" r="' + (R - 24) + '" fill="none" stroke="' + ink + '" stroke-width="1.2"/>';
     for (var t = 0; t < tick; t++) { var an = t / tick * Math.PI * 2, l = t % 4 ? 4 : 8; out += '<path d="M' + f1(CX + Math.cos(an) * (R - 2)) + ' ' + f1(CY + Math.sin(an) * (R - 2)) + 'L' + f1(CX + Math.cos(an) * (R - 2 - l)) + ' ' + f1(CY + Math.sin(an) * (R - 2 - l)) + '" stroke="' + ink + '" stroke-width="1"/>'; }
-    var txt = (issuer + ' · 이방뭐야 · 2026 · ').repeat(2);
+    var txt = (nameOf(issuer) + ' · 이방뭐야 · 2026 · ').repeat(2);
     out += '<defs><path id="' + id + 'ring" d="M' + CX + ' ' + (CY - (R - 15)) + 'a' + (R - 15) + ' ' + (R - 15) + ' 0 1 1 -.1 0"/></defs><text font-size="9.5" font-weight="800" fill="' + ink + '" font-family="Noto Sans KR,sans-serif"><textPath href="#' + id + 'ring" textLength="' + f1(2 * Math.PI * (R - 15) - 6) + '" lengthAdjust="spacing">' + txt + '</textPath></text>';
     out += '<circle cx="' + CX + '" cy="' + CY + '" r="' + (R - 30) + '" fill="' + acc + '" opacity=".35"/>' + logoG(inner, CX, CY, 4.4, ink);
     return { svg: out, note: '엠블럼 (' + ({ double: '이중 테', dots: '점 테', zig: '톱니 테' })[fr] + ' · 눈금 ' + tick + ')' };
@@ -253,13 +260,16 @@
       if (m === '4b') { var mp = motifPrint(r, spec, printCol, paper.bg); print = '<div class="lab-layer lab-bg">' + mp.svg + '</div><div class="lab-layer lab-refl lab-spot">' + mp.svg + '</div>'; notes.push('카드 전체 인쇄: 문서 그림 ' + mp.note); }
     }
     notes.push('종이: ' + paper.name);
-    var o = { type: spec.type, issuer: issuer, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
+    var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
       art: art, artBg: artBg, print: print || null, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
     return { o: o, spec: spec, fin: fin, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
 
   /* ---------- 화면 ---------- */
+  function stateOf(Q) { return { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') || 'auto', flip: {} }; }
+  window.LAB = { build: build, state: stateOf, rng: rngOf, pick: pick, rr: rr };
   var Q = new URLSearchParams(location.search);
+  if (!document.getElementById('grid')) return;
   var st = { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') || 'auto', flip: {} };
   var grid = document.getElementById('grid'), seedIn = document.getElementById('seed');
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
@@ -271,13 +281,14 @@
     document.getElementById('degRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
     document.getElementById('logoRow').classList.toggle('off', st.mode !== '1');
     seedIn.value = st.seed; grid.className = 'lab-grid size-' + st.size;
+    document.getElementById('packLink').href = 'pack.html?' + q;
   }
   function render() {
     sync(); var html = '';
     for (var i = 0; i < st.n; i++) {
       var c = build(st, i);
       html += '<figure class="lab-item"><div class="lab-card">' + IB.ticket(c.o) + '</div><figcaption>' +
-        '<b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b><span>' + esc(c.spec.type === '질병' ? '진단서' : c.spec.type) + ' · ' + esc(c.o.issuer) + '</span>' +
+        '<b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b><span>' + esc(c.spec.type === '질병' ? '진단서' : c.spec.type) + ' · ' + esc(c.o.issuerName) + ' <s>' + esc(c.o.issuer) + '</s></span>' +
         '<span>' + esc(c.fin.name) + ' <i class="sw" style="background:' + c.fin.acc + '"></i><i class="sw" style="background:' + c.fin.ink + '"></i></span>' +
         c.notes.filter(Boolean).map(function (n) { return '<code>' + esc(n) + '</code>'; }).join('') +
         '<button type="button" class="lab-edge" data-i="' + i + '" aria-pressed="' + (c.o.edge ? 'true' : 'false') + '">테두리 · ' + esc(c.edgeName) + '</button>' +

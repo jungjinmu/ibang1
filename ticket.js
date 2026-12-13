@@ -239,12 +239,14 @@
         /* 선택: o.print = 카드 전체에 깔리는 인쇄 무늬 (실험용) */
         (o.print ? '<div class="tc-print" aria-hidden="true">' + o.print + '</div>' : '') +
         '<div class="tk-sheen"></div><div class="tk-glare"></div>' + artHtml +
-        '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div>' +
-        '<div class="tc-title tk-title">' + esc(o.title) + '</div>' +
+        (o.titleFirst
+          /* 실험용: 문서 이름이 크게, 받는 사람 이름이 아래 작게 */
+          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (o.title.length > 12 ? 23 : o.title.length > 8 ? 27 : o.title.length > 5 ? 31 : 35) + 'px">' + esc(o.title) + '</div><div class="tc-title tk-name">' + esc(name) + '</div>'
+          : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + esc(o.title) + '</div>') +
         '<div class="tc-foot">' +
           '<div class="tc-left"><div class="tk-stamp"><div><b data-no-i18n style="font-size:' + (stamp.length >= 5 ? 9.5 : stamp.length === 4 ? 11 : 13) + 'px;letter-spacing:' + (stamp.length >= 4 ? 0 : 1) + 'px">' + stamp + '</b><i class="tk-mono">' + esc(rid) + '</i></div></div>' +
             '<div class="tc-tag"><b>' + esc(T(dc.stamp)) + '</b><i aria-hidden="true"></i><span class="tk-mono">' + T('제 2026-{no}호', { no: no }) + '</span></div></div>' +
-          '<div class="tc-iss">' + IB.issuerLogo(o.issuer, 18) + '<span>' + esc(C(o.issuer)) + '</span></div>' +
+          '<div class="tc-iss">' + IB.issuerLogo(o.issuer, 18) + '<span>' + esc(o.issuerName || C(o.issuer)) + '</span></div>' +
         '</div>' +
         (dc.notice ? '<div class="tc-notice">' + dc.notice + '</div>' : '') +
       '</div></div>';
@@ -308,7 +310,7 @@
     var stats = (o.stats || []).slice(0, 4);
     return '<div class="ti ti-' + SHAPE[type] + '" style="--ink:' + INK[type] + '">' +
       '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
-        '<span class="ti-org"><b>' + esc(C(o.issuer || '')) + '</b><span>' + esc(T(dc.name.replace(/ /g, ''))) + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
+        '<span class="ti-org"><b>' + esc(o.issuerName || C(o.issuer || '')) + '</b><span>' + esc(T(dc.name.replace(/ /g, ''))) + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
         (opt.total ? '<span class="ti-n">' + opt.i + ' / ' + opt.total + '</span>' : '') + '</div>' +
       '<h2 class="ti-title">' + esc(o.title || '') + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +

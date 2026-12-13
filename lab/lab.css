@@ -48,3 +48,6 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .lab-shape>.tc-grain{position:absolute;inset:0}
 .lab-frame{position:absolute;inset:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(39,39,39,.22);pointer-events:none}
 .lab-frame.on-dark{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.lab-item figcaption s{color:#A9A39A;font-size:11px}
+.lab-pack{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#F86227;color:#fff;font-size:13px;font-weight:800;text-decoration:none}
+.lab-pack:focus-visible{outline:3px solid #004BFA;outline-offset:2px}
