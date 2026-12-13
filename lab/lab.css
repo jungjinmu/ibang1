@@ -23,10 +23,18 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-left:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .lab-edge{align-self:flex-start;margin-top:6px;min-height:28px;padding:0 11px;border:1.5px dashed rgba(39,39,39,.3);border-radius:999px;background:transparent;font:inherit;font-size:12px;font-weight:800;color:#272727;cursor:pointer}
 .lab-edge[aria-pressed="true"]{border-style:solid;border-color:#004BFA;color:#004BFA;background:rgba(0,75,250,.06)}
-/* 4a · 4b: 배경 그림은 흐리게, 기울이면 살짝 움직이고 빛이 닿는 곳에서 반사처럼 */
-.tc-gen>.lab-bg{opacity:.17;transform:translate(calc((var(--tu,.5) - .5) * -16px),calc((var(--tv,.5) - .5) * -16px)) scale(1.05);transition:opacity .3s}
-.tc-gen>.lab-refl{opacity:calc(var(--ta,0) * .95);mix-blend-mode:screen;filter:saturate(1.8) brightness(1.5) hue-rotate(calc((var(--tu,.5) - .5) * 120deg));
-  -webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 48%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 48%);
-  transform:translate(calc((var(--tu,.5) - .5) * -16px),calc((var(--tv,.5) - .5) * -16px)) scale(1.05)}
-.tk-live .tc-gen>.lab-bg{opacity:.24}
+/* 수학 모양 창 · 4a · 4b 레이어 */
+.tc-gen>.lab-shape,.tc-gen>.lab-layer{position:absolute;inset:0}
+.lab-layer>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* 배경 레이어: 낮은 알파, 기울이면 살짝 반대로 움직임 */
+.tc-gen>.lab-bg{opacity:.2;transform:translate(calc((var(--tu,.5) - .5) * -14px),calc((var(--tv,.5) - .5) * -14px));transition:opacity .3s}
+.tk-live .tc-gen>.lab-bg{opacity:.28}
+/* 반사: 빛이 닿는 곳에서만, 기울기만큼, 색이 살짝 돌아감 */
+.tc-gen>.lab-refl{opacity:calc(var(--ta,0) * .6);filter:saturate(1.7) brightness(1.35) hue-rotate(calc((var(--tu,.5) - .5) * 140deg));transform:translate(calc((var(--tu,.5) - .5) * -14px),calc((var(--tv,.5) - .5) * -14px))}
+.tc-gen>svg.lab-refl,.tc-gen>.lab-shape.lab-refl{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%)}
+.tc-gen>.lab-layer.lab-refl>svg{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%)}
+.lab-layer.lab-refl svg{filter:invert(1)}
 @media(max-width:700px){.lab-ctrl{position:static}.lab-k{min-width:100%}}
+.tc-gen>.lab-line{position:absolute;inset:0;width:100%;height:100%}
+.lab-layer>.lab-shape{position:absolute;inset:0}
+.tc-gen>.lab-spot{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 24%,transparent 52%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 24%,transparent 52%);filter:saturate(1.8) brightness(1.08) hue-rotate(calc((var(--tu,.5) - .5) * 140deg))}

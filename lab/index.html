@@ -7,7 +7,7 @@
   <title>카드 디자인 실험실 · 이방뭐야</title>
   <link rel="stylesheet" href="../common.css?v=20261211-pal1">
   <link rel="stylesheet" href="../ticket.css?v=20261213-lab1">
-  <link rel="stylesheet" href="lab.css?v=2">
+  <link rel="stylesheet" href="lab.css?v=4">
 </head>
 <body>
   <header class="lab-top">
@@ -18,9 +18,11 @@
     <section class="lab-ctrl" aria-label="설정">
       <form id="seedForm" class="lab-row"><span class="lab-k">시드</span><input id="seed" type="text" autocomplete="off" spellcheck="false" aria-label="시드"><button type="submit">적용</button><button type="button" id="reroll">새 시드</button></form>
       <div class="lab-row" role="group" aria-label="그림 방식"><span class="lab-k">그림</span>
-        <button type="button" data-k="mode" data-v="1">1 기관 로고</button><button type="button" data-k="mode" data-v="2">2 문서 그림</button><button type="button" data-k="mode" data-v="3">3 수학</button><button type="button" data-k="mode" data-v="4a">4a 그림 + 수학 배경</button><button type="button" data-k="mode" data-v="4b">4b 수학 + 그림 배경</button></div>
+        <button type="button" data-k="mode" data-v="1">1 기관 로고</button><button type="button" data-k="mode" data-v="2">2 문서 그림</button><button type="button" data-k="mode" data-v="3">3 수학 모양</button><button type="button" data-k="mode" data-v="4a">4a 그림 + 수학 모양 배경</button><button type="button" data-k="mode" data-v="4b">4b 수학 모양 + 그림 배경</button></div>
       <div class="lab-row" id="symRow" role="group" aria-label="대칭"><span class="lab-k">대칭</span>
         <button type="button" data-k="sym" data-v="auto">해시로</button><button type="button" data-k="sym" data-v="line">선대칭</button><button type="button" data-k="sym" data-v="point">점대칭</button><button type="button" data-k="sym" data-v="radial">회전대칭</button></div>
+      <div class="lab-row" id="degRow" role="group" aria-label="다항식 차수"><span class="lab-k">차수</span>
+        <button type="button" data-k="deg" data-v="auto">해시로</button><button type="button" data-k="deg" data-v="1">1차</button><button type="button" data-k="deg" data-v="2">2차</button><button type="button" data-k="deg" data-v="3">3차</button><button type="button" data-k="deg" data-v="4">4차</button></div>
       <div class="lab-row" role="group" aria-label="테두리"><span class="lab-k">테두리</span>
         <button type="button" data-k="edge" data-v="simple">모두 단순</button><button type="button" data-k="edge" data-v="ticket">모두 티켓 풀</button><button type="button" data-k="edge" data-v="mixed">카드마다 해시</button></div>
       <div class="lab-row" role="group" aria-label="문서 종류"><span class="lab-k">종류</span>
@@ -33,7 +35,7 @@
   </main>
   <script src="../data.js?v=20261211-11a"></script>
   <script src="../common.js?v=20261212-issuance1"></script>
-  <script src="../ticket.js?v=20261213-lab1"></script>
-  <script src="lab.js?v=2"></script>
+  <script src="../ticket.js?v=20261213-lab2"></script>
+  <script src="lab.js?v=4"></script>
 </body>
 </html>
