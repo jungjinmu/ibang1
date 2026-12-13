@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>팩 열기 미리보기 · 카드 디자인 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../common.css?v=20261211-pal1">
+<link rel="stylesheet" href="../ticket.css?v=20261213-lab5">
+<link rel="stylesheet" href="lab.css?v=8">
+<style>
+/* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
+   PICTURE 대표 인증서 티켓 한 장. COLOUR 코발트 띠 + 흰 바탕, 주황은 행동 버튼, 노랑은 강조. TYPE Noto Sans KR 900 제목, Unbounded 숫자.
+   LAYOUT 위 코발트 띠에 방 선택과 요약, 아래 사람별로 대표 카드 왼쪽 · 발급 가능 목록 오른쪽, 맨 아래 디버그 표. */
+:root{color-scheme:light dark;--bg:light-dark(#FFEEDB,#121212);--card:light-dark(#FFFFFF,#1C1C1C);--ink:light-dark(#272727,#F2F2F2);--sub:light-dark(#5B574E,#A9A9A9);--line:light-dark(#E2DED4,#2E2E2E);--cobalt:#004BFA;--orange:#F86227;--yellow:#FFE45C;--ok:light-dark(#127A43,#5BD68F);--no:light-dark(#9A3412,#FF9A6B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:0}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.num{font-family:'Unbounded','Noto Sans KR',sans-serif;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+/* User-requested layout; reuse the existing ticket styling. */
+.issuer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
+.issuer-grid .it{min-width:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+.issuer-grid .it button{margin-top:auto}
+main.wrap>section{margin-block:24px}
+@media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 기관 로고 정사각형이 곧 신청 버튼 */
+.issuer-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px}
+.iss{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:0;padding:18px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:14px;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.iss .ib-badge{margin-bottom:8px;transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
+.iss:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.iss:hover .ib-badge{transform:rotate(-6deg) scale(1.06)}
+.iss:active{transform:none;box-shadow:none}
+.iss-n{font-weight:900;font-size:16px;letter-spacing:-.4px}
+.iss-t{font-size:12.5px;line-height:1.5;color:var(--sub)}
+.iss-s{margin-top:auto;padding-top:6px;font-size:12px;font-weight:700;color:var(--orange)}
+.iss.done{border-color:var(--line)}.iss.done .iss-s{color:var(--ok)}
+.iss.sel{box-shadow:4px 4px 0 var(--orange)}
+@media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}.iss-t{display:none}}
+</style>
+<style>
+.top{background:var(--cobalt);color:#fff;padding:28px 0 26px}
+.top h1{margin:0;font-weight:900;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+.top p{margin:8px 0 0;color:#D6DDFF;font-size:15px;max-width:68ch}
+.rooms{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.rooms button{background:transparent;color:#fff;border:2px solid #fff;padding:0 18px;font-weight:700}
+.rooms button[aria-pressed=true]{background:#fff;color:var(--cobalt)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.acts button{background:var(--yellow);color:#272727;border:2px solid #272727;box-shadow:3px 3px 0 #272727;padding:0 14px;font-weight:800;font-size:14px}
+.acts button.ghost{background:transparent;color:#fff;border-color:#fff;box-shadow:none}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin-top:22px;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.25)}
+.sum div{background:var(--cobalt);padding:12px 14px}.sum b{display:block;font-size:20px}.sum span{font-size:13px;color:#D6DDFF}
+.toast{margin-top:14px;padding:10px 14px;background:#272727;color:var(--yellow);font-size:14px;font-weight:700;display:none}
+.tnav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.tnav a{color:#fff;font-weight:700;font-size:14px;min-height:44px;display:inline-flex;align-items:center}.tnav .brand{font-size:22px;font-weight:900}.tnav .brand svg{width:30px;height:30px}
+.note{font-size:13px;color:#D6DDFF;margin-top:10px}
+@media(max-width:600px){.sum{grid-template-columns:1fr 1fr}.sum div:last-child{grid-column:1/-1}}
+</style>
+<style>
+.battle{background:#0B0B0B;color:#fff;padding:34px 0 40px}
+.battle .row{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px}
+.score{font-size:clamp(40px,6vw,60px);line-height:1}
+.score .a{color:#8FA2FF}.score .b{color:#FF8A5C}.score .c{color:#666}
+.combo{background:var(--yellow);color:#272727;border:2px solid #000;padding:10px 16px}
+.combo small{display:block;font-size:12px;font-weight:700}.combo b{font-weight:900;font-size:24px}
+.rounds{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.rd{border:1px solid #333;padding:8px 10px;font-size:13px;min-width:120px}
+.rd b{display:block;font-size:12px;color:#aaa;font-weight:500}.rd.A{border-color:#8FA2FF}.rd.B{border-color:#FF8A5C}
+.rd .w{font-weight:900}
+</style>
+<style>
+.people{display:flex;gap:8px;overflow-x:auto;padding:22px 0 6px}
+.people button{flex:none;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:0 16px;font-weight:700;border-radius:999px}
+.people button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.people small{font-weight:400;opacity:.7;margin-left:6px}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding:18px 0 32px;align-items:start}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.lbl{font-size:13px;font-weight:700;color:var(--sub);margin:0 0 10px}
+.why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
+</style>
+<style>
+/* 발급 문서: 사람별로 묶고 티켓을 격자로 */
+.it:has(.tk3d){background:none;border:0;padding:0;margin:0;display:flex;flex-direction:column;align-items:center}
+.it:has(.tk3d) .r{width:100%;max-width:360px;justify-content:center;margin-top:14px}
+.it:has(.tk3d) .r button[data-ib-photo]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.it:has(.tk3d) .r button{background:var(--card);color:var(--ink);border:1.5px solid var(--line);font-weight:700;min-height:40px;border-radius:999px}
+</style>
+<style>
+.it{background:var(--card);border:1px solid var(--line);padding:14px 16px;margin-bottom:10px}
+.it .h{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.chip{font-size:12px;font-weight:700;padding:2px 8px;border:1.5px solid currentColor;border-radius:999px;white-space:nowrap}
+.it .t{font-weight:900;font-size:17px}
+.it .m{font-size:13px;color:var(--sub);margin-top:4px}
+.it .r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+.it button{background:var(--orange);color:#272727;border:2px solid #272727;font-weight:900;padding:0 14px;min-height:40px;font-size:14px}
+.it details{margin-top:8px;font-size:13px}.it summary{cursor:pointer;color:var(--sub);min-height:32px}
+.bar{height:8px;background:var(--line);margin-top:6px;display:flex}.bar i{display:block;height:100%}
+.dbg{display:none;font-size:12px;color:var(--sub);margin-top:6px}
+body.debug .dbg{display:block}
+/* Uniform 340px ticket width; 374px outer cell includes padding and border. */
+.shared{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,374px),374px));gap:34px 14px;justify-content:start;align-items:start}
+/* Personal certificates stay in one row; only this region scrolls horizontally. */
+#rep{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:374px;justify-content:start;align-items:start;overflow-x:auto;min-width:0;max-width:100%;padding-bottom:12px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+#rep>.it{scroll-snap-align:start;min-width:0}
+#rep:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+@media(max-width:410px){#rep{grid-auto-columns:min(374px,100%)}}
+/* 모바일: 인증서 카드는 작게(누르면 3D 보기), 버튼은 3D 보기 안에서 */
+@media (hover:none),(max-width:640px){
+  #rep{grid-auto-columns:44vw!important;gap:12px;padding:14px 16px 18px;margin:-14px -16px -6px}
+  .shared:not(#rep){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px 12px}
+  .it:has(.tk-tap) .r{display:none}
+}
+/* 기울어진 티켓이 스크롤 영역 끝에서 잘리지 않도록 여유 공간 */
+#rep{padding:26px 16px 34px;margin:-26px -16px -22px;scroll-padding-inline:16px}
+/* 인증서 3장은 항상 한 줄에 나란히: 640px 이상은 3칸으로 나누고 티켓이 칸에 맞게 줄어듦, 그보다 좁으면 옆으로 넘김 */
+@media(min-width:640px){#rep{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;overflow:visible;padding:0;margin:0}#rep>.it{align-items:stretch}#rep .tk3d{max-width:none}}
+.shared>.it{box-sizing:border-box;width:100%;min-width:0;margin-bottom:0}
+
+</style>
+<style>
+.dsec{display:none;border-top:1px solid var(--line);padding:28px 0 60px}
+body.debug .dsec{display:block}
+.dsec h2{margin:0 0 6px;font-size:24px;font-weight:900}
+.dsec p{color:var(--sub);font-size:14px;margin:0 0 14px;max-width:80ch}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card)}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pass{color:var(--ok);font-weight:700}.fail{color:var(--no)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pend span{font-size:12px;border:1px solid var(--line);padding:3px 8px;background:var(--card)}
+</style>
+<link rel="stylesheet" href="../certs-ui.css?v=20261213-replay1">
+</head>
+<body>
+<!-- 실험실 카드로 실제 인증서 페이지의 카드팩 흐름(../pack.js)을 그대로 돌려 보는 페이지 -->
+<header class="top">
+  <div class="wrap">
+    <nav class="tnav"><a class="brand" id="brand" href="./">← 실험실</a></nav>
+    <div class="top-row"><h1>팩 열기 미리보기</h1></div>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-label="채팅방 공통 표창장"><h2 id="awardLbl">채팅방 공통</h2><div class="shared" id="awards"></div></section>
+  <nav class="people" id="people" aria-label="참여자 선택"></nav>
+  <section aria-label="개인 카드"><h2 id="repLbl">카드</h2><div class="shared" id="rep"></div></section>
+  <section hidden><div class="shared" id="diagnoses"></div></section>
+  <section hidden><div class="shared" id="personalExtras"></div></section>
+</main>
+<script src="../data.js?v=20261211-11a"></script>
+<script src="../common.js?v=20261212-issuance1"></script>
+<script src="../ticket.js?v=20261213-lab5"></script>
+<script src="../capture.js?v=20261212-issuance1"></script>
+<script src="lab.js?v=12"></script>
+<script src="../pack.js?v=20261213-replay1"></script>
+<script src="lab-pack.js?v=1"></script>
+</body>
+</html>

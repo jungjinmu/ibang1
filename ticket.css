@@ -263,3 +263,4 @@
 .tc-gen>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tc-print{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .tc-printed>.tc-art,.tc-printed>.tc-name,.tc-printed>.tc-title,.tc-printed>.tc-foot{position:relative}
+.tk-card .tc-name2{white-space:normal;word-break:keep-all;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
