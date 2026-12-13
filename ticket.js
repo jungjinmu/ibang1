@@ -214,10 +214,15 @@
     var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')";
     return '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
   }
+  /* 마감 채움: 종이 마감은 단색, 무늬 마감은 홀로 무늬 + 바탕 그라데이션 (실험실도 같은 걸 씀) */
+  IB.finishFill = function (look) {
+    look = look || {}; var fname = look.finish || '블랙 크롬', holo = look.holo || '';
+    return look.paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
+  };
   IB.ticket = function (o) {
     var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], type = DOCS[o.type] ? o.type : '인증서';
     var fname = look.finish || '블랙 크롬', paper = !!look.paper, holo = look.holo || '';
-    var bg = paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
+    var bg = IB.finishFill(look);
     var serial = look.serial || 0, no = String(serial).padStart(7, '0'), rid = o.rid || '';
     var name = o.name || '', nameSize = name.length > 8 ? 24 : name.length > 5 ? 30 : 36;
     var ink = INK[type], stamp = IB.lang && IB.lang !== 'ko' ? T('도장 ' + dc.stamp) : dc.stamp;
@@ -227,10 +232,12 @@
     var ed = o.edge > 0 ? EDGES[Math.min(10, o.edge) - 1] : null, edStyle = ed ? 'border-radius:' + ed.radius + ';' +
       (ed.mask ? '-webkit-mask:' + ed.mask + ';mask:' + ed.mask + ';' + (ed.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') + (ed.clip ? 'clip-path:' + ed.clip + ';' : '') : '';
     /* 선택: o.art(그림 HTML)가 있으면 종류별 모양 창 대신 그 그림 (실험용) */
-    var artHtml = o.art != null ? '<div class="tc-art tc-gen" style="background:' + (o.artBg || bg) + '">' + o.art + '<i class="tc-grain"></i></div>'
+    var artHtml = o.art != null ? '<div class="tc-art tc-gen" style="background:' + (o.artBg || bg) + '">' + o.art + '</div>'
       : '<div class="tc-art" style="background:' + bg + ';' + shapeMask(SHAPE[type], serial + (rid.length ? rid.charCodeAt(rid.length - 1) : 0)) + '"><i class="tc-grain"></i></div>';
     return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
-      '<div class="tkx tk-card" role="img" aria-label="' + esc(label) + '" style="--ink:' + ink + ';' + edStyle + '">' +
+      '<div class="tkx tk-card' + (o.print ? ' tc-printed' : '') + '" role="img" aria-label="' + esc(label) + '" style="--ink:' + (o.paper && o.paper.ink || ink) + ';' + (o.paper ? 'background:' + o.paper.bg + ';' : '') + edStyle + '">' +
+        /* 선택: o.print = 카드 전체에 깔리는 인쇄 무늬 (실험용) */
+        (o.print ? '<div class="tc-print" aria-hidden="true">' + o.print + '</div>' : '') +
         '<div class="tk-sheen"></div><div class="tk-glare"></div>' + artHtml +
         '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div>' +
         '<div class="tc-title tk-title">' + esc(o.title) + '</div>' +
