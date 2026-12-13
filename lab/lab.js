@@ -46,35 +46,6 @@
     return { name: p[0], bg: p[1], dark: !!p[2], ink: p[2] ? LIGHT_INK[type] : null };
   }
 
-  /* ---------- 1. 기관 로고: 단순 · 추상 · 직사각형 ----------
-     원래 로고를 그림 칸(316×270) 전체를 덮는 성긴 격자에 찍어서, 로고가 있는 칸만 한 가지 색 블록(네모 · 동그라미 · 알약)으로.
-     격자 밀도와 칸 모양은 기관 이름 해시로 고정 → 같은 기관은 늘 같은 추상 로고 */
-  var probe = null, mosaicCache = {};
-  function logoCells(issuer, cols, rows) {
-    var k = issuer + cols + 'x' + rows; if (mosaicCache[k]) return mosaicCache[k];
-    if (!probe) { probe = document.createElement('div'); probe.setAttribute('aria-hidden', 'true'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:24px;height:24px;overflow:hidden'; document.body.appendChild(probe); }
-    probe.innerHTML = IB.issuerLogo(issuer, 24); var svg = probe.firstChild, els = [].slice.call(svg.querySelectorAll('path,circle,rect,ellipse,line,polyline,polygon'));
-    var pt = svg.createSVGPoint(), hit = function (x, y) { pt.x = x; pt.y = y; return els.some(function (el) { var cs = getComputedStyle(el); return (cs.fill !== 'none' && el.isPointInFill && el.isPointInFill(pt)) || (cs.stroke !== 'none' && el.isPointInStroke && el.isPointInStroke(pt)); }); };
-    var out = [], pad = 1.5, span = 24 - pad * 2;
-    for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
-      /* 칸마다 4점 중 2점 이상 로고에 닿으면 칠함 */
-      var n = 0; [[.3, .3], [.7, .3], [.3, .7], [.7, .7]].forEach(function (q) { if (hit(pad + (i + q[0]) / cols * span, pad + (j + q[1]) / rows * span)) n++; });
-      if (n >= 2) out.push([i, j]);
-    }
-    return (mosaicCache[k] = out);
-  }
-  function logoArt(issuer, c) {
-    var e = rngOf('mosaic|' + issuer), g = pick(e, [[9, 8], [11, 9], [13, 11]]), cols = g[0], rows = g[1], cell = pick(e, ['square', 'circle', 'pill']);
-    var cw = W / cols, ch = H / rows, out = '', cells = logoCells(issuer, cols, rows);
-    cells.forEach(function (q) {
-      var x = q[0] * cw, y = q[1] * ch, gx = cw * 0.1, gy = ch * 0.1;
-      if (cell === 'circle') out += '<circle cx="' + f1(x + cw / 2) + '" cy="' + f1(y + ch / 2) + '" r="' + f1(Math.min(cw, ch) * 0.44) + '"/>';
-      else if (cell === 'pill') out += '<rect x="' + f1(x + gx) + '" y="' + f1(y + ch * 0.22) + '" width="' + f1(cw - gx * 2) + '" height="' + f1(ch * 0.56) + '" rx="' + f1(ch * 0.28) + '"/>';
-      else out += '<rect x="' + f1(x + gx / 2) + '" y="' + f1(y + gy / 2) + '" width="' + f1(cw - gx) + '" height="' + f1(ch - gy) + '" rx="' + f1(Math.min(cw, ch) * 0.16) + '"/>';
-    });
-    return { svg: '<g fill="' + c.ink + '">' + out + '</g>', note: '추상 격자 ' + cols + '×' + rows + ' · ' + ({ square: '네모', circle: '동그라미', pill: '알약' })[cell] };
-  }
-
   /* 크게 잘린 기관 로고: 원래 로고를 크게 키워 무작위 위치 · 각도로 놓아 그림 칸이 잘라냄.
      평소엔 은은한 같은 색 무늬(부분 코팅처럼), 기울이면 로고 안에서만 광택 띠가 기울기 방향으로 미끄러지며 색이 돎 */
   function logoInner(issuer) { return IB.issuerLogo(issuer, 24).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
@@ -86,104 +57,120 @@
     return { html: '<div class="lab-logo-tone" style="background:' + ink + ';' + mk + '"></div><div class="lab-logo-foil" style="' + mk + '"></div>', note: '크게 잘린 기관 로고 ×' + s.toFixed(1) + ' · ' + Math.round(rot) + '°' + (bleed ? ' · 가장자리에서 잘림' : '') };
   }
 
-  /* ---------- 2. 문서별 그림 (알아볼 수 있게) — 100×100 칸 ---------- */
-  var T = function (x, y, s, t, col, extra) { return '<text x="' + x + '" y="' + y + '" font-size="' + s + '" font-weight="900" text-anchor="middle" font-family="Noto Sans KR,sans-serif" fill="' + col + '"' + (extra || '') + '>' + t + '</text>'; };
-  var BUB = function (x, y, w, h, col, op, flip) { var tx = flip ? x + w - 18 : x + 14; return '<g fill="' + col + '" opacity="' + (op || 1) + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + Math.min(16, h / 2) + '"/><path d="M' + tx + ' ' + (y + h - 2) + 'l' + (flip ? 10 : -6) + ' 14l' + (flip ? -2 : 14) + ' -14z"/></g>'; };
-  var ST = function (col, w) { return ' fill="none" stroke="' + col + '" stroke-width="' + (w || 7) + '" stroke-linecap="round" stroke-linejoin="round"'; };
-  var M = {
-    hangul: function (c) { return T(50, 72, 70, '가', c.i) + '<path d="M14 86h72"' + ST(c.a, 6) + '/>'; },
-    redpen: function (c) { return T(46, 70, 66, '맞', c.i) + '<path d="M8 50L88 34"' + ST(c.a, 8) + '/><path d="M70 88l22-22 6 6-22 22-9 3z" fill="' + c.a + '"/>'; },
-    gg: function (c) { return '<rect x="30" y="6" width="40" height="88" rx="14" fill="' + c.i + '"/><circle cx="50" cy="26" r="9" fill="' + c.s + '"/><circle cx="50" cy="50" r="9" fill="' + c.s + '"/><circle cx="50" cy="74" r="9" fill="' + c.a + '"/>' + T(50, 79, 11, 'ㄱㄱ', c.i); },
-    wave: function (c) { return [22, 50, 78].map(function (y, k) { return '<path d="M4 ' + y + 'q12-16 24 0t24 0t24 0t24 0"' + ST(k === 1 ? c.a : c.i, 8) + '/>'; }).join(''); },
-    q: function (c) { return BUB(8, 10, 84, 70, c.i) + T(50, 66, 56, '?', c.a); },
-    ex: function (c) { return '<path d="M12 40h14l40-24v68L26 60H12z" fill="' + c.i + '"/><path d="M76 34q10 16 0 32M84 24q18 26 0 52"' + ST(c.a, 6) + '/>'; },
-    mixed: function (c) { return '<path d="M6 80C20 10 46 10 50 50S80 90 94 20"' + ST(c.s, 8) + '/>' + T(36, 60, 48, '?', c.i) + T(66, 60, 48, '!', c.a); },
-    kkk: function (c) { return T(50, 38, 40, 'ㅋㅋㅋ', c.i) + T(50, 68, 40, 'ㅋㅋㅋ', c.a) + T(50, 98, 40, 'ㅋㅋㅋ', c.i, ' opacity=".35"'); },
-    gradcap: function (c) { return '<path d="M50 14L96 34 50 54 4 34z" fill="' + c.i + '"/><path d="M24 44v22q26 16 52 0V44"' + ST(c.i, 6) + '/><path d="M88 38v26"' + ST(c.a, 4) + '/>' + T(50, 96, 26, 'ㅋ', c.a); },
-    bubbles: function (c) { return BUB(4, 8, 58, 30, c.i) + BUB(38, 40, 58, 28, c.a, 1, true) + BUB(10, 70, 50, 22, c.i, 0.45); },
-    scroll: function (c) { var l = ''; for (var y = 18; y < 86; y += 9) l += '<path d="M28 ' + y + 'h' + (y > 76 ? 24 : 44) + '"' + ST(c.s, 4) + '/>'; return '<rect x="20" y="6" width="60" height="88" rx="4" fill="' + c.i + '"/>' + l + '<rect x="14" y="2" width="72" height="10" rx="5" fill="' + c.a + '"/><rect x="14" y="88" width="72" height="10" rx="5" fill="' + c.a + '"/>'; },
-    bell: function (c) { return '<path d="M50 10c-20 0-28 16-28 34v18l-8 12h72l-8-12V44c0-18-8-34-28-34z" fill="' + c.i + '"/><circle cx="50" cy="84" r="8" fill="' + c.i + '"/><circle cx="76" cy="20" r="16" fill="' + c.a + '"/>' + T(76, 26, 16, '99', c.i); },
-    emoji: function (c) { return '<circle cx="50" cy="50" r="42" fill="' + c.i + '"/><circle cx="36" cy="40" r="6" fill="' + c.a + '"/><circle cx="64" cy="40" r="6" fill="' + c.a + '"/><path d="M30 60q20 22 40 0"' + ST(c.a, 7) + '/>'; },
-    camera: function (c) { return '<rect x="8" y="26" width="84" height="58" rx="10" fill="' + c.i + '"/><rect x="32" y="16" width="26" height="14" rx="4" fill="' + c.i + '"/><circle cx="50" cy="55" r="20" fill="' + c.a + '"/><circle cx="50" cy="55" r="10" fill="' + c.i + '"/><circle cx="80" cy="38" r="4" fill="' + c.a + '"/>'; },
-    unread: function (c) { return BUB(6, 16, 74, 52, c.i) + T(90, 74, 26, '1', c.a); },
-    check: function (c) { return BUB(10, 12, 80, 62, c.i) + '<path d="M30 42l14 14 26-26"' + ST(c.a, 9) + '/>'; },
-    sorry: function (c) { return BUB(8, 14, 84, 62, c.i) + T(50, 56, 30, 'ㅈㅅ', c.a); },
-    start: function (c) { return '<circle cx="56" cy="50" r="38" fill="' + c.i + '"/><path d="M46 32l26 18-26 18z" fill="' + c.a + '"/><path d="M4 36h10M2 50h12M4 64h10"' + ST(c.a, 5) + '/>'; },
-    door: function (c) { return '<rect x="24" y="6" width="52" height="90" rx="4" fill="' + c.i + '"/><rect x="32" y="14" width="36" height="34" rx="2" fill="' + c.s + '"/><circle cx="66" cy="58" r="5" fill="' + c.a + '"/>'; },
-    button: function (c) { return '<ellipse cx="50" cy="70" rx="42" ry="16" fill="' + c.s + '"/><path d="M14 58v8a36 14 0 0 0 72 0v-8z" fill="' + c.i + '"/><ellipse cx="50" cy="58" rx="36" ry="14" fill="' + c.a + '"/>'; },
-    moon: function (c) { return '<path d="M58 8a42 42 0 1 0 34 66A34 34 0 1 1 58 8z" fill="' + c.i + '"/><path d="M78 16l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="' + c.a + '"/><circle cx="88" cy="46" r="3" fill="' + c.a + '"/>'; },
-    sunrise: function (c) { var ray = ''; for (var k = 0; k < 7; k++) { var a = Math.PI * (k / 6); ray += '<path d="M' + f1(50 - Math.cos(a) * 34) + ' ' + f1(66 - Math.sin(a) * 34) + 'L' + f1(50 - Math.cos(a) * 46) + ' ' + f1(66 - Math.sin(a) * 46) + '"' + ST(c.a, 5) + '/>'; } return ray + '<path d="M22 66a28 28 0 0 1 56 0z" fill="' + c.i + '"/><path d="M4 70h92"' + ST(c.i, 6) + '/><path d="M18 84h64"' + ST(c.s, 5) + '/>'; },
-    radio: function (c) { return '<path d="M30 28L74 8"' + ST(c.i, 4) + '/><rect x="8" y="28" width="84" height="56" rx="10" fill="' + c.i + '"/><circle cx="32" cy="56" r="15" fill="' + c.a + '"/><path d="M58 46h24M58 56h24M58 66h16"' + ST(c.a, 4) + '/>'; },
-    paw: function (c) { return '<ellipse cx="50" cy="66" rx="24" ry="20" fill="' + c.i + '"/><ellipse cx="20" cy="40" rx="9" ry="12" fill="' + c.i + '"/><ellipse cx="38" cy="22" rx="9" ry="12" fill="' + c.a + '"/><ellipse cx="62" cy="22" rx="9" ry="12" fill="' + c.i + '"/><ellipse cx="80" cy="40" rx="9" ry="12" fill="' + c.i + '"/>'; },
-    umbrella: function (c) { return '<path d="M6 48a44 40 0 0 1 88 0q-11-8-22 0q-11-8-22 0q-11-8-22 0q-11-8-22 0z" fill="' + c.i + '"/><path d="M50 48v34q0 10-10 10t-10-10"' + ST(c.i, 6) + '/>' + T(78, 92, 28, '?', c.a); },
-    heart: function (c) { return '<path d="M50 88S8 62 8 34a20 20 0 0 1 42-8 20 20 0 0 1 42 8c0 28-42 54-42 54z" fill="' + c.i + '"/><path d="M30 20q-6-8 0-16M50 18q-6-8 0-16M70 20q-6-8 0-16"' + ST(c.a, 4) + '/>'; },
-    sun: function (c) { var ray = ''; for (var k = 0; k < 12; k++) { var a = k * Math.PI / 6; ray += '<path d="M' + f1(50 + Math.cos(a) * 34) + ' ' + f1(50 + Math.sin(a) * 34) + 'L' + f1(50 + Math.cos(a) * 46) + ' ' + f1(50 + Math.sin(a) * 46) + '"' + ST(c.i, 5) + '/>'; } return ray + '<circle cx="50" cy="50" r="26" fill="' + c.i + '"/>' + T(50, 61, 30, 'H', c.a); },
-    contract: function (c) { return '<rect x="16" y="6" width="58" height="80" rx="4" fill="' + c.i + '"/><path d="M26 24h38M26 36h38M26 48h26"' + ST(c.s, 4) + '/><path d="M24 70q6-10 12 0t12 0"' + ST(c.a, 4) + '/><circle cx="76" cy="78" r="16" fill="' + c.a + '"/>'; },
-    clipboard: function (c) { return '<rect x="16" y="10" width="68" height="86" rx="8" fill="' + c.i + '"/><rect x="34" y="4" width="32" height="14" rx="4" fill="' + c.a + '"/>' + [34, 54, 74].map(function (y, k) { return '<path d="M26 ' + y + 'l5 5 9-9"' + ST(k < 2 ? c.a : c.s, 4) + '/><path d="M48 ' + (y + 1) + 'h26"' + ST(c.s, 4) + '/>'; }).join(''); },
-    receipt: function (c) { return '<path d="M18 4h64v88l-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6z" fill="' + c.i + '"/><path d="M28 20h44M28 32h30M28 44h38"' + ST(c.s, 4) + '/>' + T(50, 76, 26, '₩', c.a); },
-    duo: function (c) { return '<circle cx="36" cy="50" r="30" fill="' + c.i + '"/><circle cx="64" cy="50" r="30" fill="' + c.a + '" opacity=".85"/>'; },
-    bolt: function (c) { return '<circle cx="50" cy="54" r="38"' + ST(c.s, 6) + '/><path d="M42 10h10v8"' + ST(c.s, 5) + '/><path d="M56 22L32 58h16l-6 30 26-40H52z" fill="' + c.i + '"/><path d="M50 54l18-18"' + ST(c.a, 4) + '/>'; },
-    mail: function (c) { return '<rect x="6" y="20" width="88" height="62" rx="6" fill="' + c.i + '"/><path d="M8 24l42 30 42-30"' + ST(c.s, 5) + '/><path d="M50 74s-14-8-14-16a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 8-14 16-14 16z" fill="' + c.a + '"/>'; },
-    stick: function (c) { return '<circle cx="50" cy="32" r="28" fill="' + c.a + '" opacity=".35"/><rect x="38" y="10" width="24" height="46" rx="12" fill="' + c.a + '"/><rect x="42" y="54" width="16" height="42" rx="5" fill="' + c.i + '"/>'; },
-    medal: function (c) { return '<path d="M30 4l14 34M70 4L56 38"' + ST(c.a, 10) + '/><circle cx="50" cy="64" r="30" fill="' + c.i + '"/><path d="M50 46l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="' + c.a + '"/>'; },
-    network: function (c) { var P = [[50, 18], [16, 62], [84, 62], [50, 88], [50, 52]], e = ''; [[0, 4], [1, 4], [2, 4], [3, 4], [0, 1], [0, 2], [1, 3], [2, 3]].forEach(function (q) { e += '<path d="M' + P[q[0]] + 'L' + P[q[1]] + '"' + ST(c.s, 4) + '/>'; }); return e + P.map(function (p, k) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (k === 4 ? 14 : 10) + '" fill="' + (k === 4 ? c.a : c.i) + '"/>'; }).join(''); },
-    growth: function (c) { return [20, 38, 58, 80].map(function (h, k) { return '<rect x="' + (10 + k * 21) + '" y="' + (94 - h) + '" width="15" height="' + h + '" rx="3" fill="' + (k === 3 ? c.a : c.i) + '"/>'; }).join('') + '<path d="M10 58L76 8M58 8h18v18"' + ST(c.a, 6) + '/>'; },
-    decline: function (c) { return [80, 58, 38, 18].map(function (h, k) { return '<rect x="' + (10 + k * 21) + '" y="' + (94 - h) + '" width="15" height="' + h + '" rx="3" fill="' + (k === 3 ? c.a : c.i) + '"/>'; }).join('') + '<path d="M10 14L82 64M82 46v18H64"' + ST(c.a, 6) + '/>'; },
-    initial: function (c) { return BUB(6, 14, 88, 64, c.i) + T(50, 60, 34, 'ㅇㅋ', c.a); },
-    onechar: function (c) { return BUB(20, 18, 60, 56, c.i) + T(50, 62, 40, 'ㅇ', c.a); },
-    dots: function (c) { return [22, 50, 78].map(function (x, k) { return '<circle cx="' + x + '" cy="52" r="11" fill="' + (k === 2 ? c.a : c.i) + '" opacity="' + (1 - k * 0.25) + '"/>'; }).join(''); },
-    meme: function (c) { return BUB(30, 6, 64, 40, c.i, 0.3) + BUB(18, 26, 64, 40, c.i, 0.6) + BUB(6, 46, 64, 40, c.i) + T(38, 74, 22, 'ㅋ', c.a); },
-    alien: function (c) { return '<path d="M50 8C24 8 12 28 12 46c0 22 22 46 38 46s38-24 38-46C88 28 76 8 50 8z" fill="' + c.i + '"/><ellipse cx="34" cy="48" rx="12" ry="8" transform="rotate(30 34 48)" fill="' + c.a + '"/><ellipse cx="66" cy="48" rx="12" ry="8" transform="rotate(-30 66 48)" fill="' + c.a + '"/>'; },
-    cheers: function (c) { return '<g transform="rotate(-14 34 54)"><path d="M18 20h30l-4 66H22z" fill="' + c.i + '"/><path d="M20 40h26" ' + ST(c.a, 5) + '/></g><g transform="rotate(14 66 54)"><path d="M52 20h30l-4 66H56z" fill="' + c.i + '"/><path d="M54 40h26"' + ST(c.a, 5) + '/></g><path d="M50 4v8M40 8l4 6M60 8l-4 6"' + ST(c.a, 4) + '/>'; },
-    vinyl: function (c) { return '<circle cx="46" cy="54" r="42" fill="' + c.i + '"/><circle cx="46" cy="54" r="30"' + ST(c.s, 2) + '/><circle cx="46" cy="54" r="20"' + ST(c.s, 2) + '/><circle cx="46" cy="54" r="10" fill="' + c.a + '"/><path d="M84 8v30a8 8 0 1 1-6-8V14l14-4"' + ST(c.a, 5) + '/>'; },
-    hello: function (c) { return BUB(8, 12, 84, 64, c.i) + '<path d="M50 62s-16-9-16-19a8 8 0 0 1 16-3 8 8 0 0 1 16 3c0 10-16 19-16 19z" fill="' + c.a + '"/>'; },
-    crown: function (c) { return '<path d="M8 76L14 26l22 22L50 14l14 34 22-22 6 50z" fill="' + c.i + '"/><rect x="8" y="80" width="84" height="12" rx="3" fill="' + c.a + '"/><circle cx="50" cy="56" r="7" fill="' + c.a + '"/>'; },
-    sprout: function (c) { return BUB(8, 30, 84, 58, c.i) + '<path d="M50 30V8"' + ST(c.a, 5) + '/><path d="M50 16q-18-8-22 6q16 8 22-6zM50 12q16-12 24 0q-12 12-24 0z" fill="' + c.a + '"/>'; },
-    coins: function (c) { return [0, 1, 2, 3].map(function (k) { return '<ellipse cx="50" cy="' + (82 - k * 16) + '" rx="34" ry="12" fill="' + (k === 3 ? c.a : c.i) + '"/><path d="M16 ' + (82 - k * 16) + 'v6a34 12 0 0 0 68 0v-6"' + ST(c.s, 2) + '/>'; }).join(''); },
-    stack: function (c) { return [0, 1, 2, 3].map(function (k) { return BUB(10 + k * 4, 6 + k * 22, 70, 16, k === 3 ? c.a : c.i, 1 - (3 - k) * 0.18); }).join(''); },
-    zzz: function (c) { return '<rect x="6" y="62" width="88" height="28" rx="14" fill="' + c.i + '"/>' + T(36, 52, 34, 'Z', c.a) + T(60, 34, 24, 'Z', c.a) + T(78, 20, 16, 'Z', c.a); },
-    scissors: function (c) { return '<circle cx="22" cy="72" r="13"' + ST(c.i, 7) + '/><circle cx="22" cy="28" r="13"' + ST(c.i, 7) + '/><path d="M32 64L92 20M32 36l60 44"' + ST(c.i, 7) + '/><path d="M60 50h36" stroke="' + c.a + '" stroke-width="5" stroke-dasharray="6 6"/>'; },
-    battery: function (c) { return '<rect x="6" y="28" width="80" height="44" rx="8"' + ST(c.i, 7) + '/><rect x="88" y="40" width="8" height="20" rx="3" fill="' + c.i + '"/><rect x="14" y="36" width="14" height="28" rx="3" fill="' + c.a + '"/><path d="M54 34l-10 18h12l-8 16"' + ST(c.i, 5) + '/>'; },
-    clock: function (c) { return '<circle cx="50" cy="50" r="42" fill="' + c.i + '"/><path d="M50 50V22M50 50l18 10"' + ST(c.a, 7) + '/><circle cx="50" cy="50" r="5" fill="' + c.a + '"/>'; }
-  };
   var MOTIF = { R001: 'hangul', R002: 'gg', R003: 'wave', R004: 'q', R005: 'ex', R006: 'mixed', R007: 'kkk', R008: 'kkk', R009: 'kkk', R010: 'bubbles', R011: 'scroll', R012: 'bell', R013: 'emoji', R014: 'camera', R015: 'camera', R016: 'camera', R017: 'unread', R018: 'unread', R019: 'sorry', R020: 'start', R021: 'door', R022: 'moon', R023: 'button', R024: 'sunrise', R025: 'clock', R026: 'radio', R027: 'paw', R028: 'umbrella', R029: 'heart', R030: 'sun', R031: 'contract', R032: 'clipboard', R033: 'ex', R034: 'receipt', R035: 'receipt', R036: 'duo', R037: 'duo', R038: 'hangul', R039: 'kkk', R040: 'kkk', R041: 'emoji', R042: 'bubbles', R043: 'bolt', R044: 'bolt', R045: 'bolt', R046: 'check', R047: 'start', R048: 'sorry', R049: 'sunrise', R050: 'moon', R051: 'clock', R052: 'clock', R053: 'heart', R054: 'sun', R055: 'emoji', R056: 'mail', R057: 'stick', R058: 'medal', R059: 'contract', R060: 'clipboard', R061: 'network', R062: 'clock', R063: 'duo', R064: 'clock', R065: 'growth', R066: 'hangul', R067: 'initial', R068: 'mixed', R069: 'gradcap', R070: 'kkk', R071: 'kkk', R072: 'kkk', R073: 'meme', R074: 'alien', R075: 'scroll', R077: 'sorry', R078: 'start', R079: 'moon', R080: 'clock', R081: 'moon', R082: 'cheers', R083: 'vinyl', R084: 'paw', R085: 'hello', R086: 'heart', R087: 'clipboard', R088: 'receipt', R089: 'receipt', R090: 'crown', R091: 'bubbles', R092: 'duo', R093: 'duo', R094: 'sprout', R095: 'coins', R096: 'bubbles', R097: 'growth', R098: 'redpen', R099: 'ex', R100: 'kkk', R101: 'stack', R102: 'zzz', R103: 'unread', R104: 'sorry', R105: 'scissors', R106: 'start', R107: 'moon', R108: 'battery', R109: 'heart', R110: 'clipboard', R111: 'duo', R112: 'decline', R113: 'initial', R114: 'onechar', R115: 'mixed', R116: 'q', R117: 'ex', R118: 'dots', R119: 'mixed', R120: 'kkk', R121: 'emoji' };
-  /* ---------- 4a용 아주 단순한 그림: 한 가지 색, 실루엣 하나, 가운데 하나 ----------
-     겹친 반복 · 강조색 · 세부 없이, 그 문서를 알아볼 만큼만 */
-  var G1 = function (t, size, y) { return function (c) { return '<text x="50" y="' + (y || 50) + '" dominant-baseline="central" font-size="' + (size || 86) + '" font-weight="900" text-anchor="middle" font-family="Noto Sans KR,sans-serif" fill="' + c.i + '">' + t + '</text>'; }; };
-  var P1 = function (d) { return function (c) { return '<path fill-rule="evenodd" fill="' + c.i + '" d="' + d + '"/>'; }; };
-  var BUBBLE = 'M20 12H80Q94 12 94 26V60Q94 74 80 74H44L26 90V74H20Q6 74 6 60V26Q6 12 20 12Z';
-  var S1 = {
-    kkk: G1('ㅋ', 96), gradcap: G1('ㅋ', 96), hangul: G1('가', 88), redpen: G1('가', 88), q: G1('?', 100), ex: G1('!', 100), mixed: G1('?!', 76),
-    initial: G1('ㅇㅋ', 58), onechar: G1('ㅇ', 96), sorry: G1('ㅈㅅ', 58), zzz: G1('Z', 100),
-    bubbles: P1(BUBBLE), meme: P1(BUBBLE), stack: P1(BUBBLE), hello: P1(BUBBLE), sprout: P1(BUBBLE), check: P1(BUBBLE), unread: P1(BUBBLE),
-    wave: function (c) { return '<path d="M4 50q12-24 24 0t24 0t24 0t24 0" fill="none" stroke="' + c.i + '" stroke-width="14" stroke-linecap="round"/>'; },
-    gg: P1('M34 4H66Q76 4 76 14V86Q76 96 66 96H34Q24 96 24 86V14Q24 4 34 4Z M50 16a10 10 0 1 0 0.1 0Z M50 40a10 10 0 1 0 0.1 0Z M50 64a10 10 0 1 0 0.1 0Z'),
-    scroll: P1('M22 6H66L82 22V94H22Z'), contract: P1('M22 6H66L82 22V94H22Z'), clipboard: P1('M22 6H66L82 22V94H22Z'),
-    receipt: P1('M20 4H80V94L72 87L64 94L56 87L48 94L40 87L32 94L24 87L20 90Z'),
-    bell: P1('M50 8C30 8 22 24 22 42V62L12 76H88L78 62V42C78 24 70 8 50 8Z M40 82H60A10 10 0 0 1 40 82Z'),
-    emoji: P1('M50 6a44 44 0 1 0 0.1 0Z M28 56Q50 84 72 56Q50 70 28 56Z'), alien: P1('M50 4C24 4 12 26 12 46C12 70 34 96 50 96S88 70 88 46C88 26 76 4 50 4Z'),
-    camera: P1('M14 26H32L38 16H62L68 26H86Q94 26 94 34V80Q94 88 86 88H14Q6 88 6 80V34Q6 26 14 26Z M50 38a18 18 0 1 0 0.1 0Z'),
-    start: P1('M28 12Q28 4 36 8L86 44Q92 50 86 56L36 92Q28 96 28 88Z'), door: P1('M24 96V40A26 26 0 0 1 76 40V96Z'),
-    button: P1('M50 20a44 30 0 1 0 0.1 0Z'), moon: P1('M60 6A44 44 0 1 0 94 74A36 36 0 1 1 60 6Z'), sunrise: P1('M6 74A44 44 0 0 1 94 74Z'),
-    radio: P1('M50 6a44 44 0 1 0 0.1 0Z M50 38a12 12 0 1 0 0.1 0Z'), vinyl: P1('M50 6a44 44 0 1 0 0.1 0Z M50 38a12 12 0 1 0 0.1 0Z'),
-    paw: P1('M50 50C30 50 22 66 26 78S42 92 50 88S70 90 74 78S70 50 50 50Z M22 30a9 12 0 1 0 0.1 0Z M40 12a9 12 0 1 0 0.1 0Z M60 12a9 12 0 1 0 0.1 0Z M78 30a9 12 0 1 0 0.1 0Z'),
-    umbrella: P1('M6 52A44 42 0 0 1 94 52Q83 44 72 52Q61 44 50 52Q39 44 28 52Q17 44 6 52Z M46 52H54V82Q54 94 42 94T30 82H38Q38 86 42 86T46 82Z'),
-    heart: P1('M50 90S6 62 6 32A22 22 0 0 1 50 24A22 22 0 0 1 94 32C94 62 50 90 50 90Z'), sun: P1('M50 10a40 40 0 1 0 0.1 0Z'),
-    duo: function (c) { return '<circle cx="36" cy="50" r="30" fill="' + c.i + '"/><circle cx="64" cy="50" r="30" fill="' + c.i + '"/>'; },
-    bolt: P1('M58 4L18 56H46L38 96L82 40H54Z'), mail: P1('M10 20H90Q96 20 96 26V76Q96 82 90 82H10Q4 82 4 76V26Q4 20 10 20Z M12 28L50 56L88 28Z'),
-    stick: P1('M38 4H62Q68 4 68 10V90Q68 96 62 96H38Q32 96 32 90V10Q32 4 38 4Z'), medal: P1('M30 4H46L54 26H70L56 46A28 28 0 1 1 44 46L30 4Z'),
-    network: function (c) { return [[50, 18], [18, 74], [82, 74]].map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="16" fill="' + c.i + '"/>'; }).join(''); },
-    growth: P1('M50 6L90 50H64V94H36V50H10Z'), decline: P1('M50 94L90 50H64V6H36V50H10Z'),
-    dots: function (c) { return [18, 50, 82].map(function (x) { return '<circle cx="' + x + '" cy="50" r="13" fill="' + c.i + '"/>'; }).join(''); },
-    cheers: P1('M24 10H76L68 90H32Z'), crown: P1('M6 80L12 22L34 46L50 10L66 46L88 22L94 80Z'), coins: P1('M50 10a40 40 0 1 0 0.1 0Z M50 30a20 20 0 1 0 0.1 0Z'),
-    scissors: function (c) { return '<path d="M16 16L84 84M84 16L16 84" stroke="' + c.i + '" stroke-width="18" stroke-linecap="round"/>'; },
-    battery: P1('M10 28H82Q88 28 88 34V40H94V60H88V66Q88 72 82 72H10Q4 72 4 66V34Q4 28 10 28Z M14 38V62H34V38Z'),
-    clock: P1('M50 6a44 44 0 1 0 0.1 0Z M46 20H54V48L70 58L66 65L46 53Z')
+  /* ---------- 추상 기하 그림 (316×270) ----------
+     아주 단순하게: 한 가지 색, 원 · 알약 · 사각 · 호 몇 개를 수학적으로(같은 크기 반복, 등간격, 등차, 대칭) 놓아
+     의미만 슬쩍 보이게. 예) 쌍방 = 똑같은 알약 두 개 */
+  var ab = {
+    c: function (x, y, r, o) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"' + (o ? ' opacity="' + o + '"' : '') + '/>'; },
+    pill: function (x, y, len, th, rot, o) { return '<rect x="' + f1(x - len / 2) + '" y="' + f1(y - th / 2) + '" width="' + len + '" height="' + th + '" rx="' + th / 2 + '"' + (rot ? ' transform="rotate(' + rot + ' ' + x + ' ' + y + ')"' : '') + (o ? ' opacity="' + o + '"' : '') + '/>'; },
+    rect: function (x, y, w2, h2, rx, o, rot) { return '<rect x="' + x + '" y="' + y + '" width="' + w2 + '" height="' + h2 + '" rx="' + (rx || 0) + '"' + (rot ? ' transform="rotate(' + rot + ' ' + f1(x + w2 / 2) + ' ' + f1(y + h2 / 2) + ')"' : '') + (o ? ' opacity="' + o + '"' : '') + '/>'; },
+    p: function (d, o) { return '<path fill-rule="evenodd" d="' + d + '"' + (o ? ' opacity="' + o + '"' : '') + '/>'; },
+    s: function (d, w2, o) { return '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="' + w2 + '" stroke-linecap="round" stroke-linejoin="round"' + (o ? ' opacity="' + o + '"' : '') + '/>'; },
+    circ: function (x, y, r) { return 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z'; }
   };
-  function simpleArt(r, spec, c) {
-    var key = MOTIF[spec.id] || 'bubbles', g = (S1[key] || S1.bubbles)({ i: c.ink });
-    return { svg: '<g transform="translate(' + CX + ' ' + CY + ') scale(2.3) translate(-50 -50)">' + g + '</g>', note: key + ' · 단순' };
+  var T35 = '.35';
+  /* 초승달: 큰 원(ax,ay,R)에서 작은 원(bx,by,r)을 뺀 모양 — 두 원의 교점을 구해 호 두 개로 */
+  function crescent(ax, ay, R, bx, by, r) {
+    var dx = bx - ax, dy = by - ay, d = Math.sqrt(dx * dx + dy * dy), a = (R * R - r * r + d * d) / (2 * d), h = Math.sqrt(Math.max(0, R * R - a * a));
+    var mx = ax + a * dx / d, my = ay + a * dy / d, x1 = mx + h * dy / d, y1 = my - h * dx / d, x2 = mx - h * dy / d, y2 = my + h * dx / d;
+    return 'M' + f1(x1) + ' ' + f1(y1) + 'A' + R + ' ' + R + ' 0 1 0 ' + f1(x2) + ' ' + f1(y2) + 'A' + r + ' ' + r + ' 0 0 1 ' + f1(x1) + ' ' + f1(y1) + 'Z';
   }
+  function grid(cols, rows, size, gap, skip, tone) { var w2 = cols * size + (cols - 1) * gap, h2 = rows * size + (rows - 1) * gap, x0 = (W - w2) / 2, y0 = (H - h2) / 2, o = ''; for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) { var k = j * cols + i; if (k === skip) continue; o += ab.rect(x0 + i * (size + gap), y0 + j * (size + gap), size, size, size * 0.18, k === tone ? T35 : 0); } return o; }
+  function sectors(cx, cy, R, n, gap) { var o = ''; for (var k = 0; k < n; k++) { var a0 = k / n * 2 * Math.PI - Math.PI / 2, a1 = (k + 1) / n * 2 * Math.PI - Math.PI / 2, am = (a0 + a1) / 2, ox = Math.cos(am) * gap, oy = Math.sin(am) * gap; o += ab.p('M' + f1(cx + ox) + ' ' + f1(cy + oy) + 'L' + f1(cx + ox + Math.cos(a0) * R) + ' ' + f1(cy + oy + Math.sin(a0) * R) + 'A' + R + ' ' + R + ' 0 0 1 ' + f1(cx + ox + Math.cos(a1) * R) + ' ' + f1(cy + oy + Math.sin(a1) * R) + 'Z'); } return o; }
+  function radial(cx, cy, n, r0, len, th) { var o = ''; for (var k = 0; k < n; k++) { var a = k / n * 360, rad = a * Math.PI / 180, d = r0 + len / 2; o += ab.pill(f1(cx + Math.cos(rad) * d), f1(cy + Math.sin(rad) * d), len, th, a); } return o; }
+  var HEART = ab.rect(158 - 65, 160 - 65, 130, 130, 0, 0, 45) + ab.c(112, 114, 65) + ab.c(204, 114, 65);
+  /* 인증서(문서 내용) 별 — 키는 MOTIF와 같음 */
+  var ABS_DOC = {
+    duo: ab.pill(118, 92, 230, 92, -24) + ab.pill(198, 178, 230, 92, -24),
+    kkk: [60, 158, 256].map(function (x) { return ab.s('M' + (x - 38) + ' 118A38 38 0 0 0 ' + (x + 38) + ' 118', 26); }).join(''),
+    gradcap: ab.rect(158 - 72, 104 - 72, 144, 144, 10, 0, 45) + ab.pill(158, 226, 230, 40),
+    hangul: grid(4, 3, 56, 20),
+    redpen: grid(4, 3, 56, 20, -1, 6),
+    gg: [52, 135, 218].map(function (y) { return ab.c(158, y, 38); }).join(''),
+    wave: [100, 182].map(function (y) { return ab.s('M10 ' + y + 'q37-46 74 0t74 0t74 0t74 0', 30); }).join(''),
+    q: ab.s('M100 96A58 58 0 1 1 158 154V168', 34) + ab.c(158, 230, 22),
+    ex: ab.pill(158, 100, 160, 54, 90) + ab.c(158, 230, 27),
+    mixed: ab.s('M48 96A44 44 0 1 1 92 140V150', 26) + ab.c(92, 214, 18) + ab.pill(224, 104, 140, 44, 90) + ab.c(224, 216, 22),
+    bubbles: ab.c(46, 214, 20) + ab.c(98, 170, 32) + ab.c(170, 118, 50) + ab.c(258, 70, 78, T35),
+    meme: ab.rect(52, 36, 150, 150, 26, T35) + ab.rect(114, 84, 150, 150, 26),
+    stack: [34, 82, 130, 178, 226].map(function (y) { return ab.pill(158, y, 280, 34); }).join(''),
+    clipboard: [62, 135, 208].map(function (y) { return ab.c(58, y, 22) + ab.pill(186, y, 190, 40); }).join(''),
+    scroll: [30, 66, 102, 138, 174, 210].map(function (y, k) { return ab.pill(k === 5 ? 110 : 158, y + 14, k === 5 ? 184 : 280, 22); }).join(''),
+    bell: [86, 156, 226].map(function (r) { return ab.s('M14 ' + (256 - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (14 + r) + ' 256', 28); }).join('') + ab.c(14, 256, 30),
+    emoji: ab.p(ab.circ(158, 135, 118) + 'M96 150A62 62 0 0 0 220 150A62 34 0 0 1 96 150Z'),
+    camera: ab.p('M64 30H252Q286 30 286 64V206Q286 240 252 240H64Q30 240 30 206V64Q30 30 64 30Z' + ab.circ(158, 135, 74)) + ab.c(158, 135, 32),
+    unread: ab.s('M86 70H200Q230 70 230 100V214Q230 244 200 244H86Q56 244 56 214V100Q56 70 86 70Z', 26) + ab.c(240, 58, 36),
+    check: ab.s('M64 140L130 204L254 72', 50),
+    sorry: ab.p('M30 200A90 90 0 0 1 210 200Z') + ab.p('M156 130A90 90 0 0 1 336 130Z', T35),
+    start: ab.p('M72 26Q72 10 86 18L264 122Q276 135 264 148L86 252Q72 260 72 244Z'),
+    door: ab.p('M96 270V116A62 62 0 0 1 220 116V270Z'),
+    button: ab.s(ab.circ(158, 135, 104), 24) + ab.c(158, 135, 58),
+    moon: ab.p(crescent(146, 135, 118, 210, 96, 100)),
+    sunrise: ab.p('M38 196A120 120 0 0 1 278 196Z') + ab.pill(158, 236, 316, 30),
+    clock: ab.p(ab.circ(158, 135, 118) + 'M150 46H166V142H150Z M152 128L230 172L222 186L144 142Z'),
+    radio: ab.p(ab.circ(158, 135, 124) + ab.circ(158, 135, 94) + ab.circ(158, 135, 64) + ab.circ(158, 135, 34)),
+    vinyl: ab.p(ab.circ(158, 135, 124) + ab.circ(158, 135, 94) + ab.circ(158, 135, 64) + ab.circ(158, 135, 34)),
+    paw: ab.c(158, 178, 72) + [[62, 96], [112, 46], [204, 46], [254, 96]].map(function (q) { return ab.c(q[0], q[1], 28); }).join(''),
+    umbrella: ab.p('M28 150A130 130 0 0 1 288 150Z') + ab.pill(158, 206, 118, 22, 90),
+    heart: HEART,
+    sun: ab.c(158, 135, 66) + radial(158, 135, 12, 86, 34, 16),
+    contract: ab.s(ab.circ(116, 135, 72), 28) + ab.s(ab.circ(200, 135, 72), 28),
+    receipt: sectors(158, 135, 118, 4, 8),
+    bolt: ab.p('M188 8L74 152H150L122 262L246 104H168Z'),
+    mail: ab.p('M44 50H272Q292 50 292 70V200Q292 220 272 220H44Q24 220 24 200V70Q24 50 44 50Z M44 66L158 150L272 66Z'),
+    stick: ab.c(158, 86, 92, T35) + ab.c(158, 86, 42) + ab.pill(158, 200, 150, 52, 90),
+    medal: ab.pill(118, 60, 140, 40, 62) + ab.pill(198, 60, 140, 40, -62) + ab.c(158, 176, 76),
+    network: [[158, 40], [254, 110], [218, 226], [98, 226], [62, 110]].map(function (q) { return ab.s('M158 140L' + q[0] + ' ' + q[1], 10) + ab.c(q[0], q[1], 26); }).join('') + ab.c(158, 140, 34),
+    growth: [60, 105, 150, 195].map(function (h2, k) { return ab.rect(34 + k * 68, 250 - h2, 50, h2, 10); }).join(''),
+    decline: [195, 150, 105, 60].map(function (h2, k) { return ab.rect(34 + k * 68, 250 - h2, 50, h2, 10); }).join(''),
+    initial: ab.s(ab.circ(94, 135, 64), 30) + ab.s('M188 74H262V206', 30),
+    onechar: ab.c(158, 135, 44),
+    dots: [62, 158, 254].map(function (x) { return ab.c(x, 135, 36); }).join(''),
+    alien: ab.p('M158 14C88 14 56 70 56 120C56 190 120 256 158 256S260 190 260 120C260 70 228 14 158 14Z M84 116Q110 92 138 136Q106 150 84 116Z M232 116Q206 92 178 136Q210 150 232 116Z'),
+    cheers: ab.p('M44 40H134L120 238H58Z', 0) .replace('<path', '<path transform="rotate(-10 89 139)"') + ab.p('M182 40H272L258 238H196Z').replace('<path', '<path transform="rotate(10 227 139)"'),
+    crown: [70, 158, 246].map(function (x) { return ab.p('M' + (x - 54) + ' 196L' + x + ' 60L' + (x + 54) + ' 196Z'); }).join('') + ab.rect(16, 204, 284, 40, 12),
+    sprout: ab.c(158, 206, 46) + ab.p('M158 160C158 92 214 50 276 50C276 116 222 160 158 160Z') + ab.p('M158 160C158 112 120 84 60 84C60 132 102 160 158 160Z', T35),
+    coins: [212, 164, 116, 68].map(function (y) { return '<ellipse cx="158" cy="' + y + '" rx="118" ry="30"/>'; }).join(''),
+    zzz: [[110, 214, 180], [166, 146, 140], [210, 80, 100]].map(function (q) { return ab.pill(q[0], q[1], q[2], 30); }).join(''),
+    scissors: ab.p('M24 104Q24 86 42 86H150L128 184H42Q24 184 24 166Z') + ab.p('M168 86H274Q292 86 292 104V166Q292 184 274 184H146Z'),
+    battery: ab.s('M44 66H246Q262 66 262 82V188Q262 204 246 204H44Q28 204 28 188V82Q28 66 44 66Z', 22) + ab.rect(276, 108, 20, 54, 6) + ab.rect(52, 90, 46, 90, 8),
+    hello: ab.c(70, 190, 34) + ab.c(232, 96, 64) + ab.s('M100 168Q150 140 172 118', 16, T35)
+  };
+  /* 기관별 */
+  var ABS_ISS = {
+    '국립칭호수여원': ab.p('M110 126L80 262L126 236L150 262Z') + ab.p('M206 126L236 262L190 236L166 262Z') + ab.c(158, 96, 84),
+    '대화징계위원회': [58, 124, 192, 258].map(function (x) { return ab.pill(x, 135, 250, 34, 90); }).join(''),
+    '채팅질병관리청': ab.pill(158, 135, 236, 76) + ab.pill(158, 135, 236, 76, 90),
+    '국립채팅언어원': grid(3, 3, 66, 18, 4),
+    'ㅋㅋ학회': [64, 158, 252].map(function (x) { return ab.p('M' + (x - 44) + ' 110A44 44 0 0 0 ' + (x + 44) + ' 110Z'); }).join('') + [64, 158, 252].map(function (x) { return ab.p('M' + (x - 44) + ' 200A44 44 0 0 0 ' + (x + 44) + ' 200Z', T35); }).join(''),
+    '대화문화진흥원': ab.c(110, 135, 96) + ab.c(206, 135, 96, T35),
+    '이모티콘표준원': ab.p(ab.circ(158, 135, 118) + ab.circ(118, 112, 18) + ab.circ(198, 112, 18) + 'M108 160H208Q196 202 158 202Q120 202 108 160Z'),
+    '답장속도측정소': ab.p('M28 236A130 130 0 0 1 288 236Z') + '<path d="M158 236L232 128" stroke="currentColor" stroke-width="16" stroke-linecap="round" opacity=".35"/>',
+    '읽씹피해자연대': ab.s(ab.circ(140, 150, 96), 30) + ab.c(254, 56, 38),
+    '선처요청본부': ab.p('M150 30A120 120 0 0 0 150 250Z') + ab.p('M166 30A120 120 0 0 1 166 250Z', T35),
+    '선톡진흥공사': ab.c(92, 135, 62, T35) + ab.p('M126 34L296 135L126 236Z'),
+    '새벽대화보존회': ab.p(crescent(150, 135, 114, 212, 98, 98)) + ab.c(262, 226, 18),
+    '채팅근로감독청': ab.s(ab.circ(158, 135, 104), 26) + ab.p('M158 135L158 31A104 104 0 0 1 262 135Z'),
+    '대화취향조사원': [150, 220, 100, 180].map(function (h2, k) { return ab.rect(34 + k * 68, 250 - h2, 50, h2, 25); }).join(''),
+    '다정표창협회': HEART,
+    '관계기상청': ab.p('M68 120A90 90 0 0 1 248 120Z') + [158, 206, 254].map(function (y) { return ab.pill(158, y, 280, 26); }).join(''),
+    '감정감정원': ab.p('M158 17A118 118 0 0 0 158 253Z') + ab.p('M158 17A118 118 0 0 1 158 253Z', T35),
+    '말빚청산사무소': ab.s(ab.circ(116, 135, 72), 28) + ab.s(ab.circ(200, 135, 72), 28, T35),
+    '단톡민 청원게시판': [44, 102, 160, 218].map(function (y, k) { return ab.pill(158 + (k % 2 ? 24 : -24), y, 230, 40); }).join(''),
+    '단톡금융감독원': sectors(158, 135, 118, 4, 8),
+    '단톡방 인사처': [64, 158, 252].map(function (x) { return ab.c(x, 86, 36) + ab.p('M' + (x - 46) + ' 226A46 46 0 0 1 ' + (x + 46) + ' 226Z'); }).join(''),
+    '쌍방인증원': ab.pill(118, 92, 230, 92, -24) + ab.pill(198, 178, 230, 92, -24),
+    '우정보증보험': ab.s('M40 262V132A118 118 0 0 1 276 132V262', 28) + ab.c(122, 206, 40) + ab.c(194, 206, 40),
+    '대화자산운용': [[60, 220, 26], [128, 168, 36], [206, 104, 48], [276, 32, 62]].map(function (q) { return ab.c(q[0], q[1], q[2]); }).join(''),
+    '디지털기록관리청': [0, 1, 2].map(function (k) { return ab.rect(46 + k * 34, 34 + k * 34, 190, 150, 16, k < 2 ? T35 : 0); }).join('')
+  };
+  var ABS_SVG = function (g, ink) { return '<g fill="' + ink + '" color="' + ink + '">' + g + '</g>'; };
+  function docAbstract(spec, c) { var key = MOTIF[spec.id] || 'bubbles'; return { svg: ABS_SVG(ABS_DOC[key] || ABS_DOC.bubbles, c.ink), note: '추상 · ' + key }; }
+  function issuerAbstract(issuer, c) { return { svg: ABS_SVG(ABS_ISS[issuer] || ABS_ISS['대화문화진흥원'], c.ink), note: '추상 · ' + nameOf(issuer) }; }
+  function issuerDefault(issuer, c) { return { svg: '<g transform="translate(' + CX + ' ' + CY + ') scale(7.2) translate(-12 -12)" fill="' + c.ink + '" stroke="' + c.ink + '" stroke-linecap="round" stroke-linejoin="round">' + logoInner(issuer) + '</g>', note: '기본 로고' }; }
+
+
 
 
   /* ---------- 3. 수학: 대칭을 고르고 다항식 곡선이 모양 창의 테두리가 됨 ----------
@@ -283,7 +270,7 @@
   var SVG = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>'; };
   function build(st, i) {
     var r = rngOf(st.seed + '|' + i), pool = st.type === 'all' ? SPEC : SPEC.filter(function (s) { return s.type === st.type; });
-    var spec = pick(r, pool), issuers = [].concat(spec.issuers || []), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
+    var spec = pick(r, pool), issuers = [].concat(spec.issuers || []).join(',').split(/\s*,\s*/).filter(Boolean), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
     var fin = finishFor(r, spec.type), paper = paperFor(r, spec.type, fin.L), c = { ink: fin.ink, acc: fin.acc, soft: fin.ink + '59' };
     var look = { finish: fin.name, bg: fin.bg, holo: fin.holo, ink: fin.ink, paper: fin.paper, serial: 30000 + (fnv(st.seed + i) % 9999) };
     var fill = IB.finishFill(look), id = 'lb' + fnv(st.seed + i + st.mode).toString(36) + i;
@@ -291,13 +278,15 @@
     var edgeIx = 1 + (fnv(st.seed + '|' + i + '|edge') % 10), useTicket = st.edge === 'ticket' ? true : st.edge === 'simple' ? false : fnv(st.seed + '|' + i + '|edgeOn') % 2 === 0;
     if (st.flip[i]) useTicket = !useTicket;
     var art = '', print = '', notes = [], m = st.mode, a, artBg = fill, grain = '<i class="tc-grain"></i>' + (Math.abs(lum(paper.bg) - fin.L) < 0.12 ? '<i class="lab-frame' + (paper.dark ? ' on-dark' : '') + '"></i>' : '');
-    if (m === '1' || m === '4b') { a = logoArt(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 로고 · ' + a.note); }
-    else if (m === '4a') { a = simpleArt(r, spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 그림 · ' + a.note); }
+    if (m === '1') { a = st.logo === 'abstract' ? issuerAbstract(issuer, c) : issuerDefault(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 로고 · ' + a.note); }
+    else if (m === '4b') { a = issuerAbstract(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 · ' + a.note); }
+    else if (m === '4a') { a = docAbstract(spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 · ' + a.note); }
     else if (m === '2') {
       /* 그림 칸: 수학 모양(주인공) + 크게 잘린 기관 로고(다른 반사) */
-      var sh2 = mathShape(r, st.sym, st.deg), lc = logoCrop(r, issuer, fin.ink); artBg = 'transparent';
-      art = SHAPE('lab-main', sh2, fill, Math.abs(lum(paper.bg) - fin.L) < 0.35 ? (paper.dark ? 'dark' : true) : false, true) + lc.html;
-      notes.push('그림 칸: 수학 모양 + ' + lc.note); notes = notes.concat(sh2.notes);
+      /* 그림 칸: 문서 추상 그림(주인공) + 크게 잘린 기관 로고(다른 반사) */
+      var lc = logoCrop(r, issuer, fin.ink); a = docAbstract(spec, c);
+      art = SVG('lab-main', a.svg) + grain + lc.html;
+      notes.push('그림 칸: 문서 · ' + a.note, lc.note);
     }
     else {
       /* 그림 칸: 수학 모양 (마감 채움 + 결) */
@@ -317,21 +306,22 @@
   }
 
   /* ---------- 화면 ---------- */
-  function stateOf(Q) { return { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') || 'auto', flip: {} }; }
+  function stateOf(Q) { return { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') === 'abstract' ? 'abstract' : 'default', flip: {} }; }
   var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
   window.LAB = { build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr };
   var Q = new URLSearchParams(location.search);
   if (!document.getElementById('grid')) return;
-  var st = { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') || 'auto', flip: {} };
+  var st = { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') === 'abstract' ? 'abstract' : 'default', flip: {} };
   fixSym(st);
   var grid = document.getElementById('grid'), seedIn = document.getElementById('seed');
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function sync() {
-    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, deg: st.deg, edge: st.edge, type: st.type, n: st.n, size: st.size });
+    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, logo: st.logo, sym: st.sym, deg: st.deg, edge: st.edge, type: st.type, n: st.n, size: st.size });
     history.replaceState(null, '', '?' + q);
     document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v ? 'true' : 'false'); });
     document.getElementById('symRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
     document.getElementById('degRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
+    document.getElementById('logoRow').classList.toggle('off', st.mode !== '1');
     seedIn.value = st.seed; grid.className = 'lab-grid size-' + st.size;
     document.getElementById('packLink').href = 'pack.html?' + q;
   }
