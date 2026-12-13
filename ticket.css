@@ -261,3 +261,5 @@
 @media (prefers-reduced-motion:reduce){.ti *{transition:none!important;animation:none!important}}
 .tc-gen{border-radius:10px;overflow:hidden}
 .tc-gen>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tc-print{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tc-printed>.tc-art,.tc-printed>.tc-name,.tc-printed>.tc-title,.tc-printed>.tc-foot{position:relative}

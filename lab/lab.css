@@ -38,3 +38,11 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .tc-gen>.lab-line{position:absolute;inset:0;width:100%;height:100%}
 .lab-layer>.lab-shape{position:absolute;inset:0}
 .tc-gen>.lab-spot{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 24%,transparent 52%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 24%,transparent 52%);filter:saturate(1.8) brightness(1.08) hue-rotate(calc((var(--tu,.5) - .5) * 140deg))}
+/* 카드 전체 인쇄 레이어 (4a · 4b) */
+.tc-print>.lab-layer,.tc-print>.lab-shape,.tc-print>.lab-line{position:absolute;inset:0}
+.tc-print .lab-p{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tc-print>.lab-bg{opacity:.13;transform:translate(calc((var(--tu,.5) - .5) * -22px),calc((var(--tv,.5) - .5) * -22px)) scale(1.04);transition:opacity .3s}
+.tk-live .tc-print>.lab-bg{opacity:.18}
+.tc-print>.lab-refl{opacity:calc(var(--ta,0) * .55);transform:translate(calc((var(--tu,.5) - .5) * -22px),calc((var(--tv,.5) - .5) * -22px)) scale(1.04)}
+.tc-print>.lab-spot{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.55) 22%,transparent 46%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.55) 22%,transparent 46%);filter:saturate(2) brightness(1.15) hue-rotate(calc((var(--tu,.5) - .5) * 160deg))}
+.lab-shape>.tc-grain{position:absolute;inset:0}
