@@ -1,0 +1,32 @@
+body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-serif}
+.lab-top{display:flex;align-items:baseline;gap:18px;padding:22px max(4vw,16px) 26px;background:#004BFA;color:#FFEEDB;border-radius:0 0 28px 28px}
+.lab-brand{color:#FFEEDB;font-weight:900;text-decoration:none;font-size:18px}
+.lab-top h1{margin:0;font-size:clamp(24px,3vw,36px);font-weight:900;letter-spacing:-.04em}
+.lab-wrap{width:min(1320px,calc(100% - 2*max(4vw,16px)));margin:0 auto;padding:22px 0 80px}
+.lab-ctrl{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:8px;padding:14px 16px;margin-bottom:26px;border-radius:20px;background:rgba(255,252,235,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid rgba(39,39,39,.1)}
+.lab-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.lab-row.off{opacity:.35;pointer-events:none}
+.lab-k{min-width:52px;font-size:12px;font-weight:800;color:#6E6A62}
+.lab-k2{min-width:0;margin-left:14px}
+.lab-row button{min-height:32px;padding:0 12px;border:1.5px solid rgba(39,39,39,.16);border-radius:999px;background:#fff;color:#272727;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.lab-row button[aria-pressed="true"]{background:#272727;border-color:#272727;color:#FFEEDB}
+.lab-row button:focus-visible,.lab-edge:focus-visible,#seed:focus-visible{outline:3px solid #004BFA;outline-offset:2px}
+#seed{min-height:32px;width:160px;padding:0 12px;border:1.5px solid rgba(39,39,39,.16);border-radius:999px;font:600 14px ui-monospace,Menlo,monospace}
+#seedForm button[type=submit],#reroll{background:#004BFA;border-color:#004BFA;color:#fff}
+.lab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:34px 26px}
+.lab-grid.size-l{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.lab-item{margin:0;display:flex;flex-direction:column;gap:12px}
+.lab-card .tk3d{max-width:none}
+.lab-item figcaption{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#6E6A62}
+.lab-item figcaption b{font-size:14px;color:#272727}
+.lab-item code{font:11px/1.4 ui-monospace,Menlo,monospace;color:#3a3a3a;word-break:break-all}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-left:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.lab-edge{align-self:flex-start;margin-top:6px;min-height:28px;padding:0 11px;border:1.5px dashed rgba(39,39,39,.3);border-radius:999px;background:transparent;font:inherit;font-size:12px;font-weight:800;color:#272727;cursor:pointer}
+.lab-edge[aria-pressed="true"]{border-style:solid;border-color:#004BFA;color:#004BFA;background:rgba(0,75,250,.06)}
+/* 4a · 4b: 배경 그림은 흐리게, 기울이면 살짝 움직이고 빛이 닿는 곳에서 반사처럼 */
+.tc-gen>.lab-bg{opacity:.17;transform:translate(calc((var(--tu,.5) - .5) * -16px),calc((var(--tv,.5) - .5) * -16px)) scale(1.05);transition:opacity .3s}
+.tc-gen>.lab-refl{opacity:calc(var(--ta,0) * .95);mix-blend-mode:screen;filter:saturate(1.8) brightness(1.5) hue-rotate(calc((var(--tu,.5) - .5) * 120deg));
+  -webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 48%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 48%);
+  transform:translate(calc((var(--tu,.5) - .5) * -16px),calc((var(--tv,.5) - .5) * -16px)) scale(1.05)}
+.tk-live .tc-gen>.lab-bg{opacity:.24}
+@media(max-width:700px){.lab-ctrl{position:static}.lab-k{min-width:100%}}
