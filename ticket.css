@@ -264,8 +264,10 @@
 .tc-print{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .tc-printed>.tc-art,.tc-printed>.tc-name,.tc-printed>.tc-title,.tc-printed>.tc-foot{position:relative}
 .tk-card .tc-name2{white-space:normal;word-break:keep-all;line-height:1.12;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.tc-foot2{align-items:center}
-.tc-foot2 .tc-tag b{gap:5px;display:flex;align-items:center}
-.tc-foot2 .tc-tag b svg{width:14px;height:14px}
-.tc-logo{flex:none;display:grid;place-items:center;width:46px;height:46px}
+.tc-foot2{align-items:flex-end}
+.tc-brand{display:flex;flex-direction:column;align-items:flex-start;gap:7px}
+.tc-brand span{font-size:11.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.tc-brand b{display:grid;place-items:center;width:52px;height:52px;border:2px solid var(--ink);border-radius:13px;color:var(--ink)}
+.tc-brand b svg{width:32px;height:32px}
+.tc-logo{flex:none;display:grid;place-items:center;width:52px;height:52px}
 .tc-logo .ib-logo{width:40px;height:40px}

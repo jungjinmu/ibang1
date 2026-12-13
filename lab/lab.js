@@ -182,10 +182,11 @@
     w = w || W; h = h || H; var cx = w / 2, cy = h / 2, N = 120, notes = [], path = '';
     var d = deg && deg !== 'auto' ? +deg : pick(r, sym === 'line' ? [2, 2, 4, 4, 3] : sym === 'point' ? [2, 2, 3, 4] : [2, 3, 4]);
     if (sym === 'line') {
-      var a = polyN(r, d), smooth = d > 1 && r() < 0.8; if (smooth) a[1] = 0;
+      /* 가운데 축에서 꺾이면(1차 항) M자처럼 어색해서 늘 매끈하게: 1차 항 없음, 1차는 2차로 */
+      if (d < 2) d = 2; var a = polyN(r, d), smooth = true; a[1] = 0;
       var top = norm(function (u) { return pv(a, u); }, 0, 1), span = rr(r, 0.55, 0.95) * h, flip = r() < 0.2, cut = r() < 0.35;
       var U = function (x) { return Math.abs(x - cx) / cx; }, T = function (x) { var v = top(U(x)); return (flip ? 1 - v : v) * span; };
-      notes.push('선대칭 · ' + d + '차' + (smooth ? ' · 가운데 매끈' : ' · 가운데 꺾임'), ptext(a, 'u'));
+      notes.push('선대칭 · ' + d + '차', ptext(a, 'u'));
       if (cut) {
         var c = polyN(r, Math.max(2, d)), cn = norm(function (u) { return pv(c, u); }, 0, 1), cyy = rr(r, 0.5, 0.72) * h, amp = rr(r, 0.12, 0.3) * h, gap = rr(r, 0.07, 0.12) * h;
         var C = function (x) { return cyy - amp / 2 + cn(U(x)) * amp; };
