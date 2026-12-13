@@ -2,17 +2,7 @@
    오른쪽 정보판이 비지 않도록 데모 수치(순위 · 기준 · 판정 강도)를 시드로 만들어 붙임 — 실제 분석 결과 아님. */
 (function () {
   var Q = new URLSearchParams(location.search), st = LAB.state(Q), PEOPLE = ['지우', '서연', '하린'], cur = 0;
-  var UNIT = { '칭호': '개', '표창장': '개', '인증서': '건', '고발서': '건', '질병': '개' };
-  function demo(c, person, k) {
-    var r = LAB.rng(st.seed + '|demo|' + person + '|' + k), o = c.o, t = o.type, u = UNIT[t] || '개';
-    var v = Math.round(LAB.rr(r, 40, 900)), others = PEOPLE.filter(function (p) { return p !== person; }).concat(['도윤', '수아']);
-    var ranks = [{ name: person, v: v, me: true }].concat(others.map(function (n) { return { name: n, v: Math.round(v * LAB.rr(r, 0.15, 0.85)) }; }));
-    var d = { crit: c.spec.crit, unit: u, ranks: ranks, score: LAB.rr(r, 0.5, 0.95), parts: { margin: LAB.rr(r, 0.5, 1), rare: LAB.rr(r, 0.3, 1), fun: LAB.rr(r, 0.4, 1) } };
-    if (t === '인증서') d.thr = Math.max(1, Math.round(v / LAB.rr(r, 2, 9)));
-    o.name = person; o.room = '샘플 단톡방'; o.detail = d; o.copy = c.spec.copy || '';
-    o.stats = [['기록', v.toLocaleString('ko-KR') + u], ['활동일', Math.round(LAB.rr(r, 12, 240)) + '일']];
-    return o;
-  }
+  var demo = function (c, person, k) { return LAB.demo(c, person, k, st.seed); };
   var item = function (o) { return '<div class="it" data-ib-box>' + IB.ticket(o) + '<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>'; };
   function render() {
     var person = PEOPLE[cur], room = [], mine = [];
