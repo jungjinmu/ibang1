@@ -57,3 +57,18 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .tc-gen>.lab-logo-foil{opacity:calc(.08 + var(--ta,0) * .8);
   background:linear-gradient(118deg,transparent 30%,rgba(110,200,255,.8) 41%,rgba(255,130,215,.8) 50%,rgba(255,228,110,.8) 59%,transparent 70%) calc(var(--tu,.5) * 260% - 80%) 0/240% 100% no-repeat;
   filter:hue-rotate(calc((var(--tv,.5) - .5) * 160deg))}
+/* 카드 크게 보기 */
+.lab-card{cursor:pointer;border-radius:18px;outline:none}
+.lab-card:focus-visible{outline:3px solid #004BFA;outline-offset:6px}
+body.lab-noscroll{overflow:hidden}
+.lab-open{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px;background:rgba(24,22,20,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);overflow:auto}
+.lab-open[hidden]{display:none}
+.lab-open-in{position:relative;width:min(1040px,100%);display:grid;grid-template-columns:360px minmax(0,1fr);gap:32px;align-items:start}
+.lab-open-x{position:absolute;top:-6px;right:-6px;z-index:3;width:40px;height:40px;border-radius:50%;border:0;background:#FFEEDB;color:#272727;font-size:16px;font-weight:900;cursor:pointer}
+.lab-open-x:focus-visible,.lab-open-acts button:focus-visible{outline:3px solid #FFE45C;outline-offset:3px}
+.lab-open-card{display:flex;flex-direction:column;gap:14px}
+.lab-open-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lab-open-acts button{min-height:44px;border-radius:999px;border:1.5px solid rgba(255,238,219,.5);background:transparent;color:#FFEEDB;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.lab-open-acts button[data-ib-photo]{background:#FFEEDB;color:#272727;border-color:#FFEEDB}
+.lab-open-info{max-height:calc(100vh - 48px);overflow:auto;border-radius:24px;padding:26px;background:#FFFCEB;color:#272727}
+@media(max-width:820px){.lab-open{place-items:start center}.lab-open-in{grid-template-columns:1fr;width:min(420px,100%)}.lab-open-info{max-height:none}}

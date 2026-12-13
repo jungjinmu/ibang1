@@ -50,7 +50,7 @@
      평소엔 은은한 같은 색 무늬(부분 코팅처럼), 기울이면 로고 안에서만 광택 띠가 기울기 방향으로 미끄러지며 색이 돎 */
   function logoInner(issuer) { return IB.issuerLogo(issuer, 24).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
   function logoCrop(r, issuer, ink) {
-    var inner = logoInner(issuer), s = rr(r, 9.5, 14), x = rr(r, 40, W - 40), y = rr(r, 30, H - 30), rot = rr(r, -28, 28), half = 12 * s;
+    var inner = logoInner(issuer), s = rr(r, 28, 42), x = rr(r, 30, W - 30), y = rr(r, 30, H - 30), rot = rr(r, -28, 28), half = 12 * s;
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot) + ') scale(' + f1(s * 100) / 100 + ') translate(-12 -12)">' + inner + '</g></svg>';
     var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')", mk = '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
     var bleed = x - half < 0 || x + half > W || y - half < 0 || y + half > H;
@@ -137,37 +137,8 @@
     battery: ab.s('M44 66H246Q262 66 262 82V188Q262 204 246 204H44Q28 204 28 188V82Q28 66 44 66Z', 22) + ab.rect(276, 108, 20, 54, 6) + ab.rect(52, 90, 46, 90, 8),
     hello: ab.c(70, 190, 34) + ab.c(232, 96, 64) + ab.s('M100 168Q150 140 172 118', 16, T35)
   };
-  /* 기관별 */
-  var ABS_ISS = {
-    '국립칭호수여원': ab.p('M110 126L80 262L126 236L150 262Z') + ab.p('M206 126L236 262L190 236L166 262Z') + ab.c(158, 96, 84),
-    '대화징계위원회': [58, 124, 192, 258].map(function (x) { return ab.pill(x, 135, 250, 34, 90); }).join(''),
-    '채팅질병관리청': ab.pill(158, 135, 236, 76) + ab.pill(158, 135, 236, 76, 90),
-    '국립채팅언어원': grid(3, 3, 66, 18, 4),
-    'ㅋㅋ학회': [64, 158, 252].map(function (x) { return ab.p('M' + (x - 44) + ' 110A44 44 0 0 0 ' + (x + 44) + ' 110Z'); }).join('') + [64, 158, 252].map(function (x) { return ab.p('M' + (x - 44) + ' 200A44 44 0 0 0 ' + (x + 44) + ' 200Z', T35); }).join(''),
-    '대화문화진흥원': ab.c(110, 135, 96) + ab.c(206, 135, 96, T35),
-    '이모티콘표준원': ab.p(ab.circ(158, 135, 118) + ab.circ(118, 112, 18) + ab.circ(198, 112, 18) + 'M108 160H208Q196 202 158 202Q120 202 108 160Z'),
-    '답장속도측정소': ab.p('M28 236A130 130 0 0 1 288 236Z') + '<path d="M158 236L232 128" stroke="currentColor" stroke-width="16" stroke-linecap="round" opacity=".35"/>',
-    '읽씹피해자연대': ab.s(ab.circ(140, 150, 96), 30) + ab.c(254, 56, 38),
-    '선처요청본부': ab.p('M150 30A120 120 0 0 0 150 250Z') + ab.p('M166 30A120 120 0 0 1 166 250Z', T35),
-    '선톡진흥공사': ab.c(92, 135, 62, T35) + ab.p('M126 34L296 135L126 236Z'),
-    '새벽대화보존회': ab.p(crescent(150, 135, 114, 212, 98, 98)) + ab.c(262, 226, 18),
-    '채팅근로감독청': ab.s(ab.circ(158, 135, 104), 26) + ab.p('M158 135L158 31A104 104 0 0 1 262 135Z'),
-    '대화취향조사원': [150, 220, 100, 180].map(function (h2, k) { return ab.rect(34 + k * 68, 250 - h2, 50, h2, 25); }).join(''),
-    '다정표창협회': HEART,
-    '관계기상청': ab.p('M68 120A90 90 0 0 1 248 120Z') + [158, 206, 254].map(function (y) { return ab.pill(158, y, 280, 26); }).join(''),
-    '감정감정원': ab.p('M158 17A118 118 0 0 0 158 253Z') + ab.p('M158 17A118 118 0 0 1 158 253Z', T35),
-    '말빚청산사무소': ab.s(ab.circ(116, 135, 72), 28) + ab.s(ab.circ(200, 135, 72), 28, T35),
-    '단톡민 청원게시판': [44, 102, 160, 218].map(function (y, k) { return ab.pill(158 + (k % 2 ? 24 : -24), y, 230, 40); }).join(''),
-    '단톡금융감독원': sectors(158, 135, 118, 4, 8),
-    '단톡방 인사처': [64, 158, 252].map(function (x) { return ab.c(x, 86, 36) + ab.p('M' + (x - 46) + ' 226A46 46 0 0 1 ' + (x + 46) + ' 226Z'); }).join(''),
-    '쌍방인증원': ab.pill(118, 92, 230, 92, -24) + ab.pill(198, 178, 230, 92, -24),
-    '우정보증보험': ab.s('M40 262V132A118 118 0 0 1 276 132V262', 28) + ab.c(122, 206, 40) + ab.c(194, 206, 40),
-    '대화자산운용': [[60, 220, 26], [128, 168, 36], [206, 104, 48], [276, 32, 62]].map(function (q) { return ab.c(q[0], q[1], q[2]); }).join(''),
-    '디지털기록관리청': [0, 1, 2].map(function (k) { return ab.rect(46 + k * 34, 34 + k * 34, 190, 150, 16, k < 2 ? T35 : 0); }).join('')
-  };
   var ABS_SVG = function (g, ink) { return '<g fill="' + ink + '" color="' + ink + '">' + g + '</g>'; };
   function docAbstract(spec, c) { var key = MOTIF[spec.id] || 'bubbles'; return { svg: ABS_SVG(ABS_DOC[key] || ABS_DOC.bubbles, c.ink), note: '추상 · ' + key }; }
-  function issuerAbstract(issuer, c) { return { svg: ABS_SVG(ABS_ISS[issuer] || ABS_ISS['대화문화진흥원'], c.ink), note: '추상 · ' + nameOf(issuer) }; }
   function issuerDefault(issuer, c) { return { svg: '<g transform="translate(' + CX + ' ' + CY + ') scale(7.2) translate(-12 -12)" fill="' + c.ink + '" stroke="' + c.ink + '" stroke-linecap="round" stroke-linejoin="round">' + logoInner(issuer) + '</g>', note: '기본 로고' }; }
 
 
@@ -278,8 +249,7 @@
     var edgeIx = 1 + (fnv(st.seed + '|' + i + '|edge') % 10), useTicket = st.edge === 'ticket' ? true : st.edge === 'simple' ? false : fnv(st.seed + '|' + i + '|edgeOn') % 2 === 0;
     if (st.flip[i]) useTicket = !useTicket;
     var art = '', print = '', notes = [], m = st.mode, a, artBg = fill, grain = '<i class="tc-grain"></i>' + (Math.abs(lum(paper.bg) - fin.L) < 0.12 ? '<i class="lab-frame' + (paper.dark ? ' on-dark' : '') + '"></i>' : '');
-    if (m === '1') { a = st.logo === 'abstract' ? issuerAbstract(issuer, c) : issuerDefault(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 로고 · ' + a.note); }
-    else if (m === '4b') { a = issuerAbstract(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 · ' + a.note); }
+    if (m === '1') { a = issuerDefault(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 로고 · ' + a.note); }
     else if (m === '4a') { a = docAbstract(spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 · ' + a.note); }
     else if (m === '2') {
       /* 그림 칸: 수학 모양(주인공) + 크게 잘린 기관 로고(다른 반사) */
@@ -293,7 +263,7 @@
       var sh = mathShape(r, st.sym, st.deg); artBg = 'transparent';
       art = SHAPE('lab-main', sh, fill, Math.abs(lum(paper.bg) - fin.L) < 0.35 ? (paper.dark ? 'dark' : true) : false, true); notes.push('그림 칸: 수학 모양'); notes = notes.concat(sh.notes);
     }
-    if (m === '4a' || m === '4b') {
+    if (m === '4a') {
       /* 카드 전체 인쇄: 수학 모양을 낮은 알파로, 기울이면 빛 닿는 곳만 색이 바뀌며 비침 */
       var ps = mathShape(r, st.sym, st.deg, 360, 540);
       print = SHAPE('lab-bg', ps, fill) + '<div class="lab-layer lab-refl lab-spot">' + SHAPE('', ps, fill) + '</div>';
@@ -305,31 +275,42 @@
     return { o: o, spec: spec, fin: fin, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
 
+  /* 데모 수치: 오른쪽 정보판이 비지 않도록 시드로 만든 가짜 기록(실제 분석 아님) */
+  var UNIT = { '칭호': '개', '표창장': '개', '인증서': '건', '고발서': '건', '질병': '개' };
+  function demo(c, person, k, seed) {
+    var r = rngOf(seed + '|demo|' + person + '|' + k), o = c.o, t = o.type, u = UNIT[t] || '개', pool = ['지우', '서연', '하린', '도윤', '수아', '예준'];
+    var v = Math.round(rr(r, 40, 900)), others = pool.filter(function (p) { return p !== person; }).slice(0, 4);
+    var ranks = [{ name: person, v: v, me: true }].concat(others.map(function (n) { return { name: n, v: Math.round(v * rr(r, 0.15, 0.85)) }; }));
+    var d = { crit: c.spec.crit, unit: u, ranks: ranks, score: rr(r, 0.5, 0.95), parts: { margin: rr(r, 0.5, 1), rare: rr(r, 0.3, 1), fun: rr(r, 0.4, 1) } };
+    if (t === '인증서') d.thr = Math.max(1, Math.round(v / rr(r, 2, 9)));
+    o.name = person; o.room = '샘플 단톡방'; o.detail = d; o.copy = c.spec.copy || '';
+    o.stats = [['기록', v.toLocaleString('ko-KR') + u], ['활동일', Math.round(rr(r, 12, 240)) + '일']];
+    return o;
+  }
+
   /* ---------- 화면 ---------- */
-  function stateOf(Q) { return { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') === 'abstract' ? 'abstract' : 'default', flip: {} }; }
+  function stateOf(Q) { var m = Q.get('mode') || '2'; return { seed: Q.get('seed') || 'ibang', mode: m === '4b' ? '4a' : m, sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: 12, deg: 'auto', flip: {} }; }
   var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
-  window.LAB = { build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr };
+  window.LAB = { demo: demo, build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr };
   var Q = new URLSearchParams(location.search);
   if (!document.getElementById('grid')) return;
-  var st = { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') === 'abstract' ? 'abstract' : 'default', flip: {} };
+  var st = stateOf(Q);
   fixSym(st);
   var grid = document.getElementById('grid'), seedIn = document.getElementById('seed');
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function sync() {
-    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, logo: st.logo, sym: st.sym, deg: st.deg, edge: st.edge, type: st.type, n: st.n, size: st.size });
+    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type });
     history.replaceState(null, '', '?' + q);
     document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v ? 'true' : 'false'); });
     document.getElementById('symRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
-    document.getElementById('degRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
-    document.getElementById('logoRow').classList.toggle('off', st.mode !== '1');
-    seedIn.value = st.seed; grid.className = 'lab-grid size-' + st.size;
+    seedIn.value = st.seed; grid.className = 'lab-grid';
     document.getElementById('packLink').href = 'pack.html?' + q;
   }
   function render() {
     sync(); var html = '';
     for (var i = 0; i < st.n; i++) {
       var c = build(st, i);
-      html += '<figure class="lab-item"><div class="lab-card">' + IB.ticket(c.o) + '</div><figcaption>' +
+      html += '<figure class="lab-item"><div class="lab-card" data-i="' + i + '" role="button" tabindex="0" aria-label="' + esc(c.spec.name) + ' 크게 보기">' + IB.ticket(c.o) + '</div><figcaption>' +
         '<b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b><span>' + esc(c.spec.type === '질병' ? '진단서' : c.spec.type) + ' · ' + esc(c.o.issuerName) + ' <s>' + esc(c.o.issuer) + '</s></span>' +
         '<span>' + esc(c.fin.name) + ' <i class="sw" style="background:' + c.fin.acc + '"></i><i class="sw" style="background:' + c.fin.ink + '"></i></span>' +
         c.notes.filter(Boolean).map(function (n) { return '<code>' + esc(n) + '</code>'; }).join('') +
@@ -344,6 +325,41 @@
     var ed = e.target.closest('.lab-edge'); if (ed) { var i = +ed.dataset.i; st.flip[i] = !st.flip[i]; render(); return; }
     if (e.target.closest('#reroll')) { st.seed = Math.random().toString(36).slice(2, 8); st.flip = {}; render(); }
   });
+  /* ---------- 카드 크게 보기: 왼쪽 카드, 오른쪽 수치 · 그래프 (여기서 정보판 디자인도 함께 다듬음) ---------- */
+  var open = document.getElementById('labOpen'), openI = -1, lastFocus = null;
+  function openCard(i) {
+    var c = build(st, i); demo(c, c.o.name, i, st.seed);
+    if (open.hidden) lastFocus = document.activeElement; openI = i;
+    open.querySelector('.lab-open-card').innerHTML = IB.ticket(c.o) +
+      '<div class="lab-open-acts"><button type="button" data-ib-photo>PNG 저장</button><button type="button" data-lab-share>URL 공유</button></div>';
+    var info = open.querySelector('.lab-open-info'); info.innerHTML = IB.ticketInfo(c.o); info.scrollTop = 0;
+    open.hidden = false; document.body.classList.add('lab-noscroll');
+    if (IB.fit) IB.fit(open); if (IB.infoPlay) IB.infoPlay(info);
+    history.replaceState(null, '', '?' + new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type, open: i }));
+    open.querySelector('.lab-open-x').focus();
+  }
+  function closeCard() {
+    if (open.hidden) return; open.hidden = true; openI = -1; document.body.classList.remove('lab-noscroll');
+    open.querySelector('.lab-open-card').innerHTML = ''; sync();
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  grid.addEventListener('click', function (e) { var c = e.target.closest('.lab-card'); if (c) openCard(+c.dataset.i); });
+  grid.addEventListener('keydown', function (e) { var c = e.target.closest('.lab-card'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCard(+c.dataset.i); } });
+  open.addEventListener('click', function (e) {
+    if (e.target === open || e.target.closest('.lab-open-x')) { closeCard(); return; }
+    if (e.target.closest('[data-lab-share]')) {
+      var t = open.querySelector('.lab-open-card .tk3d'), o = t && IB._t[t.dataset.tid];
+      IB.shareLink(location.href, o ? o.title : '카드 디자인 실험실').then(function (r) { if (r === 'copied') IB.toast('URL을 복사했어요'); }).catch(function () { IB.toast('URL을 만들 수 없어요'); });
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (open.hidden) return;
+    if (e.key === 'Escape') closeCard();
+    else if (e.key === 'ArrowRight' && openI < st.n - 1) openCard(openI + 1);
+    else if (e.key === 'ArrowLeft' && openI > 0) openCard(openI - 1);
+    else if (e.key === 'Tab') { var f = [].slice.call(open.querySelectorAll('button')); if (!f.length) return; var a2 = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a2) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a2.focus(); } }
+  });
   document.getElementById('seedForm').addEventListener('submit', function (e) { e.preventDefault(); st.seed = seedIn.value.trim() || 'ibang'; st.flip = {}; render(); });
   render();
+  var o0 = +Q.get('open'); if (Q.has('open') && o0 >= 0 && o0 < st.n) openCard(o0);
 })();
