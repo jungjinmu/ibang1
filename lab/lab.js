@@ -39,8 +39,10 @@
   var PAPERS = [['크림', '#FFFCEB'], ['크림', '#FFFCEB'], ['모래', '#F5EEE1'], ['안개', '#F1F1EC'], ['복숭아', '#FDECE4'], ['민트', '#E9F4EC'], ['라벤더', '#EDEBFA'], ['하늘', '#E7F0FA'], ['버터', '#FFF4CC'],
     ['먹', '#1E1E1E', 1], ['남색', '#16213B', 1], ['숲', '#1D3528', 1], ['자두', '#36202B', 1]];
   var LIGHT_INK = { '칭호': '#F5D08A', '표창장': '#DCC8F2', '인증서': '#AFC6FF', '고발서': '#FFA3AF', '질병': '#93E6D9' };
-  function paperFor(r, type, finL) {
+  function paperFor(r, type, finL, night) {
     var p = pick(r, PAPERS);
+    /* 새벽 · 밤 인증서는 어두운 종이 쪽으로 */
+    if (night && finL >= 0.4 && r() < 0.7) p = pick(r, PAPERS.filter(function (q) { return q[2]; }));
     /* 어두운 종이 + 어두운 마감은 안 보이므로 밝은 종이로. 밝은 + 밝은은 그대로 두고 윤곽선으로 (크림 위 크림도 좋아서) */
     if (finL != null && p[2] && finL < 0.4) p = pick(r, PAPERS.filter(function (q) { return !q[2]; }));
     return { name: p[0], bg: p[1], dark: !!p[2], ink: p[2] ? LIGHT_INK[type] : null };
@@ -237,12 +239,202 @@
     return '<div class="lab-shape ' + cls + '" style="background:' + fill + ';' + shapeMaskCss(sh) + '">' + (grain ? '<i class="tc-grain"></i>' : '') + '</div>' +
     (light ? '<svg class="lab-line" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (sh.par || 'none') + '" aria-hidden="true"><g fill="none" stroke="' + (light === 'dark' ? 'rgba(255,255,255,.4)' : 'rgba(39,39,39,.28)') + '" stroke-width="1.2"' + (sh.tf ? ' transform="' + sh.tf + '"' : '') + '>' + (sh.inner || '<path d="' + sh.path + '"/>') + '</g></svg>' : ''); };
 
+  /* ---------- 5. 인증서별 모양: 8가지 묶음 ----------
+     인증서마다 묶음 하나(+ 변형)를 정해 두고, 시드로 비율 · 간격 · 모서리 · 방향만 바꿈.
+     그림은 늘 한 덩어리(마감 채움), 모서리는 볼록한 곳만 골라서 둥글게 */
+  var FAM_INFO = {
+    stairs: ['계단', '쌓임 · 성장 · 연속'], twins: ['쌍둥이', '둘 · 쌍방 · 우정'], sky: ['달과 문', '시간대 · 새벽 · 따뜻함'], ribbon: ['리본', '감정 · 물결 · 롤러코스터'],
+    kk: ['ㅋ 블록', '웃음 · 초성'], bubbles: ['말풍선', '말 많음 · 부호 · 이모티콘'], dial: ['시계', '답장 속도 · 기다림'], tiles: ['타일', '규칙 · 정산 · 정리']
+  };
+  var FAM_ORDER = ['stairs', 'twins', 'sky', 'ribbon', 'kk', 'bubbles', 'dial', 'tiles'];
+  var FAM_OF = {
+    R001: 'tiles', R002: 'kk:g', R003: 'ribbon', R004: 'bubbles:ask', R005: 'bubbles:bang', R006: 'ribbon:coaster', R007: 'kk', R008: 'kk', R009: 'kk', R010: 'bubbles:mono',
+    R011: 'bubbles:long', R012: 'bubbles:spam', R013: 'bubbles', R014: 'tiles', R015: 'tiles', R016: 'stairs', R017: 'dial:slow', R018: 'dial:slow', R019: 'dial:slow', R020: 'dial:fast',
+    R021: 'sky:night', R022: 'sky:night', R023: 'dial:slow', R024: 'sky:day', R025: 'sky:day', R026: 'sky:night', R027: 'tiles', R028: 'tiles', R029: 'sky:day', R030: 'sky:day',
+    R031: 'tiles', R032: 'tiles', R033: 'tiles', R034: 'tiles', R035: 'tiles', R036: 'twins', R037: 'twins:equal', R038: 'tiles', R039: 'kk', R040: 'kk',
+    R041: 'bubbles', R042: 'bubbles:spam', R043: 'dial:fast', R044: 'dial:fast', R045: 'dial:fast', R046: 'dial:fast', R047: 'stairs', R048: 'dial:slow', R049: 'sky:night', R050: 'sky:night',
+    R051: 'sky:day', R052: 'tiles', R053: 'sky:day', R054: 'ribbon', R055: 'ribbon', R056: 'bubbles', R057: 'bubbles:bang', R058: 'tiles', R059: 'tiles', R060: 'tiles',
+    R061: 'twins:three', R062: 'stairs', R063: 'twins', R064: 'stairs', R065: 'stairs', R066: 'tiles', R067: 'kk:g', R068: 'ribbon', R069: 'kk:two', R070: 'kk',
+    R071: 'kk:two', R072: 'kk:two', R073: 'tiles', R074: 'tiles', R075: 'bubbles:long', R077: 'dial:slow', R078: 'dial:fast', R079: 'sky:night', R080: 'sky:night', R081: 'sky:night',
+    R082: 'twins', R083: 'ribbon', R084: 'tiles', R085: 'bubbles', R086: 'ribbon', R087: 'dial:slow', R088: 'tiles', R089: 'tiles', R090: 'stairs', R091: 'bubbles',
+    R092: 'twins:equal', R093: 'twins:equal', R094: 'bubbles', R095: 'stairs', R096: 'stairs', R097: 'stairs', R098: 'tiles', R099: 'bubbles:bang', R100: 'kk:two', R101: 'bubbles:spam',
+    R102: 'dial:slow', R103: 'dial:slow', R104: 'dial:slow', R105: 'dial:slow', R106: 'dial:slow', R107: 'sky:night', R108: 'stairs:down', R109: 'sky:day', R110: 'tiles', R111: 'twins:unequal',
+    R112: 'stairs:down', R113: 'kk:g', R114: 'bubbles:dots', R115: 'ribbon', R116: 'bubbles:ask', R117: 'bubbles:bang', R118: 'bubbles:dots', R119: 'ribbon:coaster', R120: 'kk', R121: 'bubbles'
+  };
+  var famOf = function (id) { var v = (FAM_OF[id] || 'tiles').split(':'); return { fam: v[0], v: v[1] || '' }; };
+
+  /* 직각 다각형 → 볼록한 꼭짓점만 둥근 경로 (rad: 꼭짓점별 반지름 배열 또는 함수) */
+  function roundPoly(P, rad) {
+    var n = P.length, A = 0, i, o = '';
+    for (i = 0; i < n; i++) { var p = P[i], q = P[(i + 1) % n]; A += p[0] * q[1] - q[0] * p[1]; }
+    for (i = 0; i < n; i++) {
+      var a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n], ux = a[0] - b[0], uy = a[1] - b[1], vx = c[0] - b[0], vy = c[1] - b[1];
+      var lu = Math.hypot(ux, uy) || 1, lv = Math.hypot(vx, vy) || 1, cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+      var rv = typeof rad === 'function' ? rad(i) : rad[i] || 0; if (cr * A <= 0) rv = 0; rv = Math.min(rv, lu / 2, lv / 2);
+      var s = [b[0] + ux / lu * rv, b[1] + uy / lu * rv], e = [b[0] + vx / lv * rv, b[1] + vy / lv * rv], K = 0.5523;
+      o += (i ? 'L' : 'M') + pt(s[0], s[1]) + (rv ? 'C' + pt(s[0] + (b[0] - s[0]) * K, s[1] + (b[1] - s[1]) * K) + ' ' + pt(e[0] + (b[0] - e[0]) * K, e[1] + (b[1] - e[1]) * K) + ' ' + pt(e[0], e[1]) : '');
+    }
+    return o + 'Z';
+  }
+  /* 모서리별 반지름 [왼위, 오위, 오아래, 왼아래] */
+  var rectP = function (x, y, w, h, R) { return roundPoly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], R || [0, 0, 0, 0]); };
+  var circP = function (x, y, r) { return 'M' + pt(x - r, y) + 'a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(2 * r) + ' 0a' + f1(r) + ' ' + f1(r) + ' 0 1 0 ' + f1(-2 * r) + ' 0Z'; };
+  var PP = function (d) { return '<path fill-rule="evenodd" d="' + d + '"/>'; };
+  /* 모서리 무늬: 몇 개만 둥글게 (그림 5처럼 한두 곳) */
+  var CORNERS = [[1, 0, 0, 0], [0, 0, 0, 1], [0, 0, 1, 1], [1, 0, 0, 1], [0, 1, 1, 0], [1, 0, 1, 0], [1, 1, 0, 0]];
+  var cornerR = function (r, k) { var c = pick(r, CORNERS); return c.map(function (x) { return x * k; }); };
+  /* 점 집합에 변환: 좌우 반전 · 180° 회전 */
+  var xf = function (P, mx, rot) { return P.map(function (p) { var x = p[0], y = p[1]; if (rot) { x = W - x; y = H - y; } if (mx) x = W - x; return [x, y]; }); };
+
+  var GEN = {
+    /* 1. 계단 — 기둥 n개, 높이는 등차. 붙은 계단 또는 띄운 막대. 하락(down)은 반대 방향 */
+    stairs: function (r, v) {
+      var n = pick(r, [2, 3, 3, 4]), m = pick(r, [0, 0, 16, 24]), b = rr(r, 0.24, 0.44), k = rr(r, 10, 24), sep = r() < 0.25, g = sep ? rr(r, 8, 14) : 0;
+      var cw = (W - 2 * m - g * (n - 1)) / n, Hh = H - 2 * m, hs = [], i, out = '', rot = r() < 0.5, mx = v === 'down';
+      for (i = 0; i < n; i++) hs.push(Hh * (b + (1 - b) * i / (n - 1)));
+      if (sep) { for (i = 0; i < n; i++) { var x = m + i * (cw + g), P = xf([[x, H - m - hs[i]], [x + cw, H - m - hs[i]], [x + cw, H - m], [x, H - m]], mx, rot); out += PP(roundPoly(P, [k, k, 0, 0])); } }
+      else {
+        var P2 = [[m, H - m]]; for (i = 0; i < n; i++) { P2.push([m + i * cw, H - m - hs[i]]); P2.push([m + (i + 1) * cw, H - m - hs[i]]); } P2.push([W - m, H - m]);
+        P2 = xf(P2, mx, rot); out = PP(roundPoly(P2, function () { return r() < 0.6 ? k : 0; }));
+      }
+      return { inner: out, note: n + '단 ' + (sep ? '막대' : '계단') + ' · 높이 ' + Math.round(b * 100) + '%→100%' + (mx ? ' · 내려감' : '') + (rot ? ' · 위에 매달림' : '') };
+    },
+    /* 2. 쌍둥이 아치 — 같은 폭, 높이만 다름(같음 · 다름 · 셋) */
+    twins: function (r, v) {
+      var k = v === 'three' ? 3 : 2, m = pick(r, [0, 12, 20]), mb = pick(r, [0, 0, m]), g = rr(r, 10, 24), w = (W - 2 * m - g * (k - 1)) / k, rad = w / 2, Hh = H - m - mb;
+      var base = rr(r, 0.82, 1), hs = [], i, pill = r() < 0.3, flip = r() < 0.28, out = '';
+      for (i = 0; i < k; i++) hs.push(Hh * base * (v === 'equal' ? 1 : v === 'unequal' ? (i ? rr(r, 0.42, 0.58) : 1) : rr(r, 0.68, 1)));
+      if (v !== 'equal' && v !== 'unequal' && Math.abs(hs[0] - hs[k - 1]) < Hh * 0.08) hs[0] *= 0.78;
+      if (r() < 0.5) hs.reverse();
+      for (i = 0; i < k; i++) {
+        var x = m + i * (w + g), bot = H - mb, top = bot - hs[i], rb = pill ? rad : rr(r, 0, 10), d;
+        if (pill) { var t2 = top + (i % 2 ? rr(r, 0, 20) : 0); d = 'M' + pt(x, t2 + rad) + 'A' + f1(rad) + ' ' + f1(rad) + ' 0 0 1 ' + pt(x + w, t2 + rad) + 'V' + f1(bot - rad) + 'A' + f1(rad) + ' ' + f1(rad) + ' 0 0 1 ' + pt(x, bot - rad) + 'Z'; }
+        else d = 'M' + pt(x, top + rad) + 'A' + f1(rad) + ' ' + f1(rad) + ' 0 0 1 ' + pt(x + w, top + rad) + 'V' + f1(bot - rb) + 'Q' + pt(x + w, bot) + ' ' + pt(x + w - rb, bot) + 'H' + f1(x + rb) + 'Q' + pt(x, bot) + ' ' + pt(x, bot - rb) + 'Z';
+        out += PP(d);
+      }
+      return { inner: out, tf: flip ? 'translate(0 ' + H + ') scale(1 -1)' : '', note: k + '개 ' + (pill ? '알약' : '아치') + ' · 높이 ' + hs.map(function (h) { return Math.round(h / Hh * 100); }).join('/') + '%' + (flip ? ' · 뒤집힘' : '') };
+    },
+    /* 3. 달과 문 — 밤: 아치 문 + 달(원 또는 초승달) · 낮: 큰 반원(해 뜨는 언덕) + 해 */
+    sky: function (r, v) {
+      var side = r() < 0.5, out, note;
+      if (v === 'day') {
+        /* 해가 언덕 꼭대기 위에 오면 사람 모양이 되므로, 언덕은 한쪽으로 · 해는 반대쪽 위로 */
+        var R = rr(r, 0.42, 0.52) * W, cx = W * (side ? rr(r, 0.6, 0.72) : rr(r, 0.28, 0.4)), sr = rr(r, 0.13, 0.18) * H, sx = W * (side ? rr(r, 0.14, 0.24) : rr(r, 0.76, 0.86)), sy = rr(r, 0.2, 0.32) * H;
+        out = PP('M' + pt(cx - R, H) + 'A' + f1(R) + ' ' + f1(R) + ' 0 0 1 ' + pt(cx + R, H) + 'Z') + PP(circP(sx, sy, sr)); note = '언덕(반원 ' + Math.round(R / W * 100) + '%) + 해';
+      } else {
+        var aw = rr(r, 0.42, 0.54) * W, ah = rr(r, 0.72, 0.92) * H, mx2 = rr(r, 14, 40), ax = side ? W - mx2 - aw : mx2, rad = aw / 2, mr = rr(r, 0.15, 0.21) * H;
+        var mcx = side ? ax / 2 : ax + aw + (W - ax - aw) / 2, mcy = rr(r, 0.24, 0.36) * H, cres = r() < 0.5;
+        mcx = Math.max(mr + 10, Math.min(W - mr - 10, mcx));
+        out = PP('M' + pt(ax, H) + 'V' + f1(H - ah + rad) + 'A' + f1(rad) + ' ' + f1(rad) + ' 0 0 1 ' + pt(ax + aw, H - ah + rad) + 'V' + f1(H) + 'Z') +
+          PP(cres ? crescent(mcx, mcy, mr, mcx + mr * 0.55, mcy - mr * 0.35, mr * 0.86) : circP(mcx, mcy, mr));
+        note = '아치 문 ' + Math.round(aw / W * 100) + '×' + Math.round(ah / H * 100) + '% + ' + (cres ? '초승달' : '보름달');
+      }
+      return { inner: out, note: note };
+    },
+    /* 4. 리본 — 가운데 선이 S(코사인 이징) 또는 롤러코스터(사인), 세로 두께는 일정 */
+    ribbon: function (r, v) {
+      var kind = v === 'coaster' ? pick(r, ['S', 'wave', 'wave']) : pick(r, ['S', 'S', 'wave', 'double']), mL = pick(r, [0, 0, rr(r, 10, 30)]), mR = pick(r, [0, 0, rr(r, 10, 30)]), w = W - mL - mR, C, th, out = '';
+      if (kind === 'wave') { var A = rr(r, 0.16, 0.24) * H, f = rr(r, 0.85, 1.35), ph = rr(r, 0, 6.28); th = rr(r, 0.34, 0.44) * H; C = function (x) { return H / 2 + A * Math.sin(2 * Math.PI * f * (x - mL) / w + ph); }; }
+      else { var y0 = rr(r, 0.66, 0.8) * H, y1 = rr(r, 0.2, 0.34) * H, sh = rr(r, 1, 2.2); th = (kind === 'double' ? rr(r, 0.22, 0.28) : rr(r, 0.42, 0.56)) * H;
+        C = function (x) { var t = Math.min(1, Math.max(0, (x - mL) / w)), e = (1 - Math.cos(Math.PI * t)) / 2; e = e < 0.5 ? Math.pow(2 * e, sh) / 2 : 1 - Math.pow(2 - 2 * e, sh) / 2; return y0 + (y1 - y0) * e; }; }
+      var seg = function (dy, t2) { var N = 90, top = [], bot = []; for (var i = 0; i <= N; i++) { var x = mL + w * i / N, c = C(x) + dy; top.push(pt(x, c - t2 / 2)); bot.unshift(pt(x, c + t2 / 2)); } return PP('M' + top.join('L') + 'L' + bot.join('L') + 'Z'); };
+      if (kind === 'double') { var gp = rr(r, 0.06, 0.1) * H; out = seg(-(th + gp) / 2, th) + seg((th + gp) / 2, th); } else out = seg(0, th);
+      return { inner: out, tf: r() < 0.5 ? 'translate(' + W + ' 0) scale(-1 1)' : '', note: (kind === 'S' ? 'S 곡선' : kind === 'wave' ? '롤러코스터 물결' : '두 줄 리본') + ' · 두께 ' + Math.round(th / H * 100) + '%' };
+    },
+    /* 5. ㅋ 블록 — 글자를 그대로 쓰지 않고 획을 떼어 놓은 막대 셋(윗줄 · 가운데 · 세로). ㄱㄱ은 윗줄+세로 둘 */
+    kk: function (r, v) {
+      var k = v === 'two' || v === 'g' ? 2 : 1, m = rr(r, 10, 24), gg = rr(r, 14, 24), gw = (W - 2 * m - gg * (k - 1)) / k, gh = H - 2 * m, out = '', st2 = pick(r, ['a', 'a', 'b']);
+      var t = gh * rr(r, 0.26, 0.32) * (k > 1 ? 0.9 : 1), g = t * rr(r, 0.32, 0.48), rk = t * rr(r, 0.28, 0.5), midW = gw * rr(r, 0.5, 0.62), pillV = r() < 0.25;
+      for (var j = 0; j < k; j++) {
+        var x = m + j * (gw + gg), y = m, vx = x + midW + g, vw = gw - midW - g, R1 = cornerR(r, rk);
+        out += PP(rectP(x, y, gw, t, R1));
+        if (v === 'g') { var vt = y + t + g; vw = t * rr(r, 1, 1.25); vx = x + gw - vw; out += PP(pillV ? 'M' + pt(vx, vt) + 'H' + f1(vx + vw) + 'V' + f1(y + gh - vw / 2) + 'A' + f1(vw / 2) + ' ' + f1(vw / 2) + ' 0 0 1 ' + pt(vx, y + gh - vw / 2) + 'Z' : rectP(vx, vt, vw, gh - t - g, [0, 0, rk, rk])); continue; }
+        var my = st2 === 'a' ? y + t + g : y + (gh - t) * rr(r, 0.45, 0.55), vy = st2 === 'a' ? my : y + t + g;
+        out += PP(rectP(x, my, midW, t, [r() < 0.5 ? rk : 0, 0, 0, rk]));
+        out += PP(pillV ? 'M' + pt(vx, vy) + 'H' + f1(vx + vw) + 'V' + f1(y + gh - vw / 2) + 'A' + f1(vw / 2) + ' ' + f1(vw / 2) + ' 0 0 1 ' + pt(vx, y + gh - vw / 2) + 'Z' : rectP(vx, vy, vw, y + gh - vy, [0, 0, rk, rk]));
+      }
+      return { inner: out, note: (v === 'g' ? 'ㄱㄱ 획 둘' : k + '글자 · 획 셋' + (st2 === 'a' ? '' : ' · 세로 길게')) + ' · 두께 ' + Math.round(t / H * 100) + '%' + (pillV ? ' · 세로 알약' : '') };
+    },
+    /* 6. 말풍선 — 둥근 막대 여러 줄(꼬리 모서리만 각짐). 혼잣말 · 도배 · 장문 · 말줄임(…) · 느낌표 · 물음표 */
+    bubbles: function (r, v) {
+      var m = rr(r, 12, 26), g = rr(r, 10, 16), iw = W - 2 * m, out = '', note, i;
+      var bub = function (x, y, w, h, left, hole) { var k = h * rr(r, 0.32, 0.5), R = left ? [k, k, k, h * 0.08] : [k, k, h * 0.08, k]; return PP(rectP(x, y, w, h, R) + (hole || '')); };
+      if (v === 'dots' || v === 'bang' || v === 'ask') {
+        var bh = rr(r, 0.7, 0.84) * (H - 2 * m), bw = rr(r, 0.82, 1) * iw, bx = m + (iw - bw) * (r() < 0.5 ? 0 : 1), by = m + (H - 2 * m - bh) * rr(r, 0, 1), cx = bx + bw / 2, cy = by + bh / 2, hole;
+        if (v === 'dots') { var dr = Math.min(bh * 0.13, bw * 0.07), sp = dr * rr(r, 2.8, 3.4); hole = [-1, 0, 1].map(function (q) { return circP(cx + q * sp, cy, dr); }).join(''); note = '말줄임 풍선(점 셋)'; }
+        else if (v === 'bang') { var pw = bh * 0.15, ph = bh * 0.42, pd = pw * 0.62; hole = rectP(cx - pw / 2, cy - bh * 0.32, pw, ph, [pw / 2, pw / 2, pw / 2, pw / 2]) + circP(cx, cy + bh * 0.25, pd); note = '느낌표 풍선'; }
+        else { var qr = bh * 0.2, qt = bh * 0.1, ri = qr - qt, c0 = cy - bh * 0.12; hole = 'M' + pt(cx - qr, c0) + 'A' + f1(qr) + ' ' + f1(qr) + ' 0 1 1 ' + pt(cx, c0 + qr) + 'L' + pt(cx, c0 + ri) + 'A' + f1(ri) + ' ' + f1(ri) + ' 0 1 0 ' + pt(cx - ri, c0) + 'Z' + rectP(cx - qt, c0 + ri, qt, qr - ri + bh * 0.08) + circP(cx - qt / 2, c0 + qr + bh * 0.08 + bh * 0.05 + qt * 0.65, qt * 0.65); note = '물음표 풍선'; }
+        out = bub(bx, by, bw, bh, bx < W / 2 - bw / 2 + 1, hole);
+        if (r() < 0.5) { var sh2 = H - 2 * m - bh - g; if (sh2 > 24) { var sw2 = iw * rr(r, 0.3, 0.45), ty = by < m + 2 ? by + bh + g : m; out += bub(bx < W / 2 - bw / 2 + 1 ? W - m - sw2 : m, ty, sw2, sh2, false); } }
+        return { inner: out, note: note };
+      }
+      var n = v === 'spam' ? pick(r, [5, 6]) : v === 'long' ? 2 : pick(r, [3, 4, 4, 5]), h = (H - 2 * m - g * (n - 1)) / n, same = rr(r, 0.5, 0.78), lens = [];
+      if (v === 'long') { var big = rr(r, 0.64, 0.74) * (H - 2 * m - g), first = r() < 0.5, h1 = first ? big : H - 2 * m - g - big, h2 = H - 2 * m - g - h1, L = r() < 0.5;
+        out = bub(m + (L ? 0 : iw * (first ? 0.06 : 0.55)), m, iw * (first ? 0.94 : 0.45), h1, L) + bub(m + (L ? 0 : iw * (first ? 0.55 : 0.06)), m + h1 + g, iw * (first ? 0.45 : 0.94), h2, L);
+        return { inner: out, note: '장문 풍선 + 짧은 풍선' };
+      }
+      for (i = 0; i < n; i++) lens.push(v === 'spam' ? same : v === 'mono' ? rr(r, 0.86, 1) - i * rr(r, 0.06, 0.12) : rr(r, 0.42, 0.9));
+      var alt = v === 'mono' || v === 'spam' ? 0 : 1, start = r() < 0.5;
+      for (i = 0; i < n; i++) { var left = alt ? (i % 2 === 0) === start : start, w = iw * lens[i]; out += bub(left ? m : W - m - w, m + i * (h + g), w, h, left); }
+      return { inner: out, note: n + '줄 ' + (v === 'spam' ? '같은 풍선 반복' : v === 'mono' ? '한쪽 혼잣말' : '주고받기') };
+    },
+    /* 7. 시계 — 원에서 부채꼴을 뺌. 빠름(fast)은 조금, 느림(slow)은 많이. 두꺼운 고리 · 모서리 사분원도 */
+    dial: function (r, v) {
+      var kind = pick(r, ['pie', 'pie', 'ring', v === 'slow' ? 'quarter' : 'pie']), cut = v === 'slow' ? rr(r, 130, 240) : rr(r, kind === 'ring' ? 60 : 24, kind === 'ring' ? 90 : 70), a0 = -90 + Math.round(rr(r, -2, 4)) * 30, out, note;
+      var arcPt = function (cx, cy, R, deg) { var a = deg * Math.PI / 180; return pt(cx + R * Math.cos(a), cy + R * Math.sin(a)); };
+      if (kind === 'quarter') {
+        var R = rr(r, 0.86, 0.98) * H, dr2 = rr(r, 0.12, 0.17) * H, c = pick(r, [[0, H], [W, H], [0, 0], [W, 0]]), sx = c[0] ? -1 : 1, sy = c[1] ? -1 : 1;
+        out = PP('M' + pt(c[0], c[1]) + 'L' + pt(c[0] + sx * R, c[1]) + 'A' + f1(R) + ' ' + f1(R) + ' 0 0 ' + (sx * sy > 0 ? 1 : 0) + ' ' + pt(c[0], c[1] + sy * R) + 'Z') + PP(circP(W - c[0] - sx * (dr2 + 16), H - c[1] - sy * (dr2 + 16), dr2));
+        return { inner: out, note: '모서리 사분원 + 점' };
+      }
+      var R2 = rr(r, 0.44, 0.5) * H, cx = W / 2 + rr(r, -40, 40), cy = H / 2, big = r() < 0.3;
+      if (big) { R2 = rr(r, 0.56, 0.66) * H; cx = r() < 0.5 ? R2 * rr(r, 0.7, 0.9) : W - R2 * rr(r, 0.7, 0.9); cy = H / 2 + rr(r, -20, 20); }
+      var a1 = a0 + cut, keep = 360 - cut;
+      if (kind === 'ring') { var ri = R2 * rr(r, 0.42, 0.58), mid = (R2 + ri) / 2, tw = (R2 - ri) / 2;
+        out = PP('M' + arcPt(cx, cy, R2, a1) + 'A' + f1(R2) + ' ' + f1(R2) + ' 0 ' + (keep > 180 ? 1 : 0) + ' 1 ' + arcPt(cx, cy, R2, a0) + 'A' + f1(tw) + ' ' + f1(tw) + ' 0 0 1 ' + arcPt(cx, cy, ri, a0) + 'A' + f1(ri) + ' ' + f1(ri) + ' 0 ' + (keep > 180 ? 1 : 0) + ' 0 ' + arcPt(cx, cy, ri, a1) + 'A' + f1(tw) + ' ' + f1(tw) + ' 0 0 1 ' + arcPt(cx, cy, R2, a1) + 'Z') + (r() < 0.6 ? PP(circP(cx, cy, ri * rr(r, 0.3, 0.45))) : '');
+        note = '고리 · 빈 곳 ' + Math.round(cut) + '°'; void mid;
+      } else { out = PP('M' + pt(cx, cy) + 'L' + arcPt(cx, cy, R2, a1) + 'A' + f1(R2) + ' ' + f1(R2) + ' 0 ' + (keep > 180 ? 1 : 0) + ' 1 ' + arcPt(cx, cy, R2, a0) + 'Z'); note = '부채꼴 뺀 원 · ' + Math.round(cut) + '°'; }
+      return { inner: out, note: note + (big ? ' · 크게 잘림' : '') };
+    },
+    /* 8. 타일 — 2×2 또는 3×2 칸, 칸마다 사분원 · 반원 · 원 · 둥근 사각 중 두 가지. 가운데 기준 점대칭(180° 돌린 짝) */
+    tiles: function (r) {
+      var cr2 = pick(r, [[2, 2], [2, 2], [3, 2]]), C = cr2[0], R = cr2[1], m = pick(r, [0, 0, 12]), g = rr(r, 8, 14), tw = (W - 2 * m - g * (C - 1)) / C, th = (H - 2 * m - g * (R - 1)) / R;
+      var kinds = ['q', 'q', 'half', 'sq', 'circ'], ka = pick(r, kinds), kb = pick(r, kinds.filter(function (q) { return q !== ka; })), out = '', used = [];
+      var tile = function (x, y, kind, o) {
+        if (kind === 'q') { var cx = x + (o % 2 ? tw : 0), cy = y + (o > 1 ? th : 0), sx = o % 2 ? -1 : 1, sy = o > 1 ? -1 : 1; return 'M' + pt(cx, cy) + 'L' + pt(cx + sx * tw, cy) + 'A' + f1(tw) + ' ' + f1(th) + ' 0 0 ' + (sx * sy > 0 ? 1 : 0) + ' ' + pt(cx, cy + sy * th) + 'Z'; }
+        if (kind === 'half') { var hz = o % 2; return hz ? 'M' + pt(x, y + (o > 1 ? 0 : th)) + 'A' + f1(tw / 2) + ' ' + f1(th) + ' 0 0 ' + (o > 1 ? 0 : 1) + ' ' + pt(x + tw, y + (o > 1 ? 0 : th)) + 'Z' : 'M' + pt(x + (o > 1 ? tw : 0), y) + 'A' + f1(tw) + ' ' + f1(th / 2) + ' 0 0 ' + (o > 1 ? 0 : 1) + ' ' + pt(x + (o > 1 ? tw : 0), y + th) + 'Z'; }
+        if (kind === 'circ') return circP(x + tw / 2, y + th / 2, Math.min(tw, th) / 2);
+        var k = Math.min(tw, th) * 0.18; return rectP(x, y, tw, th, [k, k, k, k]);
+      };
+      for (var j = 0; j < R; j++) for (var i = 0; i < C; i++) {
+        var ix = j * C + i, tw2 = (R - 1 - j) * C + (C - 1 - i); if (used[ix]) continue;
+        var kind = r() < 0.5 ? ka : kb, o = Math.floor(r() * 4); used[ix] = used[tw2] = 1;
+        var x = m + i * (tw + g), y = m + j * (th + g), x2 = m + (C - 1 - i) * (tw + g), y2 = m + (R - 1 - j) * (th + g);
+        out += PP(tile(x, y, kind, o)); if (tw2 !== ix) out += PP(tile(x2, y2, kind, kind === 'half' ? (o + 2) % 4 : 3 - o));
+      }
+      return { inner: out, note: C + '×' + R + ' 타일 · ' + { q: '사분원', half: '반원', sq: '둥근 사각', circ: '원' }[ka] + ' + ' + { q: '사분원', half: '반원', sq: '둥근 사각', circ: '원' }[kb] + ' · 점대칭' };
+    }
+  };
+  function famShape(r, id, force) {
+    var f = famOf(id), fam = force && GEN[force] ? force : f.fam, v = force && force !== f.fam ? '' : f.v, g = GEN[fam](r, v);
+    return { inner: g.inner, tf: g.tf || '', w: W, h: H, par: 'xMidYMid slice', fam: fam, v: v, sym: 'fam', notes: [FAM_INFO[fam][0] + (v ? ' · ' + v : '') + ' — ' + g.note] };
+  }
+  /* 작은 아이콘(선택 목록용): 묶음마다 고정 시드로 한 번 */
+  var ICON_ID = { stairs: 'R095', twins: 'R092', sky: 'R079', ribbon: 'R006', kk: 'R007', bubbles: 'R010', dial: 'R043', tiles: 'R034' }, ICONS = {};
+  function famIcon(fam) { if (!ICONS[fam]) { var s = famShape(rngOf('icon|' + fam), ICON_ID[fam], fam); ICONS[fam] = '<svg class="lab-ico" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true"><g fill="currentColor"' + (s.tf ? ' transform="' + s.tf + '"' : '') + '>' + s.inner + '</g></svg>'; } return ICONS[fam]; }
+
   /* ---------- 카드 하나 ---------- */
   var SVG = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>'; };
+  /* 카드에 쓸 인증서: 하나를 골랐으면 그것만, 아니면 종류 · 모양 묶음으로 거른 것 중에서 */
+  function poolOf(st) {
+    if (st.cert) { var one = SPEC.filter(function (s) { return s.id === st.cert; }); if (one.length) return one; }
+    var p = SPEC.filter(function (s) { return (st.type === 'all' || s.type === st.type) && (!st.fam || famOf(s.id).fam === st.fam); });
+    return p.length ? p : SPEC.filter(function (s) { return !st.fam || famOf(s.id).fam === st.fam; });
+  }
   function build(st, i) {
-    var r = rngOf(st.seed + '|' + i), pool = st.type === 'all' ? SPEC : SPEC.filter(function (s) { return s.type === st.type; });
-    var spec = pick(r, pool), issuers = [].concat(spec.issuers || []).join(',').split(/\s*,\s*/).filter(Boolean), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
-    var fin = finishFor(r, spec.type), paper = paperFor(r, spec.type, fin.L), c = { ink: fin.ink, acc: fin.acc, soft: fin.ink + '59' };
+    var r = rngOf(st.seed + '|' + i), pool = poolOf(st);
+    var spec = pick(r, pool), fo = famOf(spec.id), issuers = [].concat(spec.issuers || []).join(',').split(/\s*,\s*/).filter(Boolean), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
+    var fin = finishFor(r, spec.type), paper = paperFor(r, spec.type, fin.L, st.mode === '5' && fo.fam === 'sky' && fo.v === 'night'), c = { ink: fin.ink, acc: fin.acc, soft: fin.ink + '59' };
     var look = { finish: fin.name, bg: fin.bg, holo: fin.holo, ink: fin.ink, paper: fin.paper, serial: 30000 + (fnv(st.seed + i) % 9999) };
     var fill = IB.finishFill(look), id = 'lb' + fnv(st.seed + i + st.mode).toString(36) + i;
     /* 테두리: 단순 / 티켓 풀 / 카드마다(해시 반반) + 카드별 뒤집기 */
@@ -258,6 +450,11 @@
       art = SVG('lab-main', a.svg) + grain + lc.html;
       notes.push('그림 칸: 문서 · ' + a.note, lc.note);
     }
+    else if (m === '5') {
+      /* 그림 칸: 인증서별 모양 묶음 (마감 채움 + 결) */
+      var fs = famShape(r, spec.id); artBg = 'transparent';
+      art = SHAPE('lab-main', fs, fill, Math.abs(lum(paper.bg) - fin.L) < 0.35 ? (paper.dark ? 'dark' : true) : false, true); notes = notes.concat(fs.notes);
+    }
     else {
       /* 그림 칸: 수학 모양 (마감 채움 + 결) */
       var sh = mathShape(r, st.sym, st.deg); artBg = 'transparent';
@@ -269,10 +466,9 @@
       print = SHAPE('lab-bg', ps, fill) + '<div class="lab-layer lab-refl lab-spot">' + SHAPE('', ps, fill) + '</div>';
       notes.push('카드 전체 인쇄: 수학 모양'); notes = notes.concat(ps.notes);
     }
-    notes.push('종이: ' + paper.name);
     var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, foot2: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
       art: art, artBg: artBg, print: print || null, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
-    return { o: o, spec: spec, fin: fin, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
+    return { o: o, spec: spec, fin: fin, fam: fo.fam, paperName: paper.name, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
 
   /* 데모 수치: 오른쪽 정보판이 비지 않도록 시드로 만든 가짜 기록(실제 분석 아님) */
@@ -289,53 +485,84 @@
   }
 
   /* ---------- 화면 ---------- */
-  function stateOf(Q) { var m = Q.get('mode') || '2'; return { seed: Q.get('seed') || 'ibang', mode: m === '4b' ? '4a' : m, sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: 12, deg: 'auto', flip: {} }; }
+  function stateOf(Q) { var m = Q.get('mode') || '5'; return { seed: Q.get('seed') || 'ibang', mode: m === '4b' ? '4a' : m, sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', cert: Q.get('cert') || '', fam: FAM_INFO[Q.get('fam')] ? Q.get('fam') : '', n: 12, deg: 'auto', flip: {} }; }
   var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
-  window.LAB = { demo: demo, build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr };
+  window.LAB = { demo: demo, build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr, famOf: famOf, FAM: FAM_INFO };
   var Q = new URLSearchParams(location.search);
   if (!document.getElementById('grid')) return;
   var st = stateOf(Q);
   fixSym(st);
-  var grid = document.getElementById('grid'), seedIn = document.getElementById('seed');
+  var grid = document.getElementById('grid'), seedIn = document.getElementById('seed'), list = document.getElementById('certList'), famBox = document.getElementById('famBox'), certQ = document.getElementById('certQ');
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
+  var TYPE_KO = { '칭호': '칭호', '표창장': '표창장', '인증서': '인증서', '고발서': '고발장', '질병': '진단서' };
+  function query(extra) {
+    var o = { seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type };
+    if (st.cert) o.cert = st.cert; if (st.fam) o.fam = st.fam;
+    return new URLSearchParams(Object.assign(o, extra || {}));
+  }
+  /* ---------- 왼쪽: 인증서 고르기 (모양 묶음 · 종류 · 검색) ---------- */
+  function side() {
+    famBox.innerHTML = '<button type="button" data-fam="" aria-pressed="' + !st.fam + '">전체</button>' + FAM_ORDER.map(function (f) {
+      var n = SPEC.filter(function (s) { return famOf(s.id).fam === f; }).length;
+      return '<button type="button" data-fam="' + f + '" aria-pressed="' + (st.fam === f) + '" title="' + esc(FAM_INFO[f][1]) + '">' + famIcon(f) + esc(FAM_INFO[f][0]) + ' <s>' + n + '</s></button>';
+    }).join('');
+    var q = (certQ.value || '').trim().toLowerCase(), html = '<button type="button" class="lab-ci lab-all" data-cert="" aria-pressed="' + (!st.cert && st.type === 'all' && !st.fam) + '">전체에서 무작위</button>';
+    ['칭호', '표창장', '인증서', '고발서', '질병'].forEach(function (t) {
+      var items = SPEC.filter(function (s) { return s.type === t && (!st.fam || famOf(s.id).fam === st.fam) && (!q || (s.id + ' ' + s.name).toLowerCase().indexOf(q) >= 0); });
+      if (!items.length) return;
+      html += '<div class="lab-grp"><button type="button" class="lab-gh" data-type="' + t + '" aria-pressed="' + (!st.cert && st.type === t) + '">' + TYPE_KO[t] + ' <s>' + items.length + '</s></button>' +
+        items.map(function (s) { return '<button type="button" class="lab-ci" data-cert="' + s.id + '" aria-pressed="' + (st.cert === s.id) + '">' + famIcon(famOf(s.id).fam) + '<span>' + esc(s.name) + '</span><s>' + s.id.slice(1) + '</s></button>'; }).join('') + '</div>';
+    });
+    if (html.indexOf('lab-grp') < 0) html += '<p class="lab-empty">맞는 인증서가 없어요</p>';
+    list.innerHTML = html;
+  }
   function sync() {
-    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type });
+    var q = query();
     history.replaceState(null, '', '?' + q);
     document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v ? 'true' : 'false'); });
-    document.getElementById('symRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
+    document.getElementById('symRow').hidden = !(st.mode === '3' || st.mode === '4a');
     seedIn.value = st.seed; grid.className = 'lab-grid';
     document.getElementById('packLink').href = 'pack.html?' + q;
+    var cur = st.cert && SPEC.filter(function (s) { return s.id === st.cert; })[0];
+    document.getElementById('labNow').innerHTML = cur ? '<b>' + esc(cur.id + ' ' + cur.name) + '</b> · ' + famIcon(famOf(cur.id).fam) + esc(FAM_INFO[famOf(cur.id).fam][0]) + '<button type="button" data-cert="" aria-label="선택 해제">✕</button>'
+      : esc((st.type === 'all' ? '전체' : TYPE_KO[st.type]) + (st.fam ? ' · ' + FAM_INFO[st.fam][0] : '') + '에서 무작위 ' + st.n + '장');
+    side();
   }
   function render() {
     sync(); var html = '';
     for (var i = 0; i < st.n; i++) {
       var c = build(st, i);
       html += '<figure class="lab-item"><div class="lab-card" data-i="' + i + '" role="button" tabindex="0" aria-label="' + esc(c.spec.name) + ' 크게 보기">' + IB.ticket(c.o) + '</div><figcaption>' +
-        '<b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b><span>' + esc(c.spec.type === '질병' ? '진단서' : c.spec.type) + ' · ' + esc(c.o.issuerName) + ' <s>' + esc(c.o.issuer) + '</s></span>' +
-        '<span>' + esc(c.fin.name) + ' <i class="sw" style="background:' + c.fin.acc + '"></i><i class="sw" style="background:' + c.fin.ink + '"></i></span>' +
-        c.notes.filter(Boolean).map(function (n) { return '<code>' + esc(n) + '</code>'; }).join('') +
-        '<button type="button" class="lab-edge" data-i="' + i + '" aria-pressed="' + (c.o.edge ? 'true' : 'false') + '">테두리 · ' + esc(c.edgeName) + '</button>' +
+        (st.cert ? '' : '<b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b>') +
+        '<span class="lab-cap"><span>' + esc(st.mode === '5' ? c.notes[0].split(' — ')[1] || c.notes[0] : c.fin.name) + '</span>' +
+        '<button type="button" class="lab-edge" data-i="' + i + '" aria-pressed="' + (c.o.edge ? 'true' : 'false') + '" title="테두리 · ' + esc(c.edgeName) + '" aria-label="테두리 바꾸기 · 지금 ' + esc(c.edgeName) + '">' + esc(c.edgeName) + '</button></span>' +
       '</figcaption></figure>';
     }
     grid.innerHTML = html;
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]');
-    if (b) { st[b.dataset.k] = b.dataset.k === 'n' ? +b.dataset.v : b.dataset.v; if (b.dataset.k === 'edge') st.flip = {}; render(); return; }
+    if (b) { st[b.dataset.k] = b.dataset.v; if (b.dataset.k === 'edge') st.flip = {}; render(); return; }
+    var ce = e.target.closest('[data-cert]');
+    if (ce) { var id = ce.dataset.cert; if (!id && ce.classList.contains('lab-all')) { st.type = 'all'; st.fam = ''; } st.cert = id && st.cert === id ? '' : id; st.flip = {}; render(); return; }
+    var ty = e.target.closest('[data-type]'); if (ty) { st.type = st.type === ty.dataset.type && !st.cert ? 'all' : ty.dataset.type; st.cert = ''; st.flip = {}; render(); return; }
+    var fm = e.target.closest('[data-fam]'); if (fm) { st.fam = fm.dataset.fam; if (st.cert && st.fam && famOf(st.cert).fam !== st.fam) st.cert = ''; st.flip = {}; render(); return; }
     var ed = e.target.closest('.lab-edge'); if (ed) { var i = +ed.dataset.i; st.flip[i] = !st.flip[i]; render(); return; }
     if (e.target.closest('#reroll')) { st.seed = Math.random().toString(36).slice(2, 8); st.flip = {}; render(); }
   });
+  certQ.addEventListener('input', side);
   /* ---------- 카드 크게 보기: 왼쪽 카드, 오른쪽 수치 · 그래프 (여기서 정보판 디자인도 함께 다듬음) ---------- */
   var open = document.getElementById('labOpen'), openI = -1, lastFocus = null;
   function openCard(i) {
     var c = build(st, i); demo(c, c.o.name, i, st.seed);
     if (open.hidden) lastFocus = document.activeElement; openI = i;
     open.querySelector('.lab-open-card').innerHTML = IB.ticket(c.o) +
-      '<div class="lab-open-acts"><button type="button" data-ib-photo>PNG 저장</button><button type="button" data-lab-share>URL 공유</button></div>';
+      '<div class="lab-open-acts"><button type="button" data-ib-photo>PNG 저장</button><button type="button" data-lab-share>URL 공유</button></div>' +
+      '<div class="lab-open-notes"><b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b><span>' + esc(TYPE_KO[c.spec.type] + ' · ' + c.o.issuerName + ' · ' + c.fin.name + ' · 종이 ' + c.paperName) + '</span>' + c.notes.filter(Boolean).map(function (n) { return '<code>' + esc(n) + '</code>'; }).join('') + '</div>';
     var info = open.querySelector('.lab-open-info'); info.innerHTML = IB.ticketInfo(c.o); info.scrollTop = 0;
     open.hidden = false; document.body.classList.add('lab-noscroll');
     if (IB.fit) IB.fit(open); if (IB.infoPlay) IB.infoPlay(info);
-    history.replaceState(null, '', '?' + new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type, open: i }));
+    history.replaceState(null, '', '?' + query({ open: i }));
     open.querySelector('.lab-open-x').focus();
   }
   function closeCard() {
