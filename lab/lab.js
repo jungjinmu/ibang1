@@ -136,6 +136,43 @@
     clock: function (c) { return '<circle cx="50" cy="50" r="42" fill="' + c.i + '"/><path d="M50 50V22M50 50l18 10"' + ST(c.a, 7) + '/><circle cx="50" cy="50" r="5" fill="' + c.a + '"/>'; }
   };
   var MOTIF = { R001: 'hangul', R002: 'gg', R003: 'wave', R004: 'q', R005: 'ex', R006: 'mixed', R007: 'kkk', R008: 'kkk', R009: 'kkk', R010: 'bubbles', R011: 'scroll', R012: 'bell', R013: 'emoji', R014: 'camera', R015: 'camera', R016: 'camera', R017: 'unread', R018: 'unread', R019: 'sorry', R020: 'start', R021: 'door', R022: 'moon', R023: 'button', R024: 'sunrise', R025: 'clock', R026: 'radio', R027: 'paw', R028: 'umbrella', R029: 'heart', R030: 'sun', R031: 'contract', R032: 'clipboard', R033: 'ex', R034: 'receipt', R035: 'receipt', R036: 'duo', R037: 'duo', R038: 'hangul', R039: 'kkk', R040: 'kkk', R041: 'emoji', R042: 'bubbles', R043: 'bolt', R044: 'bolt', R045: 'bolt', R046: 'check', R047: 'start', R048: 'sorry', R049: 'sunrise', R050: 'moon', R051: 'clock', R052: 'clock', R053: 'heart', R054: 'sun', R055: 'emoji', R056: 'mail', R057: 'stick', R058: 'medal', R059: 'contract', R060: 'clipboard', R061: 'network', R062: 'clock', R063: 'duo', R064: 'clock', R065: 'growth', R066: 'hangul', R067: 'initial', R068: 'mixed', R069: 'gradcap', R070: 'kkk', R071: 'kkk', R072: 'kkk', R073: 'meme', R074: 'alien', R075: 'scroll', R077: 'sorry', R078: 'start', R079: 'moon', R080: 'clock', R081: 'moon', R082: 'cheers', R083: 'vinyl', R084: 'paw', R085: 'hello', R086: 'heart', R087: 'clipboard', R088: 'receipt', R089: 'receipt', R090: 'crown', R091: 'bubbles', R092: 'duo', R093: 'duo', R094: 'sprout', R095: 'coins', R096: 'bubbles', R097: 'growth', R098: 'redpen', R099: 'ex', R100: 'kkk', R101: 'stack', R102: 'zzz', R103: 'unread', R104: 'sorry', R105: 'scissors', R106: 'start', R107: 'moon', R108: 'battery', R109: 'heart', R110: 'clipboard', R111: 'duo', R112: 'decline', R113: 'initial', R114: 'onechar', R115: 'mixed', R116: 'q', R117: 'ex', R118: 'dots', R119: 'mixed', R120: 'kkk', R121: 'emoji' };
+  /* ---------- 4a용 아주 단순한 그림: 한 가지 색, 실루엣 하나, 가운데 하나 ----------
+     겹친 반복 · 강조색 · 세부 없이, 그 문서를 알아볼 만큼만 */
+  var G1 = function (t, size, y) { return function (c) { return '<text x="50" y="' + (y || 50) + '" dominant-baseline="central" font-size="' + (size || 86) + '" font-weight="900" text-anchor="middle" font-family="Noto Sans KR,sans-serif" fill="' + c.i + '">' + t + '</text>'; }; };
+  var P1 = function (d) { return function (c) { return '<path fill-rule="evenodd" fill="' + c.i + '" d="' + d + '"/>'; }; };
+  var BUBBLE = 'M20 12H80Q94 12 94 26V60Q94 74 80 74H44L26 90V74H20Q6 74 6 60V26Q6 12 20 12Z';
+  var S1 = {
+    kkk: G1('ㅋ', 96), gradcap: G1('ㅋ', 96), hangul: G1('가', 88), redpen: G1('가', 88), q: G1('?', 100), ex: G1('!', 100), mixed: G1('?!', 76),
+    initial: G1('ㅇㅋ', 58), onechar: G1('ㅇ', 96), sorry: G1('ㅈㅅ', 58), zzz: G1('Z', 100),
+    bubbles: P1(BUBBLE), meme: P1(BUBBLE), stack: P1(BUBBLE), hello: P1(BUBBLE), sprout: P1(BUBBLE), check: P1(BUBBLE), unread: P1(BUBBLE),
+    wave: function (c) { return '<path d="M4 50q12-24 24 0t24 0t24 0t24 0" fill="none" stroke="' + c.i + '" stroke-width="14" stroke-linecap="round"/>'; },
+    gg: P1('M34 4H66Q76 4 76 14V86Q76 96 66 96H34Q24 96 24 86V14Q24 4 34 4Z M50 16a10 10 0 1 0 0.1 0Z M50 40a10 10 0 1 0 0.1 0Z M50 64a10 10 0 1 0 0.1 0Z'),
+    scroll: P1('M22 6H66L82 22V94H22Z'), contract: P1('M22 6H66L82 22V94H22Z'), clipboard: P1('M22 6H66L82 22V94H22Z'),
+    receipt: P1('M20 4H80V94L72 87L64 94L56 87L48 94L40 87L32 94L24 87L20 90Z'),
+    bell: P1('M50 8C30 8 22 24 22 42V62L12 76H88L78 62V42C78 24 70 8 50 8Z M40 82H60A10 10 0 0 1 40 82Z'),
+    emoji: P1('M50 6a44 44 0 1 0 0.1 0Z M28 56Q50 84 72 56Q50 70 28 56Z'), alien: P1('M50 4C24 4 12 26 12 46C12 70 34 96 50 96S88 70 88 46C88 26 76 4 50 4Z'),
+    camera: P1('M14 26H32L38 16H62L68 26H86Q94 26 94 34V80Q94 88 86 88H14Q6 88 6 80V34Q6 26 14 26Z M50 38a18 18 0 1 0 0.1 0Z'),
+    start: P1('M28 12Q28 4 36 8L86 44Q92 50 86 56L36 92Q28 96 28 88Z'), door: P1('M24 96V40A26 26 0 0 1 76 40V96Z'),
+    button: P1('M50 20a44 30 0 1 0 0.1 0Z'), moon: P1('M60 6A44 44 0 1 0 94 74A36 36 0 1 1 60 6Z'), sunrise: P1('M6 74A44 44 0 0 1 94 74Z'),
+    radio: P1('M50 6a44 44 0 1 0 0.1 0Z M50 38a12 12 0 1 0 0.1 0Z'), vinyl: P1('M50 6a44 44 0 1 0 0.1 0Z M50 38a12 12 0 1 0 0.1 0Z'),
+    paw: P1('M50 50C30 50 22 66 26 78S42 92 50 88S70 90 74 78S70 50 50 50Z M22 30a9 12 0 1 0 0.1 0Z M40 12a9 12 0 1 0 0.1 0Z M60 12a9 12 0 1 0 0.1 0Z M78 30a9 12 0 1 0 0.1 0Z'),
+    umbrella: P1('M6 52A44 42 0 0 1 94 52Q83 44 72 52Q61 44 50 52Q39 44 28 52Q17 44 6 52Z M46 52H54V82Q54 94 42 94T30 82H38Q38 86 42 86T46 82Z'),
+    heart: P1('M50 90S6 62 6 32A22 22 0 0 1 50 24A22 22 0 0 1 94 32C94 62 50 90 50 90Z'), sun: P1('M50 10a40 40 0 1 0 0.1 0Z'),
+    duo: function (c) { return '<circle cx="36" cy="50" r="30" fill="' + c.i + '"/><circle cx="64" cy="50" r="30" fill="' + c.i + '"/>'; },
+    bolt: P1('M58 4L18 56H46L38 96L82 40H54Z'), mail: P1('M10 20H90Q96 20 96 26V76Q96 82 90 82H10Q4 82 4 76V26Q4 20 10 20Z M12 28L50 56L88 28Z'),
+    stick: P1('M38 4H62Q68 4 68 10V90Q68 96 62 96H38Q32 96 32 90V10Q32 4 38 4Z'), medal: P1('M30 4H46L54 26H70L56 46A28 28 0 1 1 44 46L30 4Z'),
+    network: function (c) { return [[50, 18], [18, 74], [82, 74]].map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="16" fill="' + c.i + '"/>'; }).join(''); },
+    growth: P1('M50 6L90 50H64V94H36V50H10Z'), decline: P1('M50 94L90 50H64V6H36V50H10Z'),
+    dots: function (c) { return [18, 50, 82].map(function (x) { return '<circle cx="' + x + '" cy="50" r="13" fill="' + c.i + '"/>'; }).join(''); },
+    cheers: P1('M24 10H76L68 90H32Z'), crown: P1('M6 80L12 22L34 46L50 10L66 46L88 22L94 80Z'), coins: P1('M50 10a40 40 0 1 0 0.1 0Z M50 30a20 20 0 1 0 0.1 0Z'),
+    scissors: function (c) { return '<path d="M16 16L84 84M84 16L16 84" stroke="' + c.i + '" stroke-width="18" stroke-linecap="round"/>'; },
+    battery: P1('M10 28H82Q88 28 88 34V40H94V60H88V66Q88 72 82 72H10Q4 72 4 66V34Q4 28 10 28Z M14 38V62H34V38Z'),
+    clock: P1('M50 6a44 44 0 1 0 0.1 0Z M46 20H54V48L70 58L66 65L46 53Z')
+  };
+  function simpleArt(r, spec, c) {
+    var key = MOTIF[spec.id] || 'bubbles', g = (S1[key] || S1.bubbles)({ i: c.ink });
+    return { svg: '<g transform="translate(' + CX + ' ' + CY + ') scale(2.3) translate(-50 -50)">' + g + '</g>', note: key + ' · 단순' };
+  }
   function motifArt(r, spec, c) {
     var key = MOTIF[spec.id] || 'bubbles', g = M[key]({ i: c.ink, a: c.acc, s: c.soft }), v = r() < 0.6 ? 'hero' : pick(r, ['bleed', 'echo']), out;
     var P = function (x, y, s, rot, op) { return '<g transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot || 0) + ') scale(' + f1(s * 100) / 100 + ') translate(-50 -50)" opacity="' + (op == null ? 1 : op) + '">' + g + '</g>'; };
@@ -263,7 +300,7 @@
     if (m === '1') { a = logoArt(r, issuer, c, id, st.logo); art = SVG('lab-main', a.svg) + grain; notes.push('기관 로고 · ' + a.note); }
     else if (m === '2' || m === '4a') {
       /* 그림 칸: 마감 채움 위에 문서 그림 (이전과 같음) */
-      a = motifArt(r, spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 그림 · ' + a.note);
+      a = m === '4a' ? simpleArt(r, spec, c) : motifArt(r, spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 그림 · ' + a.note);
       if (m === '4a') {
         /* 카드 전체 인쇄: 수학 모양을 낮은 알파로, 기울이면 빛 닿는 곳만 색이 바뀌며 비침 */
         var ps = mathShape(r, st.sym, st.deg, 360, 540);
