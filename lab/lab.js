@@ -46,33 +46,33 @@
     return { name: p[0], bg: p[1], dark: !!p[2], ink: p[2] ? LIGHT_INK[type] : null };
   }
 
-  /* ---------- 1. 기관 로고 ----------
-     가운데: 로고 하나를 크게, 깔끔하게
-     엠블럼: 로고를 가운데 둔 직사각형 문장(지폐 · 인장처럼) — 테두리, 기요셰 물결, 눈금 원, 원 둘레 기관명, 네 귀 로고.
-     엠블럼 모양은 기관 이름 해시로 정해져서 같은 기관은 늘 같은 엠블럼 */
-  function logoInner(issuer) { return IB.issuerLogo(issuer, 24).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
-  function logoG(inner, x, y, s, col, op) { return '<g transform="translate(' + f1(x) + ' ' + f1(y) + ') scale(' + f1(s * 100) / 100 + ') translate(-12 -12)" fill="' + col + '" stroke="' + col + '" stroke-linecap="round" stroke-linejoin="round"' + (op != null ? ' opacity="' + op + '"' : '') + '>' + inner + '</g>'; }
-  function logoArt(r, issuer, c, id, form) {
-    var inner = logoInner(issuer), v = form && form !== 'auto' ? form : (r() < 0.5 ? 'center' : 'emblem');
-    if (v === 'center') return { svg: logoG(inner, CX, CY, 7.2, c.ink), note: '가운데 하나' };
-    var e = rngOf('emblem|' + issuer), ink = c.ink, acc = c.acc, out = '', tick = pick(e, [24, 32, 40, 48, 60]), wav = pick(e, [12, 16, 20]), fr = pick(e, ['double', 'dots', 'zig']);
-    /* 기요셰 물결 바탕 */
-    var amp = rr(e, 6, 14), ph = rr(e, 0, 6), fq = rr(e, 2, 4);
-    for (var k = 0; k < wav; k++) { var y0 = 20 + k * (H - 40) / (wav - 1), d = 'M14 ' + f1(y0); for (var x = 14; x <= W - 14; x += 6) d += 'L' + x + ' ' + f1(y0 + Math.sin(x / W * Math.PI * 2 * fq + ph + k * 0.5) * amp); out += '<path d="' + d + '" fill="none" stroke="' + ink + '" stroke-width=".6" opacity=".28"/>'; }
-    /* 테두리 */
-    out += '<rect x="8" y="8" width="' + (W - 16) + '" height="' + (H - 16) + '" rx="6" fill="none" stroke="' + ink + '" stroke-width="2"/>';
-    if (fr === 'double') out += '<rect x="14" y="14" width="' + (W - 28) + '" height="' + (H - 28) + '" rx="3" fill="none" stroke="' + ink + '" stroke-width=".8"/>';
-    else if (fr === 'dots') { for (var xx = 20; xx < W - 14; xx += 9) out += '<circle cx="' + xx + '" cy="14" r="1.3" fill="' + ink + '"/><circle cx="' + xx + '" cy="' + (H - 14) + '" r="1.3" fill="' + ink + '"/>'; for (var yy = 22; yy < H - 14; yy += 9) out += '<circle cx="14" cy="' + yy + '" r="1.3" fill="' + ink + '"/><circle cx="' + (W - 14) + '" cy="' + yy + '" r="1.3" fill="' + ink + '"/>'; }
-    else { var zz = 'M14 14'; for (var zx = 14; zx <= W - 14; zx += 8) zz += 'L' + zx + ' ' + (zx / 8 % 2 ? 18 : 14); out += '<path d="' + zz + '" fill="none" stroke="' + ink + '" stroke-width=".9"/><path d="' + zz.replace(/ (1[48])/g, function (m0, n0) { return ' ' + (H - +n0); }) + '" fill="none" stroke="' + ink + '" stroke-width=".9"/>'; }
-    /* 네 귀 로고 */
-    [[30, 30], [W - 30, 30], [30, H - 30], [W - 30, H - 30]].forEach(function (q) { out += logoG(inner, q[0], q[1], 0.75, ink); });
-    /* 가운데 눈금 원 + 둘레 기관명 + 로고 */
-    var R = 98; out += '<circle cx="' + CX + '" cy="' + CY + '" r="' + (R + 6) + '" fill="' + acc + '" opacity=".18"/><circle cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke="' + ink + '" stroke-width="1.6"/><circle cx="' + CX + '" cy="' + CY + '" r="' + (R - 24) + '" fill="none" stroke="' + ink + '" stroke-width="1.2"/>';
-    for (var t = 0; t < tick; t++) { var an = t / tick * Math.PI * 2, l = t % 4 ? 4 : 8; out += '<path d="M' + f1(CX + Math.cos(an) * (R - 2)) + ' ' + f1(CY + Math.sin(an) * (R - 2)) + 'L' + f1(CX + Math.cos(an) * (R - 2 - l)) + ' ' + f1(CY + Math.sin(an) * (R - 2 - l)) + '" stroke="' + ink + '" stroke-width="1"/>'; }
-    var txt = (nameOf(issuer) + ' · 이방뭐야 · 2026 · ').repeat(2);
-    out += '<defs><path id="' + id + 'ring" d="M' + CX + ' ' + (CY - (R - 15)) + 'a' + (R - 15) + ' ' + (R - 15) + ' 0 1 1 -.1 0"/></defs><text font-size="9.5" font-weight="800" fill="' + ink + '" font-family="Noto Sans KR,sans-serif"><textPath href="#' + id + 'ring" textLength="' + f1(2 * Math.PI * (R - 15) - 6) + '" lengthAdjust="spacing">' + txt + '</textPath></text>';
-    out += '<circle cx="' + CX + '" cy="' + CY + '" r="' + (R - 30) + '" fill="' + acc + '" opacity=".35"/>' + logoG(inner, CX, CY, 4.4, ink);
-    return { svg: out, note: '엠블럼 (' + ({ double: '이중 테', dots: '점 테', zig: '톱니 테' })[fr] + ' · 눈금 ' + tick + ')' };
+  /* ---------- 1. 기관 로고: 단순 · 추상 · 직사각형 ----------
+     원래 로고를 그림 칸(316×270) 전체를 덮는 성긴 격자에 찍어서, 로고가 있는 칸만 한 가지 색 블록(네모 · 동그라미 · 알약)으로.
+     격자 밀도와 칸 모양은 기관 이름 해시로 고정 → 같은 기관은 늘 같은 추상 로고 */
+  var probe = null, mosaicCache = {};
+  function logoCells(issuer, cols, rows) {
+    var k = issuer + cols + 'x' + rows; if (mosaicCache[k]) return mosaicCache[k];
+    if (!probe) { probe = document.createElement('div'); probe.setAttribute('aria-hidden', 'true'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:24px;height:24px;overflow:hidden'; document.body.appendChild(probe); }
+    probe.innerHTML = IB.issuerLogo(issuer, 24); var svg = probe.firstChild, els = [].slice.call(svg.querySelectorAll('path,circle,rect,ellipse,line,polyline,polygon'));
+    var pt = svg.createSVGPoint(), hit = function (x, y) { pt.x = x; pt.y = y; return els.some(function (el) { var cs = getComputedStyle(el); return (cs.fill !== 'none' && el.isPointInFill && el.isPointInFill(pt)) || (cs.stroke !== 'none' && el.isPointInStroke && el.isPointInStroke(pt)); }); };
+    var out = [], pad = 1.5, span = 24 - pad * 2;
+    for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
+      /* 칸마다 4점 중 2점 이상 로고에 닿으면 칠함 */
+      var n = 0; [[.3, .3], [.7, .3], [.3, .7], [.7, .7]].forEach(function (q) { if (hit(pad + (i + q[0]) / cols * span, pad + (j + q[1]) / rows * span)) n++; });
+      if (n >= 2) out.push([i, j]);
+    }
+    return (mosaicCache[k] = out);
+  }
+  function logoArt(issuer, c) {
+    var e = rngOf('mosaic|' + issuer), g = pick(e, [[9, 8], [11, 9], [13, 11]]), cols = g[0], rows = g[1], cell = pick(e, ['square', 'circle', 'pill']);
+    var cw = W / cols, ch = H / rows, out = '', cells = logoCells(issuer, cols, rows);
+    cells.forEach(function (q) {
+      var x = q[0] * cw, y = q[1] * ch, gx = cw * 0.1, gy = ch * 0.1;
+      if (cell === 'circle') out += '<circle cx="' + f1(x + cw / 2) + '" cy="' + f1(y + ch / 2) + '" r="' + f1(Math.min(cw, ch) * 0.44) + '"/>';
+      else if (cell === 'pill') out += '<rect x="' + f1(x + gx) + '" y="' + f1(y + ch * 0.22) + '" width="' + f1(cw - gx * 2) + '" height="' + f1(ch * 0.56) + '" rx="' + f1(ch * 0.28) + '"/>';
+      else out += '<rect x="' + f1(x + gx / 2) + '" y="' + f1(y + gy / 2) + '" width="' + f1(cw - gx) + '" height="' + f1(ch - gy) + '" rx="' + f1(Math.min(cw, ch) * 0.16) + '"/>';
+    });
+    return { svg: '<g fill="' + c.ink + '">' + out + '</g>', note: '추상 격자 ' + cols + '×' + rows + ' · ' + ({ square: '네모', circle: '동그라미', pill: '알약' })[cell] };
   }
 
   /* ---------- 2. 문서별 그림 (알아볼 수 있게) — 100×100 칸 ---------- */
@@ -277,15 +277,6 @@
 
   /* ---------- 카드 하나 ---------- */
   var SVG = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>'; };
-  /* 카드 전체에 깔리는 인쇄용 문서 그림: 크게 걸치기 또는 반복 무늬 */
-  function motifPrint(r, spec, col, hole) {
-    var key = MOTIF[spec.id] || 'bubbles', g = M[key]({ i: col, a: hole, s: col + '66' }), CW2 = 360, CH2 = 540, out = '';
-    var P = function (x, y, sc, rot) { return '<g transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot) + ') scale(' + f1(sc * 100) / 100 + ') translate(-50 -50)">' + g + '</g>'; };
-    var v = pick(r, ['big', 'tile', 'tile']);
-    if (v === 'big') out = P(rr(r, 60, 300), rr(r, 300, 470), rr(r, 3.6, 5), rr(r, -25, 25));
-    else { var step = pick(r, [72, 90, 120]), rot = pick(r, [0, -12, 15]); for (var y = 0, row = 0; y < CH2 + step; y += step, row++) for (var x = row % 2 ? step / 2 : 0; x < CW2 + step; x += step) out += P(x, y, step / 100 * 0.5, rot); }
-    return { svg: '<svg class="lab-p" viewBox="0 0 ' + CW2 + ' ' + CH2 + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + out + '</svg>', note: key + (v === 'big' ? ' 크게' : ' 반복') };
-  }
   function build(st, i) {
     var r = rngOf(st.seed + '|' + i), pool = st.type === 'all' ? SPEC : SPEC.filter(function (s) { return s.type === st.type; });
     var spec = pick(r, pool), issuers = [].concat(spec.issuers || []), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
@@ -296,22 +287,18 @@
     var edgeIx = 1 + (fnv(st.seed + '|' + i + '|edge') % 10), useTicket = st.edge === 'ticket' ? true : st.edge === 'simple' ? false : fnv(st.seed + '|' + i + '|edgeOn') % 2 === 0;
     if (st.flip[i]) useTicket = !useTicket;
     var art = '', print = '', notes = [], m = st.mode, a, artBg = fill, grain = '<i class="tc-grain"></i>' + (Math.abs(lum(paper.bg) - fin.L) < 0.12 ? '<i class="lab-frame' + (paper.dark ? ' on-dark' : '') + '"></i>' : '');
-    var printCol = paper.dark ? '#FFFFFF' : (paper.ink || '#272727');
-    if (m === '1') { a = logoArt(r, issuer, c, id, st.logo); art = SVG('lab-main', a.svg) + grain; notes.push('기관 로고 · ' + a.note); }
-    else if (m === '2' || m === '4a') {
-      /* 그림 칸: 마감 채움 위에 문서 그림 (이전과 같음) */
-      a = m === '4a' ? simpleArt(r, spec, c) : motifArt(r, spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 그림 · ' + a.note);
-      if (m === '4a') {
-        /* 카드 전체 인쇄: 수학 모양을 낮은 알파로, 기울이면 빛 닿는 곳만 색이 바뀌며 비침 */
-        var ps = mathShape(r, st.sym, st.deg, 360, 540);
-        print = SHAPE('lab-bg', ps, fill) + '<div class="lab-layer lab-refl lab-spot">' + SHAPE('', ps, fill) + '</div>';
-        notes.push('카드 전체 인쇄: 수학 모양'); notes = notes.concat(ps.notes);
-      }
-    } else {
+    if (m === '1' || m === '4b') { a = logoArt(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 로고 · ' + a.note); }
+    else if (m === '2' || m === '4a') { a = m === '4a' ? simpleArt(r, spec, c) : motifArt(r, spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 그림 · ' + a.note); }
+    else {
       /* 그림 칸: 수학 모양 (마감 채움 + 결) */
       var sh = mathShape(r, st.sym, st.deg); artBg = 'transparent';
       art = SHAPE('lab-main', sh, fill, Math.abs(lum(paper.bg) - fin.L) < 0.35 ? (paper.dark ? 'dark' : true) : false, true); notes.push('그림 칸: 수학 모양'); notes = notes.concat(sh.notes);
-      if (m === '4b') { var mp = motifPrint(r, spec, printCol, paper.bg); print = '<div class="lab-layer lab-bg">' + mp.svg + '</div><div class="lab-layer lab-refl lab-spot">' + mp.svg + '</div>'; notes.push('카드 전체 인쇄: 문서 그림 ' + mp.note); }
+    }
+    if (m === '4a' || m === '4b') {
+      /* 카드 전체 인쇄: 수학 모양을 낮은 알파로, 기울이면 빛 닿는 곳만 색이 바뀌며 비침 */
+      var ps = mathShape(r, st.sym, st.deg, 360, 540);
+      print = SHAPE('lab-bg', ps, fill) + '<div class="lab-layer lab-refl lab-spot">' + SHAPE('', ps, fill) + '</div>';
+      notes.push('카드 전체 인쇄: 수학 모양'); notes = notes.concat(ps.notes);
     }
     notes.push('종이: ' + paper.name);
     var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, foot2: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
@@ -330,12 +317,11 @@
   var grid = document.getElementById('grid'), seedIn = document.getElementById('seed');
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function sync() {
-    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, logo: st.logo, sym: st.sym, deg: st.deg, edge: st.edge, type: st.type, n: st.n, size: st.size });
+    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, deg: st.deg, edge: st.edge, type: st.type, n: st.n, size: st.size });
     history.replaceState(null, '', '?' + q);
     document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v ? 'true' : 'false'); });
     document.getElementById('symRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
     document.getElementById('degRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
-    document.getElementById('logoRow').classList.toggle('off', st.mode !== '1');
     seedIn.value = st.seed; grid.className = 'lab-grid size-' + st.size;
     document.getElementById('packLink').href = 'pack.html?' + q;
   }
