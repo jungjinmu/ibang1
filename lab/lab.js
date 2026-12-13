@@ -75,6 +75,17 @@
     return { svg: '<g fill="' + c.ink + '">' + out + '</g>', note: '추상 격자 ' + cols + '×' + rows + ' · ' + ({ square: '네모', circle: '동그라미', pill: '알약' })[cell] };
   }
 
+  /* 크게 잘린 기관 로고: 원래 로고를 크게 키워 무작위 위치 · 각도로 놓아 그림 칸이 잘라냄.
+     평소엔 은은한 같은 색 무늬(부분 코팅처럼), 기울이면 로고 안에서만 광택 띠가 기울기 방향으로 미끄러지며 색이 돎 */
+  function logoInner(issuer) { return IB.issuerLogo(issuer, 24).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
+  function logoCrop(r, issuer, ink) {
+    var inner = logoInner(issuer), s = rr(r, 9.5, 14), x = rr(r, 40, W - 40), y = rr(r, 30, H - 30), rot = rr(r, -28, 28), half = 12 * s;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot) + ') scale(' + f1(s * 100) / 100 + ') translate(-12 -12)">' + inner + '</g></svg>';
+    var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')", mk = '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
+    var bleed = x - half < 0 || x + half > W || y - half < 0 || y + half > H;
+    return { html: '<div class="lab-logo-tone" style="background:' + ink + ';' + mk + '"></div><div class="lab-logo-foil" style="' + mk + '"></div>', note: '크게 잘린 기관 로고 ×' + s.toFixed(1) + ' · ' + Math.round(rot) + '°' + (bleed ? ' · 가장자리에서 잘림' : '') };
+  }
+
   /* ---------- 2. 문서별 그림 (알아볼 수 있게) — 100×100 칸 ---------- */
   var T = function (x, y, s, t, col, extra) { return '<text x="' + x + '" y="' + y + '" font-size="' + s + '" font-weight="900" text-anchor="middle" font-family="Noto Sans KR,sans-serif" fill="' + col + '"' + (extra || '') + '>' + t + '</text>'; };
   var BUB = function (x, y, w, h, col, op, flip) { var tx = flip ? x + w - 18 : x + 14; return '<g fill="' + col + '" opacity="' + (op || 1) + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + Math.min(16, h / 2) + '"/><path d="M' + tx + ' ' + (y + h - 2) + 'l' + (flip ? 10 : -6) + ' 14l' + (flip ? -2 : 14) + ' -14z"/></g>'; };
@@ -173,14 +184,7 @@
     var key = MOTIF[spec.id] || 'bubbles', g = (S1[key] || S1.bubbles)({ i: c.ink });
     return { svg: '<g transform="translate(' + CX + ' ' + CY + ') scale(2.3) translate(-50 -50)">' + g + '</g>', note: key + ' · 단순' };
   }
-  function motifArt(r, spec, c) {
-    var key = MOTIF[spec.id] || 'bubbles', g = M[key]({ i: c.ink, a: c.acc, s: c.soft }), v = r() < 0.6 ? 'hero' : pick(r, ['bleed', 'echo']), out;
-    var P = function (x, y, s, rot, op) { return '<g transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot || 0) + ') scale(' + f1(s * 100) / 100 + ') translate(-50 -50)" opacity="' + (op == null ? 1 : op) + '">' + g + '</g>'; };
-    if (v === 'hero') out = P(CX, CY, 2.6, rr(r, -5, 5));
-    else if (v === 'bleed') out = P(pick(r, [110, 206]), rr(r, 125, 160), 3.6, rr(r, -14, 14));
-    else out = P(CX + 92, CY - 70, 1.1, 12, 0.3) + P(CX - 104, CY + 76, 0.9, -10, 0.25) + P(CX, CY + 2, 2.35, -4);
-    return { svg: out, note: key + ' · ' + ({ hero: '가운데', bleed: '크게 잘림', echo: '메아리' })[v] };
-  }
+
 
   /* ---------- 3. 수학: 대칭을 고르고 다항식 곡선이 모양 창의 테두리가 됨 ----------
      선대칭: 가운데 세로축 기준 u=|x-가운데|/반폭, 윗변 y = p(u) → 좌우 대칭 (아치 · 지붕 · 물결 지붕)
@@ -288,7 +292,13 @@
     if (st.flip[i]) useTicket = !useTicket;
     var art = '', print = '', notes = [], m = st.mode, a, artBg = fill, grain = '<i class="tc-grain"></i>' + (Math.abs(lum(paper.bg) - fin.L) < 0.12 ? '<i class="lab-frame' + (paper.dark ? ' on-dark' : '') + '"></i>' : '');
     if (m === '1' || m === '4b') { a = logoArt(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 로고 · ' + a.note); }
-    else if (m === '2' || m === '4a') { a = m === '4a' ? simpleArt(r, spec, c) : motifArt(r, spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 그림 · ' + a.note); }
+    else if (m === '4a') { a = simpleArt(r, spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 그림 · ' + a.note); }
+    else if (m === '2') {
+      /* 그림 칸: 수학 모양(주인공) + 크게 잘린 기관 로고(다른 반사) */
+      var sh2 = mathShape(r, st.sym, st.deg), lc = logoCrop(r, issuer, fin.ink); artBg = 'transparent';
+      art = SHAPE('lab-main', sh2, fill, Math.abs(lum(paper.bg) - fin.L) < 0.35 ? (paper.dark ? 'dark' : true) : false, true) + lc.html;
+      notes.push('그림 칸: 수학 모양 + ' + lc.note); notes = notes.concat(sh2.notes);
+    }
     else {
       /* 그림 칸: 수학 모양 (마감 채움 + 결) */
       var sh = mathShape(r, st.sym, st.deg); artBg = 'transparent';
