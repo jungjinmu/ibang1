@@ -165,7 +165,8 @@
   /* 좋았던 모양 쪽으로 가중치: 점대칭(렌즈 · 모래시계 · 나비넥타이 · S홈) > 선대칭(높은 아치 · 물결 지붕) > 회전대칭(별 터짐) */
   /* 면적 검사: 모양이 그림 칸의 40% 미만이면 다시 뽑음(같은 난수 흐름이라 결과는 늘 같음). 조각은 8~30%를 목표로 */
   function mathShape(r, sym, deg, w, h) {
-    var want = sym && sym !== 'auto' ? sym : pick(r, ['point', 'point', 'point', 'line', 'line', 'line', 'radial', 'radial', 'shard']), res;
+    var want = sym && sym !== 'auto' ? sym : pick(r, ['point', 'point', 'shard', 'manual', 'manual', 'manual']), res;
+    if (want === 'manual') return manualShape(r, w, h);
     /* 목표에 맞는 게 나오면 바로 쓰고, 끝까지 안 나오면 목표에 가장 가까웠던 것을 씀 */
     var best = null, bestD = Infinity, bestF = 0;
     for (var tries = 0; tries < 10; tries++) {
@@ -180,20 +181,8 @@
   }
   function mathShape1(r, sym, deg, w, h) {
     w = w || W; h = h || H; var cx = w / 2, cy = h / 2, N = 120, notes = [], path = '';
-    var d = deg && deg !== 'auto' ? +deg : pick(r, sym === 'line' ? [2, 2, 4, 4, 3] : sym === 'point' ? [2, 2, 3, 4] : [2, 3, 4]);
-    if (sym === 'line') {
-      /* 가운데 축에서 꺾이면(1차 항) M자처럼 어색해서 늘 매끈하게: 1차 항 없음, 1차는 2차로 */
-      if (d < 2) d = 2; var a = polyN(r, d), smooth = true; a[1] = 0;
-      var top = norm(function (u) { return pv(a, u); }, 0, 1), span = rr(r, 0.55, 0.95) * h, flip = r() < 0.2, cut = r() < 0.35;
-      var U = function (x) { return Math.abs(x - cx) / cx; }, T = function (x) { var v = top(U(x)); return (flip ? 1 - v : v) * span; };
-      notes.push('선대칭 · ' + d + '차', ptext(a, 'u'));
-      if (cut) {
-        var c = polyN(r, Math.max(2, d)), cn = norm(function (u) { return pv(c, u); }, 0, 1), cyy = rr(r, 0.5, 0.72) * h, amp = rr(r, 0.12, 0.3) * h, gap = rr(r, 0.07, 0.12) * h;
-        var C = function (x) { return cyy - amp / 2 + cn(U(x)) * amp; };
-        path = band(T, function (x) { return C(x) - gap / 2; }, N, w) + band(function (x) { return C(x) + gap / 2; }, function () { return h; }, N, w);
-        notes.push('홈 · ' + ptext(c, 'u'));
-      } else path = band(T, function () { return h; }, N, w);
-    } else if (sym === 'shard') {
+    var d = deg && deg !== 'auto' ? +deg : pick(r, [2, 2, 3, 4]);
+    if (sym === 'shard') {
       var s3 = polyN(r, deg && deg !== 'auto' ? +deg : pick(r, [2, 2, 3])), sn = norm(function (u) { return pv(s3, u); }, -1, 1), ss = rr(r, 0.5, 0.75) * h, X3 = function (x) { return (x - cx) / cx; };
       var T3 = function (x) { return sn(X3(x)) * ss; }, B3 = function (x) { return h - T3(w - x); };
       path = band(T3, B3, N, w); notes.push('조각(점대칭) · ' + (s3.length - 1) + '차', ptext(s3, 'u'));
@@ -210,24 +199,44 @@
         path = band(T2, function (x) { return G(x) - gp / 2; }, N, w) + band(function (x) { return G(x) + gp / 2; }, B2, N, w);
         notes.push('S홈 · 홀수 ' + ptext(g, 'u'));
       } else path = band(T2, B2, N, w);
-    } else {
-      var spiky = r() < 0.65, n = spiky ? pick(r, [8, 9, 10, 11, 12, 14]) : pick(r, [3, 4, 5, 6]), q = polyN(r, d), qn = norm(function (z) { return pv(q, z); }, -1, 1);
-      var k = spiky ? rr(r, 2.2, 4) : 1, Rmax = Math.min(w, h) / 2 - 3, Rmin = Rmax * (spiky ? rr(r, 0.28, 0.48) : rr(r, 0.5, 0.78)), M2 = 480;
-      var ring = function (R0, R1, fn, kk) { var s2 = ''; for (var j = 0; j <= M2; j++) { var th = 2 * Math.PI * j / M2, rad = R0 + (R1 - R0) * Math.pow(Math.min(1, Math.max(0, fn(Math.cos(n * th)))), kk); s2 += (j ? 'L' : 'M') + pt(cx + Math.cos(th - Math.PI / 2) * rad, cy + Math.sin(th - Math.PI / 2) * rad); } return s2 + 'Z'; };
-      path = ring(Rmin, Rmax, qn, k); for (var j2 = 0; j2 < 360; j2++) { var rd = Rmin + (Rmax - Rmin) * Math.pow(Math.min(1, Math.max(0, qn(Math.cos(n * j2 / 360 * 2 * Math.PI)))), k); AREA += 0.5 * rd * rd * (2 * Math.PI / 360); }
-      notes.push('회전대칭 · ' + n + '겹 · ' + d + '차' + (spiky ? ' · 뾰족 ^' + k.toFixed(1) : ''), ptext(q, 'z') + ',  z = cos ' + n + 'θ');
-      if (!spiky && r() < 0.35) { var hh = polyN(r, Math.max(1, d - 1)), hn = norm(function (z) { return pv(hh, z); }, -1, 1); path += ring(Rmin * 0.18, Rmin * rr(r, 0.4, 0.6), hn, 1); notes.push('가운데 구멍'); }
     }
     return { path: path, notes: notes, sym: sym, w: w, h: h };
   }
-  function shapeMaskCss(path, w, h) {
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (w || W) + ' ' + (h || H) + '" preserveAspectRatio="none"><path fill-rule="evenodd" d="' + path + '"/></svg>';
-    var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')";
-    return '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
+  /* ---------- 직접 디자인한 모양 (316×270) ----------
+     꽃처럼 보이는 회전대칭과 어색한 선대칭 대신, 손으로 그린 기하 모양. 해시로는 좌우 반전 · (일부) 상하 반전만 */
+  var RR = function (x, y, w2, h2, k) { return '<rect x="' + x + '" y="' + y + '" width="' + w2 + '" height="' + h2 + '" rx="' + k + '"/>'; };
+  var PA = function (d) { return '<path fill-rule="evenodd" d="' + d + '"/>'; };
+  var MANUAL = [
+    { name: '아치', g: PA('M0 158A158 158 0 0 1 316 158V262Q316 270 308 270H8Q0 270 0 262Z') },
+    { name: '다리', g: PA('M8 0H308Q316 0 316 8V126Q158 66 0 126V8Q0 0 8 0Z') + PA('M0 166Q158 106 316 166V262Q316 270 308 270H8Q0 270 0 262Z') },
+    { name: '해와 수평선', g: '<circle cx="158" cy="98" r="94"/>' + RR(0, 212, 316, 58, 8) },
+    { name: '쌍둥이 아치', g: PA('M0 75A75 75 0 0 1 150 75V270H0Z') + PA('M166 135A75 75 0 0 1 316 135V270H166Z') },
+    { name: '반원과 블록', g: PA('M0 0A135 135 0 0 1 0 270Z') + PA('M226 0H308Q316 0 316 8V262Q316 270 308 270H166V60A60 60 0 0 1 226 0Z'), fy: true },
+    { name: '계단', g: PA('M0 262V184H100V94H204V8Q204 0 212 0H308Q316 0 316 8V262Q316 270 308 270H8Q0 270 0 262Z'), fy: true },
+    { name: '창문', g: PA('M0 158A158 158 0 0 1 151 0.2V164H0Z M165 0.2A158 158 0 0 1 316 158V164H165Z M0 178H151V270H0Z M165 178H316V270H165Z') },
+    { name: '잎', g: PA('M14 256C14 106 108 14 302 14C302 164 208 256 14 256Z') },
+    { name: '사분원과 점', g: PA('M0 20A250 250 0 0 1 250 270H0Z') + '<circle cx="262" cy="58" r="46"/>', fy: true },
+    { name: '알약 둘', g: '<rect x="-10" y="40" width="250" height="92" rx="46" transform="rotate(-24 115 86)"/><rect x="76" y="146" width="250" height="92" rx="46" transform="rotate(-24 201 192)"/>' },
+    { name: '문과 달', g: PA('M24 270V118A78 78 0 0 1 180 118V270Z') + '<circle cx="252" cy="76" r="46"/>' },
+    { name: '물결 띠', g: [16, 108, 200].map(function (y) { return PA('M0 ' + (y + 20) + 'Q79 ' + (y - 14) + ' 158 ' + (y + 20) + 'T316 ' + (y + 20) + 'V' + (y + 70) + 'Q237 ' + (y + 104) + ' 158 ' + (y + 70) + 'T0 ' + (y + 70) + 'Z'); }).join(''), fy: true },
+    { name: '언덕', g: PA('M0 270V150C56 52 148 52 198 146C226 98 286 82 316 118V262Q316 270 308 270H8Q0 270 0 262Z') },
+    { name: '산과 해', g: PA('M0 270L116 74Q130 52 144 74L262 270Z') + '<circle cx="256" cy="70" r="42"/>' },
+    { name: '고리', g: PA('M44 150a150 150 0 1 0 300 0a150 150 0 1 0 -300 0Z M124 150a70 70 0 1 0 140 0a70 70 0 1 0 -140 0Z') },
+    { name: '바우하우스 칸', g: PA('M0 127A150 127 0 0 1 150 0V127Z') + RR(166, 0, 150, 127, 8) + RR(0, 143, 150, 127, 8) + PA('M166 270A75 75 0 0 1 316 270Z') }
+  ];
+  function manualShape(r, w, h) {
+    var m = pick(r, MANUAL), mx = r() < 0.5, my = m.fy && r() < 0.35, tf = (mx ? 'translate(' + W + ' 0) scale(-1 1) ' : '') + (my ? 'translate(0 ' + H + ') scale(1 -1)' : '');
+    return { inner: m.g, tf: tf.trim(), w: W, h: H, par: w && w !== W ? 'xMidYMid slice' : 'none', notes: ['직접 디자인 · ' + m.name + (mx ? ' · 좌우 반전' : '') + (my ? ' · 상하 반전' : '')], sym: 'manual' };
+  }
+  function shapeMaskCss(sh) {
+    var inner = sh.inner || '<path fill-rule="evenodd" d="' + sh.path + '"/>', cover = sh.par && sh.par !== 'none';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (sh.w || W) + ' ' + (sh.h || H) + '" preserveAspectRatio="' + (sh.par || 'none') + '"><g fill="#000"' + (sh.tf ? ' transform="' + sh.tf + '"' : '') + '>' + inner + '</g></svg>';
+    var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')", pos = ' 50% 50%/' + (cover ? 'cover' : '100% 100%') + ' no-repeat;';
+    return '-webkit-mask:' + u + pos + 'mask:' + u + pos;
   }
   var SHAPE = function (cls, sh, fill, light, grain) { var w = sh.w || W, h = sh.h || H;
-    return '<div class="lab-shape ' + cls + '" style="background:' + fill + ';' + shapeMaskCss(sh.path, w, h) + '">' + (grain ? '<i class="tc-grain"></i>' : '') + '</div>' +
-    (light ? '<svg class="lab-line" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + sh.path + '" fill="none" stroke="' + (light === 'dark' ? 'rgba(255,255,255,.4)' : 'rgba(39,39,39,.28)') + '" stroke-width="1.2" vector-effect="non-scaling-stroke" fill-rule="evenodd"/></svg>' : ''); };
+    return '<div class="lab-shape ' + cls + '" style="background:' + fill + ';' + shapeMaskCss(sh) + '">' + (grain ? '<i class="tc-grain"></i>' : '') + '</div>' +
+    (light ? '<svg class="lab-line" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (sh.par || 'none') + '" aria-hidden="true"><g fill="none" stroke="' + (light === 'dark' ? 'rgba(255,255,255,.4)' : 'rgba(39,39,39,.28)') + '" stroke-width="1.2"' + (sh.tf ? ' transform="' + sh.tf + '"' : '') + '>' + (sh.inner || '<path d="' + sh.path + '"/>') + '</g></svg>' : ''); };
 
   /* ---------- 카드 하나 ---------- */
   var SVG = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>'; };
@@ -275,10 +284,12 @@
 
   /* ---------- 화면 ---------- */
   function stateOf(Q) { return { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') || 'auto', flip: {} }; }
-  window.LAB = { build: build, state: stateOf, rng: rngOf, pick: pick, rr: rr };
+  var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
+  window.LAB = { build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr };
   var Q = new URLSearchParams(location.search);
   if (!document.getElementById('grid')) return;
   var st = { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', logo: Q.get('logo') || 'auto', flip: {} };
+  fixSym(st);
   var grid = document.getElementById('grid'), seedIn = document.getElementById('seed');
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function sync() {
