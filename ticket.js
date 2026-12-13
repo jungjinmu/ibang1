@@ -243,10 +243,14 @@
           /* 실험용: 문서 이름이 크게, 받는 사람 이름이 아래 작게 */
           ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (o.title.length > 12 ? 23 : o.title.length > 8 ? 27 : o.title.length > 5 ? 31 : 35) + 'px">' + esc(o.title) + '</div><div class="tc-title tk-name">' + esc(name) + '</div>'
           : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + esc(o.title) + '</div>') +
-        '<div class="tc-foot">' +
+        (o.foot2
+          /* 실험용 아래 줄: 왼쪽 이방뭐야 · 발급번호, 오른쪽 기관 로고만 */
+          ? '<div class="tc-foot tc-foot2"><div class="tc-tag"><b>' + (IB.mark ? IB.mark(14) : '') + '<span>이방뭐야</span></b><i aria-hidden="true"></i><span class="tk-mono">' + T('제 2026-{no}호', { no: no }) + '</span></div>' +
+            '<div class="tc-logo">' + IB.issuerLogo(o.issuer, 40, o.issuerName || o.issuer) + '</div>'
+          : '<div class="tc-foot">' +
           '<div class="tc-left"><div class="tk-stamp"><div><b data-no-i18n style="font-size:' + (stamp.length >= 5 ? 9.5 : stamp.length === 4 ? 11 : 13) + 'px;letter-spacing:' + (stamp.length >= 4 ? 0 : 1) + 'px">' + stamp + '</b><i class="tk-mono">' + esc(rid) + '</i></div></div>' +
             '<div class="tc-tag"><b>' + esc(T(dc.stamp)) + '</b><i aria-hidden="true"></i><span class="tk-mono">' + T('제 2026-{no}호', { no: no }) + '</span></div></div>' +
-          '<div class="tc-iss">' + IB.issuerLogo(o.issuer, 18) + '<span>' + esc(o.issuerName || C(o.issuer)) + '</span></div>' +
+          '<div class="tc-iss">' + IB.issuerLogo(o.issuer, 18) + '<span>' + esc(o.issuerName || C(o.issuer)) + '</span></div>') +
         '</div>' +
         (dc.notice ? '<div class="tc-notice">' + dc.notice + '</div>' : '') +
       '</div></div>';

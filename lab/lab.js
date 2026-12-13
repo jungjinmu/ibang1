@@ -166,12 +166,17 @@
   /* 면적 검사: 모양이 그림 칸의 40% 미만이면 다시 뽑음(같은 난수 흐름이라 결과는 늘 같음). 조각은 8~30%를 목표로 */
   function mathShape(r, sym, deg, w, h) {
     var want = sym && sym !== 'auto' ? sym : pick(r, ['point', 'point', 'point', 'line', 'line', 'line', 'radial', 'radial', 'shard']), res;
-    for (var tries = 0; tries < 8; tries++) {
+    /* 목표에 맞는 게 나오면 바로 쓰고, 끝까지 안 나오면 목표에 가장 가까웠던 것을 씀 */
+    var best = null, bestD = Infinity, bestF = 0;
+    for (var tries = 0; tries < 10; tries++) {
       AREA = 0; res = mathShape1(r, want, deg, w, h); var f = AREA / ((w || W) * (h || H));
-      if (want === 'shard' ? f > 0.06 && f < 0.32 : f >= 0.4) break;
+      var dist = want === 'shard' ? (f < 0.24 ? 0.24 - f : f > 0.48 ? f - 0.48 : 0) : Math.max(0, 0.4 - f);
+      if (!(dist >= 0)) dist = 1;
+      if (!best || dist < bestD) { best = res; bestD = dist; bestF = f; }
+      if (!dist) break;
     }
-    res.notes[0] += ' · 면적 ' + Math.round(AREA / ((w || W) * (h || H)) * 100) + '%';
-    return res;
+    best.notes[0] += ' · 면적 ' + Math.round(bestF * 100) + '%';
+    return best;
   }
   function mathShape1(r, sym, deg, w, h) {
     w = w || W; h = h || H; var cx = w / 2, cy = h / 2, N = 120, notes = [], path = '';
@@ -188,7 +193,7 @@
         notes.push('홈 · ' + ptext(c, 'u'));
       } else path = band(T, function () { return h; }, N, w);
     } else if (sym === 'shard') {
-      var s3 = polyN(r, deg && deg !== 'auto' ? +deg : pick(r, [2, 2, 3])), sn = norm(function (u) { return pv(s3, u); }, -1, 1), ss = rr(r, 0.72, 0.95) * h, X3 = function (x) { return (x - cx) / cx; };
+      var s3 = polyN(r, deg && deg !== 'auto' ? +deg : pick(r, [2, 2, 3])), sn = norm(function (u) { return pv(s3, u); }, -1, 1), ss = rr(r, 0.5, 0.75) * h, X3 = function (x) { return (x - cx) / cx; };
       var T3 = function (x) { return sn(X3(x)) * ss; }, B3 = function (x) { return h - T3(w - x); };
       path = band(T3, B3, N, w); notes.push('조각(점대칭) · ' + (s3.length - 1) + '차', ptext(s3, 'u'));
     } else if (sym === 'point') {
@@ -205,8 +210,8 @@
     } else {
       var spiky = r() < 0.65, n = spiky ? pick(r, [8, 9, 10, 11, 12, 14]) : pick(r, [3, 4, 5, 6]), q = polyN(r, d), qn = norm(function (z) { return pv(q, z); }, -1, 1);
       var k = spiky ? rr(r, 2.2, 4) : 1, Rmax = Math.min(w, h) / 2 - 3, Rmin = Rmax * (spiky ? rr(r, 0.28, 0.48) : rr(r, 0.5, 0.78)), M2 = 480;
-      var ring = function (R0, R1, fn, kk) { var s2 = ''; for (var j = 0; j <= M2; j++) { var th = 2 * Math.PI * j / M2, rad = R0 + (R1 - R0) * Math.pow(fn(Math.cos(n * th)), kk); s2 += (j ? 'L' : 'M') + pt(cx + Math.cos(th - Math.PI / 2) * rad, cy + Math.sin(th - Math.PI / 2) * rad); } return s2 + 'Z'; };
-      path = ring(Rmin, Rmax, qn, k); for (var j2 = 0; j2 < 360; j2++) { var rd = Rmin + (Rmax - Rmin) * Math.pow(qn(Math.cos(n * j2 / 360 * 2 * Math.PI)), k); AREA += 0.5 * rd * rd * (2 * Math.PI / 360); }
+      var ring = function (R0, R1, fn, kk) { var s2 = ''; for (var j = 0; j <= M2; j++) { var th = 2 * Math.PI * j / M2, rad = R0 + (R1 - R0) * Math.pow(Math.min(1, Math.max(0, fn(Math.cos(n * th)))), kk); s2 += (j ? 'L' : 'M') + pt(cx + Math.cos(th - Math.PI / 2) * rad, cy + Math.sin(th - Math.PI / 2) * rad); } return s2 + 'Z'; };
+      path = ring(Rmin, Rmax, qn, k); for (var j2 = 0; j2 < 360; j2++) { var rd = Rmin + (Rmax - Rmin) * Math.pow(Math.min(1, Math.max(0, qn(Math.cos(n * j2 / 360 * 2 * Math.PI)))), k); AREA += 0.5 * rd * rd * (2 * Math.PI / 360); }
       notes.push('회전대칭 · ' + n + '겹 · ' + d + '차' + (spiky ? ' · 뾰족 ^' + k.toFixed(1) : ''), ptext(q, 'z') + ',  z = cos ' + n + 'θ');
       if (!spiky && r() < 0.35) { var hh = polyN(r, Math.max(1, d - 1)), hn = norm(function (z) { return pv(hh, z); }, -1, 1); path += ring(Rmin * 0.18, Rmin * rr(r, 0.4, 0.6), hn, 1); notes.push('가운데 구멍'); }
     }
@@ -260,7 +265,7 @@
       if (m === '4b') { var mp = motifPrint(r, spec, printCol, paper.bg); print = '<div class="lab-layer lab-bg">' + mp.svg + '</div><div class="lab-layer lab-refl lab-spot">' + mp.svg + '</div>'; notes.push('카드 전체 인쇄: 문서 그림 ' + mp.note); }
     }
     notes.push('종이: ' + paper.name);
-    var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
+    var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, foot2: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
       art: art, artBg: artBg, print: print || null, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
     return { o: o, spec: spec, fin: fin, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
