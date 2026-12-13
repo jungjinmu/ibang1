@@ -5,15 +5,15 @@
    4. 마지막 카드를 넘기면 팩이 화면 밖으로 나가고 카드가 화면에 깔림 → 여기서 저장 · 공유
    - 화면 스크립트가 그린 진짜 카드(#awards · #rep · #diagnoses · #personalExtras)는 그대로 두고,
      팩 안에는 복사본만 씀. id · 렌더 함수 · 버튼은 건드리지 않음.
-   - 연 팩은 이 탭(세션) 동안 다시 묻지 않음. 저장하는 것은 항목 번호 · 이름 · 발급 순번으로 만든 키뿐. */
+   - 연 팩은 이 페이지를 보는 동안만 다시 묻지 않음(브라우저에 저장하지 않음). 펼친 화면의 다시 열기로 언제든 다시. */
 (function () {
   var reduce = false;
   try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
   var D = function (ms) { return reduce ? 1 : ms; };
   var SRC = ['#awards', '#rep', '#diagnoses', '#personalExtras'];
-  var SK = 'ib-packs', done = new Set();
-  try { (JSON.parse(sessionStorage.getItem(SK)) || []).forEach(function (k) { done.add(k); }); } catch (e) {}
-  var remember = function (k) { done.add(k); try { sessionStorage.setItem(SK, JSON.stringify(Array.from(done).slice(-200))); } catch (e) {} };
+  /* 연 팩은 이 페이지를 보는 동안만 기억 (새로고침 · 다시 올리기 · 새 방문이면 다시 팩부터) */
+  var done = new Set();
+  var remember = function (k) { done.add(k); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var TYPE = { '질병': '진단서', '고발서': '고발장' };
 
@@ -44,6 +44,16 @@
     '<aside class="pk-info" aria-live="polite"></aside>' +
     '<button type="button" class="pk-skip" id="pkSkip">건너뛰기</button>';
   header.after(stage);
+  var replay = document.createElement('button');
+  replay.type = 'button'; replay.id = 'pkReplay'; replay.className = 'pk-replay'; replay.hidden = true;
+  replay.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><span>다시 열기</span>';
+  var firstSec = document.getElementById('awards') && document.getElementById('awards').closest('section');
+  (firstSec || main).prepend(replay);
+  replay.addEventListener('click', function () {
+    var list = readReals(); if (!list.length) return;
+    var key = keyOf(list); done.delete(key); seal(list, key); scrollTo(0, 0);
+    front.focus({ preventScroll: true });
+  });
   var scene = stage.querySelector('.pk-scene'), stack = stage.querySelector('.pk-stack'), info = stage.querySelector('.pk-info');
   var back = stage.querySelector('.pk-bagback'), front = stage.querySelector('.pk-bagfront'), strip = stage.querySelector('.pk-strip'), body = stage.querySelector('.pk-body');
   var glow = stage.querySelector('.pk-glow'), face = stage.querySelector('.pk-face'), next = stage.querySelector('.pk-next'), skip = stage.querySelector('.pk-skip'), peopleSlot = stage.querySelector('.pk-people');
@@ -198,7 +208,7 @@
   }
   function seal(list, key) {
     phase = 'sealed'; curKey = key; reals = list;
-    document.body.classList.add('pk-on'); stage.hidden = false; stage.className = 'pk pk-sealed';
+    document.body.classList.add('pk-on'); stage.hidden = false; stage.className = 'pk pk-sealed'; replay.hidden = true;
     movePeople(true);
     stack.innerHTML = ''; cards = list.map(cloneOf); total = cards.length;
     cards.forEach(function (w) { stack.appendChild(w); });
@@ -271,7 +281,7 @@
   }
   /* 카드를 화면에 깔기 */
   function lay(origin) {
-    phase = 'idle'; stage.hidden = true; stage.className = 'pk'; document.body.classList.remove('pk-on');
+    phase = 'idle'; stage.hidden = true; stage.className = 'pk'; document.body.classList.remove('pk-on'); replay.hidden = false;
     movePeople(false); stack.innerHTML = ''; cards = [];
     scrollTo(0, 0);
     if (!origin) return;
@@ -329,7 +339,7 @@
   /* ---------- 화면 스크립트가 다시 그릴 때마다 맞춤 ---------- */
   function sync() {
     var list = readReals();
-    if (!list.length) { if (phase !== 'idle') { phase = 'idle'; stage.hidden = true; document.body.classList.remove('pk-on'); movePeople(false); } return; }
+    if (!list.length) { replay.hidden = true; if (phase !== 'idle') { phase = 'idle'; stage.hidden = true; document.body.classList.remove('pk-on'); movePeople(false); } return; }
     var key = keyOf(list);
     if (key === curKey && phase !== 'idle') { reals = list; return; }
     if (done.has(key)) { curKey = key; if (phase !== 'idle') lay(null); return; }
