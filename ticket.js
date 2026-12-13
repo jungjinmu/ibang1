@@ -51,6 +51,7 @@
 
   /* 기관 로고 정사각형 (캔버스 '발급 기관 25곳' 보드): 기관 대표 마감 색 위에 로고 */
   var ISSUER_TAG = {"국립칭호수여원": "칭호를 공식 부여합니다", "대화징계위원회": "채팅 위반 기록을 유머로 고발합니다", "채팅질병관리청": "가상 채팅 질환을 분류합니다", "국립채팅언어원": "채팅 언어를 연구합니다", "ㅋㅋ학회": "ㅋ의 학문적 가치를 연구합니다", "대화문화진흥원": "풍부한 대화문화를 장려합니다", "이모티콘표준원": "비언어적 표현을 표준화합니다", "답장속도측정소": "답장의 속도와 안정성을 측정합니다", "읽씹피해자연대": "답장받지 못한 메시지를 대변합니다", "선처요청본부": "늦은 답장의 설명과 수습을 심사합니다", "선톡진흥공사": "먼저 연락하는 사람을 지원합니다", "새벽대화보존회": "새벽 대화의 기록을 보존합니다", "채팅근로감독청": "채팅 근무 실적을 관리합니다", "대화취향조사원": "대화 소재와 관심사를 조사합니다", "다정표창협회": "다정함을 표창합니다", "관계기상청": "대화의 감정 기후를 관측합니다", "감정감정원": "대화에 드러난 감정 표현을 감정합니다", "말빚청산사무소": "말로 발생한 약속의 이행을 관리합니다", "단톡민 청원게시판": "단톡방의 숙원사업을 처리합니다", "단톡금융감독원": "정산과 금융 표현을 감독합니다", "단톡방 인사처": "채팅방의 숨은 공로자를 발굴합니다", "쌍방인증원": "대화의 상호성을 인증합니다", "우정보증보험": "오래 이어진 교류를 기념합니다", "대화자산운용": "누적 대화량을 자산으로 평가합니다", "디지털기록관리청": "디지털 대화 기록을 보존합니다"};
+  IB._edgeNames = function () { return EDGES.map(function (e) { return e.name; }); };
   IB.issuerTag = function (issuer) { return ISSUER_TAG[issuer] || ''; };
   IB.issuerBadge = function (issuer, size) {
     var s = size || 64, F = (window.TD && TD.finishes) || [], fin = window.TD && TD.issuerFinish && TD.issuerFinish[issuer], f = null;
@@ -222,10 +223,15 @@
     var ink = INK[type], stamp = IB.lang && IB.lang !== 'ko' ? T('도장 ' + dc.stamp) : dc.stamp;
     var label = o.issuer + ' 발급 ' + dc.name.replace(/ /g, '') + ' · ' + o.title + ' · ' + name;
     var tid = 't' + (++uid); (IB._t = IB._t || {})[tid] = o;
+    /* 선택: o.edge 1~10이면 티켓 테두리 풀의 모양(실험용). 없으면 단순 둥근 모서리 */
+    var ed = o.edge > 0 ? EDGES[Math.min(10, o.edge) - 1] : null, edStyle = ed ? 'border-radius:' + ed.radius + ';' +
+      (ed.mask ? '-webkit-mask:' + ed.mask + ';mask:' + ed.mask + ';' + (ed.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') + (ed.clip ? 'clip-path:' + ed.clip + ';' : '') : '';
+    /* 선택: o.art(그림 HTML)가 있으면 종류별 모양 창 대신 그 그림 (실험용) */
+    var artHtml = o.art != null ? '<div class="tc-art tc-gen" style="background:' + (o.artBg || bg) + '">' + o.art + '<i class="tc-grain"></i></div>'
+      : '<div class="tc-art" style="background:' + bg + ';' + shapeMask(SHAPE[type], serial + (rid.length ? rid.charCodeAt(rid.length - 1) : 0)) + '"><i class="tc-grain"></i></div>';
     return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
-      '<div class="tkx tk-card" role="img" aria-label="' + esc(label) + '" style="--ink:' + ink + '">' +
-        '<div class="tk-sheen"></div><div class="tk-glare"></div>' +
-        '<div class="tc-art" style="background:' + bg + ';' + shapeMask(SHAPE[type], serial + (rid.length ? rid.charCodeAt(rid.length - 1) : 0)) + '"><i class="tc-grain"></i></div>' +
+      '<div class="tkx tk-card" role="img" aria-label="' + esc(label) + '" style="--ink:' + ink + ';' + edStyle + '">' +
+        '<div class="tk-sheen"></div><div class="tk-glare"></div>' + artHtml +
         '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div>' +
         '<div class="tc-title tk-title">' + esc(o.title) + '</div>' +
         '<div class="tc-foot">' +
@@ -348,6 +354,7 @@
       var rest = !c.on && Math.abs(c.x) < 0.05 && Math.abs(c.y) < 0.05 && Math.abs(c.vx) < 0.02 && Math.abs(c.vy) < 0.02;
       if (rest || !c.el.isConnected) {
         c.x = c.y = c.vx = c.vy = 0; c.inner.style.transform = ''; if (c.sh) c.sh.style.transform = ''; if (c.glare) { c.glare.style.opacity = ''; c.glare.style.transform = ''; } if (c.sheen) c.sheen.style.transform = '';
+        ['--tu', '--tv', '--ta'].forEach(function (k) { c.inner.style.removeProperty(k); });
         c.el.classList.remove('tk-live'); live.splice(i--, 1); continue;
       }
       c.inner.style.transform = 'rotateX(' + c.x.toFixed(2) + 'deg) rotateY(' + c.y.toFixed(2) + 'deg)';
@@ -356,6 +363,8 @@
       var amt = Math.min(1, Math.hypot(c.x, c.y) / c.max);
       if (c.glare) { c.glare.style.transform = 'translate3d(' + ((c.u - 0.5) * 60).toFixed(1) + '%,' + ((c.v - 0.5) * 60).toFixed(1) + '%,0)'; c.glare.style.opacity = (0.1 + amt * 0.5).toFixed(2); }
       if (c.sheen) c.sheen.style.transform = 'translate3d(' + (c.y * -1.2).toFixed(1) + '%,0,0)';
+      /* 빛이 닿는 위치 · 기울기 세기를 CSS 변수로 (반사 레이어용) */
+      var st = c.inner.style; st.setProperty('--tu', (0.5 + c.y / (2 * c.max)).toFixed(3)); st.setProperty('--tv', (0.5 - c.x / (2 * c.max)).toFixed(3)); st.setProperty('--ta', amt.toFixed(3));
     }
     if (live.length) requestAnimationFrame(step); else running = false;
   }
