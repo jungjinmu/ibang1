@@ -1,6 +1,6 @@
 /* 카드 디자인 실험실 (/lab/) — 해시 기반 랜덤 카드 그림 시험용. 서비스 화면에는 쓰지 않음.
    같은 시드 + 같은 설정이면 항상 같은 카드.
-   1 기관 로고 추상화 · 2 문서별 그림 · 3 수학(대칭 + 다항식) · 4a 그림 위 + 수학 배경 · 4b 수학 위 + 그림 배경 */
+   1 기관 로고 추상화 · 2 문서별 그림 · 3 수학 모양(대칭 + 다항식 곡선이 테두리) · 4a 그림 위 + 수학 모양 배경 · 4b 수학 모양 위 + 그림 배경 */
 (function () {
   'use strict';
   var SPEC = Object.keys(window.SPEC).map(function (k) { return window.SPEC[k]; }), F = TD.finishes;
@@ -25,7 +25,7 @@
     var acc = tones.slice().sort(function (a, b) { return Math.abs(lum(b) - bgL) - Math.abs(lum(a) - bgL); }).filter(function (t) { return Math.abs(lum(t) - lum(ink)) > 0.25; })[0] || ink;
     /* 마감 색끼리 너무 비슷하면(단색 마감) 강조색이 안 보이므로 대비 있는 쪽으로 */
     if (Math.abs(lum(acc.slice(0, 7)) - bgL) < 0.2) acc = bgL > 0.5 ? ink + 'A6' : '#FFFFFFD9';
-    return { name: name, bg: f[1], holo: f[2], ink: ink, acc: acc, tones: tones, paper: type === '질병' };
+    return { name: name, bg: f[1], holo: f[2], ink: ink, acc: acc, tones: tones, paper: type === '질병', light: bgL > 0.78 };
   }
 
   /* ---------- 1. 기관 로고 추상화 ---------- */
@@ -122,45 +122,65 @@
     return { svg: out, note: key + ' · ' + ({ hero: '가운데', bleed: '크게 잘림', echo: '메아리' })[v] };
   }
 
-  /* ---------- 3. 수학: 대칭 + 다항식 ---------- */
-  function poly(r) { var c = []; for (var a = 0; a <= 3; a++) for (var b = 0; a + b <= 3; b++) c.push([a, b, rr(r, -1, 1)]); return { c: c, f: function (x, y) { var s = 0; for (var i = 0; i < c.length; i++) s += c[i][2] * Math.pow(x, c[i][0]) * Math.pow(y, c[i][1]); return s; } }; }
-  function polyText(p) { return 'p(x,y) = ' + p.c.filter(function (t) { return Math.abs(t[2]) > 0.25; }).slice(0, 4).map(function (t) { return (t[2] < 0 ? '−' : '+') + Math.abs(t[2]).toFixed(2) + (t[0] ? 'x' + (t[0] > 1 ? '^' + t[0] : '') : '') + (t[1] ? 'y' + (t[1] > 1 ? '^' + t[1] : '') : ''); }).join(' ').replace(/^\+/, '') + ' …'; }
-  function cellShape(kind, x, y, s, rot, col, op) {
-    var o = ' fill="' + col + '" opacity="' + op.toFixed(2) + '" transform="rotate(' + f1(rot) + ' ' + f1(x) + ' ' + f1(y) + ')"';
-    if (kind === 0) return '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(s / 2) + '"' + o + '/>';
-    if (kind === 1) return '<ellipse cx="' + f1(x) + '" cy="' + f1(y) + '" rx="' + f1(s * 0.7) + '" ry="' + f1(s * 0.22) + '"' + o + '/>';
-    if (kind === 2) return '<path d="M' + f1(x) + ' ' + f1(y - s / 2) + 'l' + f1(s / 2) + ' ' + f1(s * 0.86) + 'h' + f1(-s) + 'z"' + o + '/>';
-    if (kind === 3) return '<rect x="' + f1(x - s / 2) + '" y="' + f1(y - s * 0.12) + '" width="' + f1(s) + '" height="' + f1(s * 0.24) + '" rx="' + f1(s * 0.12) + '"' + o + '/>';
-    return '<path d="M' + f1(x - s / 2) + ' ' + f1(y + s / 4) + 'a' + f1(s / 2) + ' ' + f1(s / 2) + ' 0 0 1 ' + f1(s) + ' 0" fill="none" stroke="' + col + '" stroke-width="' + f1(Math.max(1.5, s * 0.14)) + '" stroke-linecap="round" opacity="' + op.toFixed(2) + '" transform="rotate(' + f1(rot) + ' ' + f1(x) + ' ' + f1(y) + ')"/>';
+  /* ---------- 3. 수학: 대칭을 고르고 다항식 곡선이 모양 창의 테두리가 됨 ----------
+     선대칭: 가운데 세로축 기준 u=|x-가운데|/반폭, 윗변 y = p(u) → 좌우 대칭 (아치 · 지붕 · 물결 지붕)
+     점대칭: 윗변 y = p(u)(u는 -1~1), 아랫변은 윗변을 가운데 기준 180° 돌린 것. 자르는 곡선은 홀수 다항식
+     회전대칭: r(θ) = Rmin + (Rmax-Rmin)·정규화(p(cos nθ)) → n겹 꽃 · 톱니 · 별
+     곡선은 값 범위를 정규화해서 항상 그림 칸(316×270) 안에 맞게 늘이고 줄임 */
+  function polyN(r, d, odd, even) { var a = []; for (var k = 0; k <= d; k++) a.push((odd && k % 2 === 0) || (even && k % 2) ? 0 : rr(r, -1, 1)); if (d > 0 && Math.abs(a[d]) < 0.35 && !(odd && d % 2 === 0) && !(even && d % 2)) a[d] = a[d] < 0 ? -0.6 : 0.6; return a; }
+  function pv(a, x) { var s = 0; for (var k = a.length - 1; k >= 0; k--) s = s * x + a[k]; return s; }
+  function ptext(a, v) { var t = a.map(function (c, k) { if (Math.abs(c) < 0.005) return ''; var m = Math.abs(c).toFixed(2); return (c < 0 ? ' − ' : ' + ') + m + (k ? v + (k > 1 ? (k === 2 ? '²' : k === 3 ? '³' : '⁴') : '') : ''); }).join('').trim(); return 'p(' + v + ') = ' + (t.charAt(0) === '+' ? t.slice(2) : t.replace(/^− /, '−')); }
+  /* 정규화: 구간에서 곡선을 샘플해 0~1로 */
+  function norm(fn, lo, hi) { var mn = Infinity, mx = -Infinity; for (var i = 0; i <= 120; i++) { var v = fn(lo + (hi - lo) * i / 120); if (v < mn) mn = v; if (v > mx) mx = v; } var d = mx - mn || 1; return function (x) { return (fn(x) - mn) / d; }; }
+  var pt = function (x, y) { return f1(x) + ' ' + f1(y); };
+  function band(top, bot, N) { /* top(x), bot(x) 사이 영역 하나를 닫힌 경로로. 높이가 없는 곳은 건너뜀 */
+    var segs = [], cur = null;
+    for (var i = 0; i <= N; i++) { var x = W * i / N, t = top(x), b = bot(x); if (b - t > 2) { if (!cur) segs.push(cur = []); cur.push([x, t, b]); } else cur = null; }
+    return segs.map(function (sg) { return 'M' + sg.map(function (q) { return pt(q[0], q[1]); }).join('L') + 'L' + sg.slice().reverse().map(function (q) { return pt(q[0], q[2]); }).join('L') + 'Z'; }).join('');
   }
-  function mathArt(r, c, forceSym, id) {
-    var sym = forceSym && forceSym !== 'auto' ? forceSym : pick(r, ['line', 'point', 'radial']), P = poly(r), Q = poly(r), cells = '', note;
-    var cols = [c.ink, c.acc, c.soft], K = 5;
-    if (sym === 'radial') {
-      var n = pick(r, [3, 4, 5, 6, 7, 8, 9, 10, 12]), wedge = 2 * Math.PI / n, R = 150, rings = pick(r, [5, 6, 7, 8]), steps = pick(r, [2, 3, 4]);
-      for (var i = 1; i <= rings; i++) for (var j = 0; j < steps; j++) {
-        var u = i / rings, v = (j + 0.5) / steps, val = P.f(u, v); if (Math.abs(val) < 0.12) continue;
-        var ang = v * wedge - Math.PI / 2, rad = u * R, x = CX + Math.cos(ang) * rad, y = CY + Math.sin(ang) * rad;
-        var s = 6 + Math.abs(Q.f(u, v)) * 26 * (0.5 + u), kind = Math.floor(Math.abs(val) * K * 3) % K;
-        cells += cellShape(kind, x, y, s, ang * 180 / Math.PI + 90 + Q.f(v, u) * 40, cols[Math.floor(Math.abs(Q.f(u, v)) * 7) % 3], 0.55 + Math.min(0.45, Math.abs(val) * 0.4));
-      }
-      var reps = ''; for (var k = 0; k < n; k++) reps += '<use href="#' + id + 'd" transform="rotate(' + f1(k * 360 / n) + ' ' + CX + ' ' + CY + ')"/>';
-      note = '회전대칭 n=' + n; return { svg: '<defs><g id="' + id + 'd">' + cells + '</g></defs>' + reps, note: note, poly: polyText(P), sym: sym };
+  function mathShape(r, sym, deg) {
+    sym = sym && sym !== 'auto' ? sym : pick(r, ['line', 'point', 'radial']);
+    var d = deg && deg !== 'auto' ? +deg : pick(r, [1, 2, 2, 2, 3, 4]), notes = [], path = '', cut = r() < 0.5, N = 96;
+    if (sym === 'line') {
+      var a = polyN(r, d), smooth = d > 1 && r() < 0.7; if (smooth) a[1] = 0;
+      var top = norm(function (u) { return pv(a, u); }, 0, 1), span = rr(r, 0.35, 0.8) * H, flip = r() < 0.25;
+      var U = function (x) { return Math.abs(x - CX) / CX; };
+      var T = function (x) { var v = top(U(x)); return (flip ? 1 - v : v) * span; };
+      notes.push('선대칭 · ' + d + '차' + (smooth ? ' · 가운데 매끈' : ' · 가운데 꺾임'), ptext(a, 'u'));
+      if (cut) {
+        var c = polyN(r, Math.max(1, d - 1)), cn = norm(function (u) { return pv(c, u); }, 0, 1), cy = rr(r, 0.45, 0.68) * H, amp = rr(r, 0.08, 0.22) * H, gap = rr(r, 22, 36);
+        var C = function (x) { return cy - amp / 2 + cn(U(x)) * amp; };
+        path = band(T, function (x) { return C(x) - gap / 2; }, N) + band(function (x) { return C(x) + gap / 2; }, function () { return H; }, N);
+        notes.push('홈 · ' + ptext(c, 'u'));
+      } else path = band(T, function () { return H; }, N);
+    } else if (sym === 'point') {
+      var b2 = polyN(r, d), tn = norm(function (u) { return pv(b2, u); }, -1, 1), sp = rr(r, 0.22, 0.42) * H;
+      var X = function (x) { return (x - CX) / CX; };
+      var T2 = function (x) { return tn(X(x)) * sp; }, B2 = function (x) { return H - T2(W - x); };
+      notes.push('점대칭 · ' + d + '차', ptext(b2, 'u'));
+      if (cut) {
+        var od = d % 2 ? d : d + 1, g = polyN(r, od, true), gm = 0; for (var i = 0; i <= 60; i++) gm = Math.max(gm, Math.abs(pv(g, -1 + i / 30)));
+        var A = rr(r, 0.1, 0.28) * H, gp = rr(r, 22, 34), G = function (x) { return CY + pv(g, X(x)) / (gm || 1) * A; };
+        path = band(T2, function (x) { return G(x) - gp / 2; }, N) + band(function (x) { return G(x) + gp / 2; }, B2, N);
+        notes.push('홈 · 홀수 ' + ptext(g, 'u'));
+      } else path = band(T2, B2, N);
+    } else {
+      var n = pick(r, [3, 4, 5, 6, 7, 8, 9]), q = polyN(r, d), qn = norm(function (z) { return pv(q, z); }, -1, 1);
+      var Rmax = Math.min(W, H) / 2 - 3, Rmin = Rmax * rr(r, 0.42, 0.78), M2 = 360;
+      var ring = function (R0, R1, fn) { var s = ''; for (var k = 0; k <= M2; k++) { var th = 2 * Math.PI * k / M2, rad = R0 + (R1 - R0) * fn(Math.cos(n * th)); s += (k ? 'L' : 'M') + pt(CX + Math.cos(th - Math.PI / 2) * rad, CY + Math.sin(th - Math.PI / 2) * rad); } return s + 'Z'; };
+      path = ring(Rmin, Rmax, qn);
+      notes.push('회전대칭 · ' + n + '겹 · ' + d + '차', ptext(q, 'z') + ',  z = cos ' + n + 'θ');
+      if (cut) { var h = polyN(r, Math.max(1, d - 1)), hn = norm(function (z) { return pv(h, z); }, -1, 1); path += ring(Rmin * 0.18, Rmin * rr(r, 0.4, 0.6), hn); notes.push('가운데 구멍'); }
     }
-    var cw = pick(r, [6, 7, 8, 9]), ch = Math.round(cw * H / W) + 1, sx = (sym === 'line' ? CX : W) / cw, sy = (sym === 'line' ? H : CY) / ch;
-    for (var a = 0; a < cw; a++) for (var b = 0; b < ch; b++) {
-      var uu = (a + 0.5) / cw, vv = (b + 0.5) / ch, w = P.f(uu, vv); if (Math.abs(w) < 0.15) continue;
-      var xx = (a + 0.5) * sx, yy = (b + 0.5) * sy, ss = Math.min(sx, sy) * (0.45 + Math.abs(Q.f(uu, vv)) * 0.9);
-      cells += cellShape(Math.floor(Math.abs(w) * K * 3) % K, xx, yy, ss, Q.f(vv, uu) * 180, cols[Math.floor(Math.abs(Q.f(uu, vv)) * 7) % 3], 0.5 + Math.min(0.5, Math.abs(w) * 0.4));
-    }
-    /* 다항식 곡선 하나를 뼈대로 */
-    var path = 'M0 ' + f1(sym === 'line' ? H * (0.5 + P.f(0, 0.5) * 0.3) : CY * (0.5 + P.f(0, 0.5) * 0.4));
-    for (var t = 1; t <= 24; t++) { var xt = t / 24 * (sym === 'line' ? CX : W); path += 'L' + f1(xt) + ' ' + f1(sym === 'line' ? H * (0.5 + P.f(t / 24, 0.5) * 0.3) : CY * (0.5 + P.f(t / 24, 0.5) * 0.4)); }
-    cells = '<path d="' + path + '" fill="none" stroke="' + c.ink + '" stroke-width="3" opacity=".7"/>' + cells;
-    var mirror = sym === 'line' ? '<use href="#' + id + 'd" transform="translate(' + W + ' 0) scale(-1 1)"/>' : '<use href="#' + id + 'd" transform="rotate(180 ' + CX + ' ' + CY + ')"/>';
-    note = sym === 'line' ? '선대칭(세로축)' : '점대칭(가운데)';
-    return { svg: '<defs><g id="' + id + 'd">' + cells + '</g></defs><use href="#' + id + 'd"/>' + mirror, note: note, poly: polyText(P), sym: sym };
+    return { path: path, notes: notes, sym: sym };
   }
+  function shapeMaskCss(path) {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><path fill-rule="evenodd" d="' + path + '"/></svg>';
+    var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')";
+    return '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
+  }
+  var SHAPE = function (cls, path, fill, light) { return '<div class="lab-shape ' + cls + '" style="background:' + fill + ';' + shapeMaskCss(path) + '"></div>' +
+    (light ? '<svg class="lab-line" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><path d="' + path + '" fill="none" stroke="rgba(39,39,39,.28)" stroke-width="1.2" vector-effect="non-scaling-stroke" fill-rule="evenodd"/></svg>' : ''); };
 
   /* ---------- 카드 하나 ---------- */
   var SVG = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>'; };
@@ -168,36 +188,40 @@
     var r = rngOf(st.seed + '|' + i), pool = st.type === 'all' ? SPEC : SPEC.filter(function (s) { return s.type === st.type; });
     var spec = pick(r, pool), issuers = [].concat(spec.issuers || []), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
     var fin = finishFor(r, spec.type), c = { ink: fin.ink, acc: fin.acc, soft: fin.ink + '59' };
+    if (st.mode === '4a') c = { ink: '#272727', acc: fin.tones.slice().sort(function (x, y) { return lum(x) - lum(y); })[0] || '#272727', soft: '#27272759' };
     var id = 'lb' + fnv(st.seed + i + st.mode).toString(36) + i;
     /* 테두리: 단순 / 티켓 풀 / 카드마다(해시 반반) + 카드별 뒤집기 */
     var edgeIx = 1 + (fnv(st.seed + '|' + i + '|edge') % 10), useTicket = st.edge === 'ticket' ? true : st.edge === 'simple' ? false : fnv(st.seed + '|' + i + '|edgeOn') % 2 === 0;
     if (st.flip[i]) useTicket = !useTicket;
-    var art = '', notes = [], m = st.mode, a, b;
-    var softC = c;
+    var art = '', notes = [], m = st.mode, a, artBg = fin.bg;
     if (m === '1') { a = logoArt(r, issuer, c, id); art = SVG('lab-main', a.svg); notes.push('기관 로고 · ' + a.note); }
     else if (m === '2') { a = motifArt(r, spec, c); art = SVG('lab-main', a.svg); notes.push('문서 그림 · ' + a.note); }
-    else if (m === '3') { a = mathArt(r, softC, st.sym, id); art = SVG('lab-main', a.svg); notes.push(a.note, a.poly); }
     else {
-      var fg = m === '4a' ? motifArt(r, spec, c) : mathArt(r, softC, st.sym, id + 'm'), bgx = m === '4a' ? mathArt(r, softC, st.sym, id + 'b') : motifArt(r, spec, c);
-      /* 배경: 낮은 알파 + 기울이면 살짝 움직이고, 빛이 닿는 곳에서 반사처럼 더 보임 */
-      art = SVG('lab-bg', bgx.svg) + SVG('lab-main', fg.svg) + SVG('lab-refl', bgx.svg.replace(/id="([^"]+)"/g, 'id="$1r"').replace(/#([a-z0-9]+)(["\)])/g, '#$1r$2'));
-      notes.push(m === '4a' ? '위: 문서 그림 · 배경: ' + bgx.note : '위: ' + fg.note + ' · 배경: 문서 그림', (m === '4a' ? bgx : fg).poly || '');
+      /* 수학 모양 창: 크림 바탕 위에 마감 색으로 채운 곡선 모양 */
+      var sh = mathShape(r, st.sym, st.deg), mo = m === '3' ? null : motifArt(r, spec, c); artBg = 'transparent';
+      if (m === '3') art = SHAPE('lab-main', sh.path, fin.bg, fin.light);
+      /* 4a: 문서 그림이 주인공, 수학 모양은 낮은 알파 배경 + 기울이면 반사 */
+      else if (m === '4a') art = SHAPE('lab-bg', sh.path, fin.bg) + '<div class="lab-layer lab-refl lab-spot">' + SHAPE('', sh.path, fin.bg) + '</div>' + SVG('lab-main', mo.svg);
+      /* 4b: 수학 모양이 주인공, 문서 그림은 모양 안에 낮은 알파 + 기울이면 반사 */
+      else { var mk = shapeMaskCss(sh.path); art = SHAPE('lab-main', sh.path, fin.bg, fin.light) + '<div class="lab-layer lab-bg" style="' + mk + '">' + SVG('', mo.svg) + '</div><div class="lab-layer lab-refl" style="' + mk + '">' + SVG('', mo.svg) + '</div>'; }
+      notes = sh.notes.slice(); if (mo) notes.unshift(m === '4a' ? '위: 문서 그림 · 배경: 수학 모양' : '위: 수학 모양 · 배경: 문서 그림');
     }
     var o = { type: spec.type, issuer: issuer, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: { finish: fin.name, bg: fin.bg, holo: fin.holo, ink: fin.ink, paper: fin.paper, serial: 30000 + (fnv(st.seed + i) % 9999) },
-      art: art, artBg: fin.bg, edge: useTicket ? edgeIx : 0 };
+      art: art, artBg: artBg, edge: useTicket ? edgeIx : 0 };
     return { o: o, spec: spec, fin: fin, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
 
   /* ---------- 화면 ---------- */
   var Q = new URLSearchParams(location.search);
-  var st = { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', flip: {} };
+  var st = { seed: Q.get('seed') || 'ibang', mode: Q.get('mode') || '2', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', n: +(Q.get('n') || 12), size: Q.get('size') || 's', deg: Q.get('deg') || 'auto', flip: {} };
   var grid = document.getElementById('grid'), seedIn = document.getElementById('seed');
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   function sync() {
-    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type, n: st.n, size: st.size });
+    var q = new URLSearchParams({ seed: st.seed, mode: st.mode, sym: st.sym, deg: st.deg, edge: st.edge, type: st.type, n: st.n, size: st.size });
     history.replaceState(null, '', '?' + q);
     document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v ? 'true' : 'false'); });
     document.getElementById('symRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
+    document.getElementById('degRow').classList.toggle('off', st.mode === '1' || st.mode === '2');
     seedIn.value = st.seed; grid.className = 'lab-grid size-' + st.size;
   }
   function render() {
