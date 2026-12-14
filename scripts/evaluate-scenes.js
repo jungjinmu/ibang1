@@ -30,37 +30,38 @@ function assess(cards, candidates) {
   });
 }
 
-function evaluate(csvPath, archivePath, baselinePath) {
+function evaluate(inputPath, archivePath, baselinePath, preparedInput) {
   const archive = readJson(archivePath);
-  const cards = archive.results?.[archive.arm_key?.A]?.cards;
+  const cards = archive.results?.full?.cards;
   if (archive.configuration?.mode !== 'live' || !Array.isArray(cards) || !cards.length) {
-    throw new Error('Expected an archived live Set A result.');
+    throw new Error('Expected an archived live full-coverage result.');
   }
 
-  const raw = fs.readFileSync(csvPath, 'utf8').replace(/^\uFEFF/, '');
+  const baseline = preparedInput || baselinePath ? readJson(preparedInput ? inputPath : baselinePath) : null;
+  const raw = preparedInput ? null : fs.readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, '');
   const prepareMs = [], rankMs = [];
   let messages, result, coldTotalMs;
   for (let run = 0; run < 5; run++) {
     const start = performance.now();
-    const prepared = prepare(csv(raw));
-    if (!prepared) throw new Error('CSV could not be prepared with the original Set A parser.');
+    messages = preparedInput ? baseline.messages : prepare(csv(raw))?.packet.messages;
+    if (!Array.isArray(messages) || !messages.length) {
+      throw new Error('Expected usable messages. For CSVs above the site limit, use the offline kit and --prepared.');
+    }
     const preparedAt = performance.now();
-    messages = prepared.packet.messages;
     result = rankScenes(messages);
     const rankedAt = performance.now();
     if (run === 0) coldTotalMs = rankedAt - start;
     prepareMs.push(preparedAt - start);
     rankMs.push(rankedAt - preparedAt);
   }
-  const sourceIds = new Set(messages.map(row => row[0]));
-  if (cards.some(card => !Array.isArray(card.ids) || !card.ids.length || card.ids.some(id => !sourceIds.has(id))
-    || (card.quote_id > 0 && !card.ids.includes(card.quote_id)))) {
-    throw new Error('Set A references are inconsistent with the CSV.');
+  const source = new Map(messages.map(row => [row[0], row[3]]));
+  if (cards.some(card => !Array.isArray(card.ids) || !card.ids.length || card.ids.some(id => !source.has(id))
+    || (card.quote && (!card.ids.includes(card.quote_id) || !source.get(card.quote_id)?.includes(card.quote))))) {
+    throw new Error('Live references or quotes are inconsistent with the input rows.');
   }
 
   let baselineCandidates = null;
-  if (baselinePath) {
-    const baseline = readJson(baselinePath);
+  if (baseline) {
     if (!isDeepStrictEqual(messages, baseline.messages)) {
       throw new Error('Prepared rows differ from the archived A/B input.');
     }
@@ -70,16 +71,17 @@ function evaluate(csvPath, archivePath, baselinePath) {
     }));
   }
   const shortlist = assess(cards, result.shortlist);
-  const baseline = baselineCandidates && assess(cards, baselineCandidates);
+  const prior = baselineCandidates && assess(cards, baselineCandidates);
 
   return {
     messages: messages.length,
     referenceCards: cards.length,
+    fullCoverageLabel: Object.keys(archive.arm_key || {}).find(label => archive.arm_key[label] === 'full') ?? null,
     searchedAllRows: result.complete,
     scenesBeforeDeduplication: result.ranked.length,
     shortlistedScenes: result.shortlist.length,
     evidenceBytes: result.evidenceBytes,
-    baselineMatches: baseline?.filter(match => match.rank).length ?? null,
+    baselineMatches: prior?.filter(match => match.rank).length ?? null,
     baselineCandidates: baselineCandidates?.length ?? null,
     matchesAt5: shortlist.filter(match => match.rank && match.rank <= 5).length,
     matchesInShortlist: shortlist.filter(match => match.rank).length,
@@ -87,23 +89,26 @@ function evaluate(csvPath, archivePath, baselinePath) {
     quotesIncluded: shortlist.filter(match => match.quoteIncluded).length,
     timingMs: {
       firstRun: formatMs(coldTotalMs),
-      csvAndMaskingMedian: formatMs(median(prepareMs)),
+      csvAndMaskingMedian: preparedInput ? null : formatMs(median(prepareMs)),
       rankingMedian: formatMs(median(rankMs)),
-      totalMedian: formatMs(median(prepareMs.map((time, i) => time + rankMs[i])))
+      totalMedian: preparedInput ? null : formatMs(median(prepareMs.map((time, i) => time + rankMs[i])))
     },
     comparisons: shortlist.map((match, i) => ({
-      ...match, baselineRank: baseline?.[i].rank ?? null
+      ...match, baselineRank: prior?.[i].rank ?? null
     }))
   };
 }
 
-const [csvPath, archivePath, baselinePath] = process.argv.slice(2);
-if (!csvPath || !archivePath) {
+const args = process.argv.slice(2);
+const preparedInput = args[0] === '--prepared';
+const [inputPath, archivePath, baselinePath] = preparedInput ? args.slice(1) : args;
+if (!inputPath || !archivePath || (preparedInput && baselinePath)) {
   console.error('Usage: node scripts/evaluate-scenes.js <csv> <live-results.json> [prepared.json]');
+  console.error('       node scripts/evaluate-scenes.js --prepared <prepared.json> <live-results.json>');
   process.exitCode = 1;
 } else {
   try {
-    console.log(JSON.stringify(evaluate(csvPath, archivePath, baselinePath), null, 2));
+    console.log(JSON.stringify(evaluate(inputPath, archivePath, baselinePath, preparedInput), null, 2));
   } catch (error) {
     // Files can contain private chat material. Emit only the failure class.
     console.error('Scene evaluation could not complete.', error.code || (
