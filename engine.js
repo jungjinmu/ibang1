@@ -1028,11 +1028,11 @@
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
   const SNAPSHOT_VERSION=15;
-  function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{}}={}){
+  function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
     const fp=fnv('ibang-salt|'+chat.msgs.slice(0,50).map(m=>m.a+'@'+m.t).join(',')).toString(16);
-    const {evals}=recap.analyze(chat,{deadline});
+    const {evals,quoteFor}=recap.analyze(chat,{deadline,withQuotes});
     stage(3);
     const people=chat.people.map((name,i)=>({name,i,msgs:M[i].msgs,days:M[i].days.size,eligible:M[i].msgs>0,
       evals:recap.choose(evals,i),rep:null,list:[],automatic:[],fallback:null}));
@@ -1041,7 +1041,10 @@
     const shared=recap.choose(evals,'room').map(main=>({main,issuer:main.s.issuers,look:look('room',main)}));
     const battle=isDuo&&M.every(m=>m.msgs>=ELIGIBILITY.messages&&m.days.size>=ELIGIBILITY.days)?verdict(M,c,chat):null;
     stage(5);
-    return {chat,c,fp,people,shared,battle,evals,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true};
+    const quotes=quoteFor?Object.fromEntries(people.flatMap(p=>p.evals.length
+      ?p.evals.map(e=>[e.s.id+'/'+p.i,quoteFor(e)])
+      :p.msgs?[['C00/'+p.i,quoteFor(null,p.i)]]:[]).concat(shared.map(({main})=>[main.s.id+'/room',quoteFor(main)]))):undefined;
+    return {chat,c,fp,people,shared,battle,evals,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true,...(quotes?{quotes}:{})};
   }
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);

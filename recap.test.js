@@ -58,6 +58,14 @@ assert.equal(Object.fromEntries(award('C09').stats)['경과 시간'],'1분');
 const busyDay=Object.fromEntries(award('C10').stats);
 assert.equal(busyDay['참여 인원'],'3명');
 assert.ok(busyDay['활동일 평균'] < busyDay['메시지']);
+const evidence=Recap.analyze(chat,{withQuotes:true});
+for(const card of evidence.evals)assert.ok(evidence.quoteFor(card).length,card.s.id);
+const quote=id=>evidence.quoteFor(evidence.evals.find(e=>e.s.id===id));
+assert.deepEqual(quote('C02'),[{text:'구름콕'}]);
+assert.deepEqual(quote('C03'),[{event:'photo',count:4}]);
+assert.deepEqual(quote('C06'),[{event:'enter',at:'12:00:10'},{event:'leave',at:'12:01:11'}]);
+assert.deepEqual(quote('C07').map(x=>x.text),['1시에 자서 9시에 일어났어','수면 평행이동']);
+assert.deepEqual(quote('C08').map(x=>x.text),['나 지금 뭐 먹게?','붕어빵인가?','정답은 호떡']);
 for(const person of result.people)assert.ok(person.evals.length<=3);
 assert.ok(result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
 assert.equal(Engine.issuerOptions(result,db,0).length,0);
@@ -75,6 +83,9 @@ const snap=Engine.snapshot(result,Engine.statsCards(chat,computed));
 assert.equal(snap.version,Engine.SNAPSHOT_VERSION);
 assert.match(JSON.stringify(snap),/"recap":true/);
 assert.doesNotMatch(JSON.stringify(snap),/비밀 시험 문장|구름콕|정답은 호떡|12,000원/);
+const live=Engine.runRecap(chat,TD,{serials:{},counter:0},{computed,withQuotes:true});
+assert.ok(Object.values(live.quotes).some(rows=>rows.some(x=>x.text==='구름콕')));
+assert.doesNotMatch(JSON.stringify(Engine.snapshot(live,[])),/구름콕|"quotes"/);
 assert.deepEqual(Recap.analyze(chat,{deadline:1,now:()=>1}).evals,[]);
 
 const paired={room:{name:'관측'},people:['가','나'],msgs:[

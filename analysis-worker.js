@@ -1,4 +1,4 @@
-self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261214-recap1','recap.js?v=2','ai-pilot.js?v=20261211-14a');
+self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261214-quotes1','recap.js?v=3','ai-pilot.js?v=20261211-14a');
 self.onmessage=async({data})=>{
   try{
     let chat;
@@ -26,7 +26,8 @@ self.onmessage=async({data})=>{
     }catch{self.postMessage({aiStatus:'unavailable'});}}
     if(!data.aiPilot)self.postMessage({stage:2});
     const stage=n=>{if(n>1)self.postMessage({stage:n});};
-    const result=data.aiPilot?Engine.run(chat,SPEC,TD,data.db,{computed,ai,stage}):Engine.runRecap(chat,TD,data.db,{computed,deadline,stage});
-    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'||ai?{snapshot:Engine.snapshot(result,cards)}:{})});
+    const result=data.aiPilot?Engine.run(chat,SPEC,TD,data.db,{computed,ai,stage}):Engine.runRecap(chat,TD,data.db,{computed,deadline,stage,withQuotes:data.key==='upload'});
+    self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'||ai?{snapshot:Engine.snapshot(result,cards)}:{}),
+      ...(result.quotes?{quotes:result.quotes}:{})});
   }catch(e){self.postMessage({error:e.message||'심사 오류'});}
 };
