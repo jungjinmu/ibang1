@@ -47,8 +47,7 @@
   var replay = document.createElement('button');
   replay.type = 'button'; replay.id = 'pkReplay'; replay.className = 'pk-replay'; replay.hidden = true;
   replay.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><span>다시 열기</span>';
-  var firstSec = document.getElementById('awards') && document.getElementById('awards').closest('section');
-  (firstSec || main).prepend(replay);
+  main.prepend(replay);
   replay.addEventListener('click', function () {
     var list = readReals(); if (!list.length) return;
     var key = keyOf(list); done.delete(key); seal(list, key); scrollTo(0, 0);
@@ -65,6 +64,11 @@
     var out = [];
     SRC.forEach(function (sel) { var s = document.querySelector(sel); if (s) s.querySelectorAll('.tk3d').forEach(function (el) { out.push(el); }); });
     return out;
+  }
+  function showReplay(list) {
+    var first = list[0], home = first && first.closest('section');
+    if (home && replay.parentNode !== home) home.prepend(replay);
+    replay.hidden = !first;
   }
   function data(el) { return (window.IB && IB._t && IB._t[el.dataset.tid]) || {}; }
   function personName() { var b = document.querySelector('#people button[aria-pressed="true"]'); return b ? (b.firstChild && b.firstChild.nodeType === 3 ? b.firstChild.nodeValue : b.textContent) : ''; }
@@ -214,7 +218,9 @@
     cards.forEach(function (w) { stack.appendChild(w); });
     drawFace(personName() || data(list[list.length - 1]).name || '', total);
     measure(); layout('sealed'); restack(false, true);
-    info.innerHTML = ''; stack.style.zIndex = 2;
+    // The closing fade fills forwards on the same element reused on replay.
+    info.getAnimations().forEach(function (animation) { animation.cancel(); });
+    info.replaceChildren(); info.scrollTop = 0; stack.style.zIndex = 2;
     strip.style.transform = strip.style.opacity = '';
     [back, front, stack, strip].forEach(function (e) { e.getAnimations().forEach(function (a) { a.cancel(); }); e.style.transform = ''; });
     if (window.IB && IB.fit) IB.fit(stage);
@@ -281,11 +287,11 @@
   }
   /* 카드를 화면에 깔기 */
   function lay(origin) {
-    phase = 'idle'; stage.hidden = true; stage.className = 'pk'; document.body.classList.remove('pk-on'); replay.hidden = false;
+    phase = 'idle'; stage.hidden = true; stage.className = 'pk'; document.body.classList.remove('pk-on');
     movePeople(false); stack.innerHTML = ''; cards = [];
+    var list = readReals(); showReplay(list);
     scrollTo(0, 0);
     if (!origin) return;
-    var list = readReals();
     list.forEach(function (el, i) {
       var b = el.getBoundingClientRect(); if (!b.width) return;
       var dx = origin.x - (b.left + b.width / 2), dy = origin.y - (b.top + b.height / 2), s = Math.max(0.4, Math.min(1.6, origin.w / b.width));
@@ -342,7 +348,7 @@
     if (!list.length) { replay.hidden = true; if (phase !== 'idle') { phase = 'idle'; stage.hidden = true; document.body.classList.remove('pk-on'); movePeople(false); } return; }
     var key = keyOf(list);
     if (key === curKey && phase !== 'idle') { reals = list; return; }
-    if (done.has(key)) { curKey = key; if (phase !== 'idle') lay(null); return; }
+    if (done.has(key)) { curKey = key; if (phase !== 'idle') lay(null); else showReplay(list); return; }
     seal(list, key);
     scrollTo(0, 0);
   }
