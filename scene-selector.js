@@ -24,6 +24,7 @@
   const TRAVEL=/다음.{0,6}(?:정거장|정류장|역)|와\s*버림|돌아가|걸어가야/u;
   const NOISE=/시끄러|시끄럽|말.{0,17}많|대화량|알림.{0,12}(?:많|폭발)/u;
   const OUTSIDE_NOISE=/공사장|공사\s*소리|층간\s*소음|스피커\s*음량|콘서트장|노래방|도로\s*소음/u;
+  const isRoomNoise=text=>NOISE.test(text)&&!OUTSIDE_NOISE.test(text);
   const PREDICT=/예상|예언|예측|왠지|것\s*같/u;
   const OBSERVE=/많네|많다|시끄럽네|시끄러워|시끄럽다|예상대로/u;
   const MILESTONE=/(?:백|100|200|300)\s*일|기념일|\d+\s*주년/u;
@@ -31,8 +32,25 @@
   const JOIN=/^.+ invited (P[1-9]\d*)\.$|^(P[1-9]\d*) joined this chatroom\.$/u;
   const LEAVE=/^(P[1-9]\d*) left this chatroom\.$/u;
   const encoder=new TextEncoder();
+  const seedSource=typeof module!=='undefined'&&module.exports?require('./scene-seeds'):root.SceneSeeds;
+  // The legacy frame names carry the original evidence roles. Normalize them for the common ranker.
+  const seedRoles={
+    brief_membership:['short_visit',{setup:'entry',reply:'farewell',payoff:'exit'}],
+    membership_settlement:['membership_settlement',{setup:'entry',reply:'notice',payoff:'exit'}],
+    settlement_notice:['settlement_notice',{record:'first'}],
+    prompt_guess_reveal:['guess_and_reveal',{setup:'prompt',payoff:'reveal',reaction:'reaction'}],
+    proposal_detour_restart:['game_detour',{setup:'proposal',reply:'detour',payoff:'restart'}],
+    mundane_event_technical_analogy:['technical_analogy',{setup:'event',payoff:'analogy'}],
+    reported_mishap_reaction:['travel_mishap',{setup:'event',payoff:'consequence',reaction:'correction'}],
+    prediction_observation:['prediction_callback',{setup:'setup',payoff:'later'}],
+    preference_and_opposition:['preference_and_opposition',{setup:'setup',payoff:'later'}],
+    milestone_and_logistics:['milestone_logistics',{setup:'setup',payoff:'later'}],
+    study_day_meal_plan:['study_day_meal_plan',{setup:'setup',payoff:'later'}],
+    shared_catchphrase:['shared_catchphrase',{setup:'first',payoff:'variants'}],
+    quiet_window:['quiet_window',{context:'middle'}]
+  };
 
-  function turnsFrom(input,expired) {
+  function indexRows(input,expired) {
     let sorted=true;
     const rows=[];
     for (let i=0;i<input.length;i++){
@@ -41,10 +59,15 @@
       const time=Date.parse(date.replace(' ','T')+'Z');
       if(!Number.isFinite(time))continue;
       if(rows.length&&time<rows.at(-1).time)sorted=false;
-      const search=text.trim().slice(0,512).normalize('NFC');
-      rows.push({id,actor,day:date.slice(0,10),time,search,join:search.match(JOIN),leave:search.match(LEAVE)});
+      const trimmed=text.trim();
+      const search=trimmed.slice(0,512).normalize('NFC');
+      rows.push({id,actor,day:date.slice(0,10),time,text:trimmed,search,join:search.match(JOIN),leave:search.match(LEAVE)});
     }
     if(!sorted)rows.sort((a,b)=>a.time-b.time||a.id-b.id);
+    return rows;
+  }
+
+  function turnsFrom(rows,expired) {
     const turns=[];
     let episode=0;
     for(const [index,row] of rows.entries()){
@@ -193,7 +216,7 @@
       }
       if(MILESTONE.test(t.text))milestones.push(i);
       if(VOUCHER.test(t.text))vouchers.push(i);
-      if(NOISE.test(t.text)&&!OUTSIDE_NOISE.test(t.text)){
+      if(isRoomNoise(t.text)){
         if(PREDICT.test(t.text))callbacks.push(i);
         if(OBSERVE.test(t.text))observations.push(i);
       }
@@ -223,35 +246,96 @@
     return {found,complete:true};
   }
 
-  function rankScenes(rows,{limit=24,maxBytes=30000,deadline=Infinity,now=()=>performance.now()}={}){
+  function sceneFromSeed(seed,indexed) {
+    const [kind,roles]=seedRoles[seed.frame];
+    const selected=new Set(seed.spans.flatMap(([start,end])=>indexed.slice(start,end+1)));
+    const evidence=[...selected].sort((a,b)=>a.time-b.time||a.id-b.id);
+    const beats={};
+    for(const [role,legacyRole] of Object.entries(roles)){
+      const value=seed.beats[legacyRole];
+      const ids=(Array.isArray(value)?value:[value]).filter(index=>selected.has(indexed[index]))
+        .map(index=>indexed[index].id);
+      if(ids.length)beats[role]=ids;
+    }
+    const features={
+      anchor:Math.min(seed.score,100)/4,
+      specificity:beats.setup&&beats.payoff?16:beats.record?14:3,
+      reaction:beats.reaction?8:beats.reply?5:0
+    };
+    const score=Math.round(Object.values(features).reduce((a,b)=>a+b)*10)/10;
+    return {kind,score,features,beats,rowIds:evidence.map(row=>row.id),actors:[...new Set(evidence.map(row=>row.actor))],
+      elapsedMs:evidence.at(-1).time-evidence[0].time,source:'seed'};
+  }
+
+  function combineSeeds(direct,seeds,indexed) {
+    const rowOrder=new Map(indexed.map((row,i)=>[row.id,i]));
+    for(const original of seeds){
+      const seed=sceneFromSeed(original,indexed);
+      const match=direct.find(scene=>scene.source!=='seed'&&scene.kind===seed.kind&&
+        ['setup','payoff'].every(role=>seed.beats[role]?.some(id=>scene.beats[role]?.includes(id))));
+      if(!match){
+        direct.push(seed);
+        continue;
+      }
+      match.rowIds=[...new Set([...match.rowIds,...seed.rowIds])].sort((a,b)=>rowOrder.get(a)-rowOrder.get(b));
+      match.actors=[...new Set([...match.actors,...seed.actors])];
+      for(const [role,ids] of Object.entries(seed.beats)){
+        match.beats[role]=[...new Set([...(match.beats[role]||[]),...ids])];
+      }
+      match.elapsedMs=indexed[rowOrder.get(match.rowIds.at(-1))].time-indexed[rowOrder.get(match.rowIds[0])].time;
+      match.source='both';
+    }
+  }
+
+  function candidateOrder(ranked,diversify){
+    if(!diversify)return ranked;
+    const leaders=[], kinds=new Set(), rest=[];
+    for(const scene of ranked){
+      if(scene.kind==='quiet_window'||kinds.has(scene.kind))rest.push(scene);
+      else {
+        kinds.add(scene.kind);
+        leaders.push(scene);
+      }
+    }
+    return leaders.concat(rest);
+  }
+
+  function rankScenes(rows,{limit=24,maxBytes=30000,deadline=Infinity,now=()=>performance.now(),includeSeeds=true}={}){
     const expired=()=>now()>=deadline;
-    const turns=turnsFrom(rows,expired);
+    const indexed=indexRows(rows,expired);
+    const turns=indexed&&turnsFrom(indexed,expired);
     if(!turns)return {complete:false,ranked:[],shortlist:[],evidenceBytes:0};
     let {found,complete}=detect(turns,expired);
+    if(includeSeeds&&complete){
+      const seeds=seedSource.collectSeeds(indexed,expired,isRoomNoise);
+      complete=seeds.complete;
+      combineSeeds(found,seeds.candidates,indexed);
+    }
     found.sort((a,b)=>b.score-a.score||a.elapsedMs-b.elapsedMs||a.rowIds[0]-b.rowIds[0]);
     const source=new Map(rows.map(row=>[row[0],row]));
     const ranked=found.map((scene,i)=>({...scene,rank:i+1}));
-    const shortlist=[], kept=new Map();
+    const shortlisted=[], kept=new Map();
     let evidenceBytes=0;
-    for(const scene of ranked){
-      if(shortlist.length>=limit)break;
+    for(const scene of candidateOrder(ranked,includeSeeds)){
+      if(shortlisted.length>=limit)break;
       if(expired()){
         complete=false;
         break;
       }
-      if(shortlist.some(previous=>{
+      if(shortlisted.some(previous=>{
         const overlap=scene.rowIds.filter(id=>previous.rowIds.includes(id)).length;
+        if(scene.source||previous.source)return scene.kind===previous.kind&&overlap===scene.rowIds.length;
         const threshold=scene.kind===previous.kind?Math.min:Math.max;
         return overlap*2>=threshold(scene.rowIds.length,previous.rowIds.length);
       }))continue;
       const extra=scene.rowIds.flatMap(id=>kept.has(id)?[]:[source.get(id)]);
-      const size=encoder.encode(JSON.stringify({candidates:[...shortlist,scene],messages:[...kept.values(),...extra]})).length;
+      const size=encoder.encode(JSON.stringify({candidates:[...shortlisted,scene],messages:[...kept.values(),...extra]})).length;
       if(size>maxBytes)continue;
       for(const row of extra)kept.set(row[0],row);
       evidenceBytes=size;
-      shortlist.push(scene);
+      shortlisted.push(scene);
     }
-    return {complete,ranked,shortlist,evidenceBytes};
+    return {complete,ranked,shortlist:shortlisted,evidenceBytes};
   }
 
   const api={rankScenes};

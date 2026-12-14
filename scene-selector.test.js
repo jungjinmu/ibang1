@@ -130,4 +130,45 @@ assert.deepEqual(rankScenes(separateScenes, { limit: 1 }).shortlist, two.shortli
 const bounded = rankScenes(separateScenes, { maxBytes: two.evidenceBytes - 1 });
 assert.deepEqual(bounded.shortlist, two.shortlist.slice(0, 1));
 
-console.log('Local exchange roles, incomplete moments, deduplication and whole-scene limits passed.');
+const oldAndNew = rows([
+  [0, 'P1', '정산 내용을 확인해주세요.'],
+  ...short.map(([at, actor, text]) => [at + 3600, actor, text]),
+  ...short.map(([at, actor, text]) => [at + 7200, actor, text]),
+  [10800, 'P1', '이 숙소는 조식 포함이 중요해'],
+  [10811, 'P2', '대신 가장 가까운 정류장을 봐야지'],
+  [18000, 'P3', '오늘 먹은 간식 얘기하자'],
+  [21600, 'P2', '조식은 포기하고 늦잠 자자'],
+  [21610, 'P1', '그건 인정']
+]);
+const hybrid = rankScenes(oldAndNew);
+assert.deepEqual(hybrid.ranked.slice(0, 2).map(c => c.kind), ['short_reply_exchange', 'short_reply_exchange']);
+assert.deepEqual(hybrid.shortlist.slice(0, 3).map(c => c.kind), [
+  'short_reply_exchange', 'preference_and_opposition', 'settlement_notice'
+]);
+const debate = hybrid.shortlist[1];
+assert.deepEqual(debate.beats, { setup: [8], payoff: [11] });
+assert.deepEqual(debate.rowIds, [8, 9, 11, 12]);
+assert.deepEqual(hybrid.shortlist[2].beats, { record: [1] });
+assert.ok(rankScenes(oldAndNew, { includeSeeds: false }).shortlist.every(c => c.kind === 'short_reply_exchange'));
+
+const forecast = scene('prediction_callback', [
+  [0, 'P2', '다들 곧 깨어날 듯'],
+  [5, 'P1', '오늘 밤에 여기가 시끄러울 것 같아'],
+  [12000, 'P1', '알림 많네'],
+  [12002, 'P2', '인정 ㅋㅋㅋ']
+], { setup: [2], payoff: [3], reaction: [4] });
+assert.equal(forecast.shortlist[0].source, 'both');
+assert.deepEqual(forecast.shortlist[0].rowIds, [1, 2, 3, 4]);
+assert.equal(forecast.shortlist.filter(c => c.kind === 'prediction_callback').length, 1);
+
+const catchphrase = scene('shared_catchphrase', [
+  [0, 'P1', '쫀꾸'],
+  [1, 'P2', '쫀꾸'],
+  [86400, 'P1', '쫀꾸'],
+  [86406, 'P2', '오늘도 쫀꾸라고 인사하고 가'],
+  [172800, 'P1', '쫀꾸'],
+  [172820, 'P2', '쫀꾸']
+], { setup: [1], payoff: [2, 4, 6] });
+assert.equal(catchphrase.shortlist[0].source, 'seed');
+
+console.log('Local exchange roles, legacy retrieval, diverse ranking, deduplication and whole-scene limits passed.');
