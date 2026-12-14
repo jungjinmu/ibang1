@@ -49,6 +49,15 @@ assert.deepEqual(award('C06','Synthetic C').stats.at(-1),['기록상 체류','61
 assert.deepEqual(award('C04','Synthetic A').stats[0],['확인된 정산 알림',1]);
 assert.deepEqual(award('C03','Synthetic B').stats[0],['확인된 사진',12]);
 for(const name of ['Synthetic A','Synthetic B'])assert.ok(award('C01',name)&&award('C02',name));
+const memeFacts=Object.fromEntries(award('C02','Synthetic A').stats);
+assert.equal(memeFacts['사용일'],'3일');
+assert.equal(memeFacts['첫 사용일'],'1월 1일');
+assert.equal(memeFacts['마지막 사용일'],'1월 3일');
+assert.equal(Object.fromEntries(award('C07').stats)['경과 시간'],'1분');
+assert.equal(Object.fromEntries(award('C09').stats)['경과 시간'],'1분');
+const busyDay=Object.fromEntries(award('C10').stats);
+assert.equal(busyDay['참여 인원'],'3명');
+assert.ok(busyDay['활동일 평균'] < busyDay['메시지']);
 for(const person of result.people)assert.ok(person.evals.length<=3);
 assert.ok(result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
 assert.equal(Engine.issuerOptions(result,db,0).length,0);

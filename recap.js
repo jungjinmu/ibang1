@@ -43,6 +43,7 @@
   const timeOf=m=>Number.isInteger(m.second)?m.t+m.second/60:m.t;
   const since=(end,start)=>Math.max(0,Math.round(end-start));
   const minutes=m=>m>=60?(Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'')):m+'분';
+  const elapsed=(end,start)=>since(end,start) ? minutes(since(end,start)) : '1분 미만';
   const formatDate=m=>dateLabel(dayOf(m));
 
   function hit(id,person,rank,stats,copy,sequence=0){
@@ -52,18 +53,24 @@
   }
   function staticCandidates(chat,expired){
     const best=new Map(),photos=chat.people.map(()=>0);
-    let count=0,lastDay=null,winner=null,firstAuthor=null,hasTwo=false;
-    const flush=()=>{if(count&&(!winner||count>winner.count))winner={count,day:lastDay,hasTwo};};
+    let count=0,lastDay=null,winner=null,activeDays=0;
+    const authors=new Set();
+    const flush=()=>{
+      if(!count)return;
+      activeDays++;
+      if(!winner||count>winner.count)winner={count,day:lastDay,authors:authors.size};
+    };
     for(let i=0;i<chat.msgs.length;i++){
       if((i&2047)===0&&expired())return best;
       const m=chat.msgs[i],day=dayOf(m.t);
-      if(day!==lastDay){flush();lastDay=day;count=0;firstAuthor=m.a;hasTwo=false;}
+      if(day!==lastDay){flush();lastDay=day;count=0;authors.clear();}
       count++;
-      if(m.a!==firstAuthor)hasTwo=true;
+      authors.add(m.a);
       if(m.type==='photo')photos[m.a]+=m.photoCount??1;
     }
     flush();
-    if(winner?.hasTwo&&winner.count>=20)best.set('C10/room',hit('C10','room',.86,[['기록 날짜',dateLabel(winner.day)],['메시지',winner.count]],
+    if(winner?.authors>=2&&winner.count>=20)best.set('C10/room',hit('C10','room',.86,[['기록 날짜',dateLabel(winner.day)],['메시지',winner.count],
+      ['참여 인원',winner.authors+'명'],['활동일 평균',Math.round(chat.msgs.length*10/activeDays)/10]],
       '하루에 '+n(winner.count)+'건. 카톡방이 그날만큼은 연장 영업을 했습니다.'));
     photos.forEach((count,i)=>{
       if(count>=10)best.set('C03/'+i,hit('C03',i,.63,[['확인된 사진',count]],
@@ -133,9 +140,13 @@
       const rank=r.count**2/rare;
       if(!meme||rank>meme.rank)meme={...r,rank};
     }
-    if(meme)for(const [i,uses] of meme.people){
-      if(uses>=2)add(hit('C02',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',uses]],
-        '한 번 쓰고 끝내기엔 아까웠습니다. '+n(meme.people.size)+'명이 같은 표현을 이어 썼습니다.'));
+    if(meme){
+      const days=[...meme.days];
+      for(const [i,uses] of meme.people){
+        if(uses>=2)add(hit('C02',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',uses],
+          ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
+          '한 번 쓰고 끝내기엔 아까웠습니다. '+n(meme.people.size)+'명이 같은 표현을 이어 썼습니다.'));
+      }
     }
     function scenes(seeds,visit){
       for(let j=0;j<seeds.length;j++){
@@ -156,7 +167,7 @@
     }))return finishStatic();
     if(!scenes(posts.sleep,from=>{
       const m=msgs[from],to=firstLater(posts.analogy,msgs,from,12,5,j=>msgs[j].a!==m.a);
-      if(to>=0)add(hit('C07',msgs[to].a,.97,[['관측 날짜',formatDate(m.t)],['반응까지',to-from+'번째 메시지']],
+      if(to>=0)add(hit('C07',msgs[to].a,.97,[['관측 날짜',formatDate(m.t)],['반응까지',to-from+'번째 메시지'],['경과 시간',elapsed(timeOf(msgs[to]),timeOf(m))]],
         '취침·기상 보고에 기술 용어로 답했습니다. 생활 기록이 전공 과제가 됐습니다.',from));
     }))return finishStatic();
     if(!scenes(posts.guess,from=>{
@@ -173,7 +184,7 @@
     }))return finishStatic();
     if(!scenes(posts.transit,from=>{
       const m=msgs[from],to=firstLater(posts.consequence,msgs,from,14,5,j=>msgs[j].a===m.a);
-      if(to>=0)add(hit('C09',m.a,.93,[['관측 날짜',formatDate(m.t)],['경과 보고까지',to-from+'번째 메시지']],
+      if(to>=0)add(hit('C09',m.a,.93,[['관측 날짜',formatDate(m.t)],['경과 보고까지',to-from+'번째 메시지'],['경과 시간',elapsed(timeOf(msgs[to]),timeOf(m))]],
         '지나친 역을 보고한 뒤 이동 경과까지 속보로 전했습니다.',from));
     }))return finishStatic();
     const entriesByPerson=new Map();

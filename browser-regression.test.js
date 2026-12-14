@@ -148,10 +148,21 @@ async function verify(browser,base,width,archive){
   assert.ok(ledgerBeforeSelection.every(key=>!key.includes('|Fixture ')));
   assert.equal(await page.locator('#pack').isVisible(),false);
   await page.locator('#people button').filter({hasText:'Fixture C'}).click();
-  // 카드팩(pack.js): 처음 보는 사람의 팩은 덮여 있음 → 건너뛰기로 바로 펼친 화면
   await page.locator('.pk-name').filter({hasText:'Fixture C'}).waitFor();
-  await page.locator('#pkSkip').click();
-  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
+  await page.emulateMedia({colorScheme:'dark'});
+  for(let opening=0;opening<3;opening++){
+   if(opening)await page.locator('#pkReplay').click();
+   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
+   await page.waitForFunction(()=>{
+    const info=document.querySelector('.pk-review .pk-info');
+    return info&&Number(getComputedStyle(info).opacity)>.98&&info.querySelector('[data-recap-chart]');
+   },null,{timeout:6000});
+   assert.equal(await page.locator('.pk-info .ti-title').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+   assert.match(await page.locator('.pk-info .ti').textContent(),/통계자료.*판단기준/);
+   await page.locator('#pkSkip').click();
+   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
+  }
+  await page.emulateMedia({colorScheme:null});
   assert.equal(await page.locator('#rep [data-ib-box]').count(),1);
   assert.match(await page.locator('#rep').textContent(),/대화 참여 인증서/);
   assert.doesNotMatch(await page.locator('#people').textContent(),/자격 미달/);

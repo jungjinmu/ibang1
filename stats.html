@@ -168,7 +168,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
-        worker=new Worker('analysis-worker.js?v=20261214-recap1');
+        worker=new Worker('analysis-worker.js?v=20261214-evidence1');
         worker.onerror=()=>abort(Error('심사 Worker 오류'));
         worker.onmessage=async ({data:d})=>{
           try{

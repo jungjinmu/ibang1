@@ -282,15 +282,26 @@
       notes: [KIND_LABEL[kind]].concat(sh.notes, lc.note), edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
 
-  /* 데모 수치: 오른쪽 정보판이 비지 않도록 시드로 만든 가짜 기록(실제 분석 아님) */
+  /* 실제 대화 없이 인증서별 그래프를 검토하기 위한 예시 수치. */
   function demo(c, person, k, seed) {
-    var r = rngOf(seed + '|demo|' + person + '|' + k), o = c.o, t = o.type, u = '건', pool = ['지우', '서연', '하린', '도윤', '수아', '예준'];
-    var v = Math.round(rr(r, 40, 900)), others = pool.filter(function (p) { return p !== person; }).slice(0, 4);
-    var ranks = [{ name: person, v: v, me: true }].concat(others.map(function (n) { return { name: n, v: Math.round(v * rr(r, 0.15, 0.85)) }; }));
-    var d = { crit: c.spec.crit, unit: u, ranks: ranks, score: rr(r, 0.5, 0.95), parts: { margin: rr(r, 0.5, 1), rare: rr(r, 0.3, 1), fun: rr(r, 0.4, 1) } };
-    if (t === '인증서') d.thr = Math.max(1, Math.round(v / rr(r, 2, 9)));
-    o.name = person; o.room = '샘플 단톡방'; o.detail = d; o.copy = c.spec.copy || '';
-    o.stats = [['기록', v.toLocaleString('ko-KR') + u], ['활동일', Math.round(rr(r, 12, 240)) + '일']];
+    var r = rngOf(seed + '|demo|' + person + '|' + k), o = c.o;
+    var v = Math.round(rr(r, 12, 64)), date = '11월 ' + Math.round(rr(r, 1, 28)) + '일';
+    var sample = {
+      C00: [['메시지', v], ['활동일', '4일']],
+      C01: [['초성 단독 응답', v], ['사용일', '6일']],
+      C02: [['같은 표현이 나온 횟수', v], ['사용한 사람', '3명'], ['본인 사용', Math.round(v * .58)], ['사용일', '5일']],
+      C03: [['확인된 사진', v]],
+      C04: [['확인된 정산 알림', 2], ['첫 등록 날짜', date]],
+      C05: [['예고 날짜', date], ['후속 언급까지', '34분'], ['그 사이 메시지', v]],
+      C06: [['관측 날짜', date], ['기록상 체류', '48초']],
+      C07: [['관측 날짜', date], ['반응까지', '4번째 메시지'], ['경과 시간', '2분']],
+      C08: [['관측 날짜', date], ['답 공개까지', '3분'], ['그 사이 메시지', 4]],
+      C09: [['관측 날짜', date], ['경과 보고까지', '3번째 메시지'], ['경과 시간', '2분']],
+      C10: [['기록 날짜', date], ['메시지', v * 4], ['참여 인원', '3명'], ['활동일 평균', v]]
+    };
+    o.name = person; o.room = '샘플 단톡방'; o.detail = {crit: c.spec.crit};
+    o.copy = '실험실 미리보기용 예시 기록입니다.';
+    o.stats = sample[c.spec.id] || [];
     return o;
   }
 

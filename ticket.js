@@ -311,18 +311,19 @@
   var VIZ = { '표창장': podium, '칭호': share, '인증서': pass, '질병': monitor, '고발서': lineup };
   IB.ticketInfo = function (o, opt) {
     opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
-    var stats = (o.stats || []).slice(0, 4);
+    var recap = /^C(?:0\d|10)$/.test(o.rid || '') && IB.recapChart;
+    var stats = recap ? (o.stats || []) : (o.stats || []).slice(0, 4);
     return '<div class="ti ti-' + SHAPE[type] + '" style="--ink:' + INK[type] + '">' +
       '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
         '<span class="ti-org"><b>' + esc(o.issuerName || C(o.issuer || '')) + '</b><span>' + esc(T(dc.name.replace(/ /g, ''))) + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
         (opt.total ? '<span class="ti-n">' + opt.i + ' / ' + opt.total + '</span>' : '') + '</div>' +
       '<h2 class="ti-title">' + esc(o.title || '') + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
-      (o.copy ? '<p class="ti-copy">' + esc(o.copy) + '</p>' : '') +
-      (VIZ[type] || bigNum)(o) +
-      (stats.length ? '<div class="ti-stats">' + stats.map(function (s) { return '<div><span>' + esc(s[0]) + '</span><b data-count>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
-      (d.crit ? '<blockquote class="ti-crit"><span>' + T('발급 기준') + '</span>' + esc(d.crit) + '</blockquote>' : '') +
-      '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>' +
+      (o.copy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') + '<p class="ti-copy">' + esc(o.copy) + '</p>' : '') +
+      (recap ? recap(o.rid, stats) : (VIZ[type] || bigNum)(o)) +
+      (stats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + stats.map(function (s) { return '<div><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
+      (d.crit ? '<blockquote class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</blockquote>' : '') +
+      (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
       (d.est ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
       (dc.notice ? '<p class="ti-est">' + dc.notice + '</p>' : '') +
     '</div>';
