@@ -37,12 +37,13 @@
     C00: milestone('대화 참여 기록', [['메시지', 1]]),
     C01: milestone('두 글자 응답 기록', [['초성 단독 응답', 10], ['사용일', 3]]),
     C02(facts) {
-      const total = facts.number('같은 표현이 나온 횟수'), own = facts.number('본인 사용');
+      const ownLabel = facts.has('수상자 사용') ? '수상자 사용' : '본인 사용';
+      const total = facts.number('같은 표현이 나온 횟수'), own = facts.number(ownLabel);
       if (!total || own == null || own > total) return null;
       const share = own / total * 100;
       const others = total - own;
       return ['밈 사용 비중', '<div class="recap-split" style="--share:' + share + '%" aria-hidden="true"></div>' +
-        '<dl class="recap-evidence recap-legend"><div><dt>' + label('본인 사용') + '</dt><dd>' + own + '</dd></div>' +
+        '<dl class="recap-evidence recap-legend"><div><dt>' + label(ownLabel) + '</dt><dd>' + own + '</dd></div>' +
         '<div><dt>' + label('다른 참여자 사용') + '</dt><dd>' + others + '</dd></div></dl>'];
     },
     C03: milestone('사진 제출 기록', [['확인된 사진', 10]]),
@@ -67,10 +68,37 @@
     }
   };
 
-  IB.recapChart = function (id, stats) {
+  function sceneChart(id, detail) {
+    const story = window.SceneAwards?.labels[detail.sceneType];
+    if (!story || !detail.steps?.length) return '';
+    const [title, captions] = story;
+    const quotes = new Map((detail.quotes || []).filter(q => q.role).map(q => [q.role, q]));
+    const steps = detail.steps.filter(key => Object.hasOwn(captions, key));
+    const path = '<ol class="recap-timeline">' + steps.map(key => '<li>' + label(captions[key]) + '</li>').join('') + '</ol>';
+    const evidence = steps.flatMap(key => {
+      const q = quotes.get(key);
+      return q ? ['<div class="ti-quotes" data-snap-hide><p class="ti-quote-event"><b>' + label(captions[key]) +
+        '</b>' + (q.at ? '<time>' + escape(q.at) + '</time>' : '') + '</p><blockquote>' + escape(q.text) + '</blockquote></div>'] : [];
+    }).join('');
+    return figure(id, title, path + evidence);
+  }
+
+  IB.recapChart = function (id, stats, detail = {}) {
+    const scene = sceneChart(id, detail);
+    if (scene) return scene;
+    if (detail.scene && detail.sceneType !== 'meme_usage') {
+      const dates = (stats || []).find(([key]) => key === '대화 날짜')?.[1];
+      return dates ? figure(id, '장면이 기록된 날', '<ol class="recap-timeline">' +
+        String(dates).split(' · ').map(date => '<li>' + escape(date) + '</li>').join('') + '</ol>') : '';
+    }
     const chart = Object.hasOwn(charts, id) && charts[id];
-    if (!chart) return '';
     const values = new Map(stats || []);
+    if (!chart || values.has('장면 경과')) {
+      const result = timeline('장면 기록', [], ['대화 날짜','장면 경과','장면 참여 인원','확인한 메시지'])({
+        has: key => values.has(key), text: key => escape(values.get(key))
+      });
+      return values.has('확인한 메시지') ? figure(id, ...result) : '';
+    }
     const result = chart({
       has: key => values.has(key),
       text: key => escape(values.get(key)),

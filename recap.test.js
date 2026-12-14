@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const Recap=require('./recap.js');
 const Engine=require('./engine.js');
 const Parser=require('./parse.js');
+const SceneAwards=require('./scene-awards.js');
 global.window={};
 require('./data.js');
 const {TD}=window;
@@ -33,7 +34,15 @@ lines.push(
  '2026-01-04 15:31:00,Synthetic A,붕어빵인가?',
  '2026-01-04 15:32:00,Synthetic B,정답은 호떡',
  '2026-01-04 15:40:00,Synthetic A,정류장을 지나버렸어',
- '2026-01-04 15:41:00,Synthetic A,다음 정거장 도착'
+ '2026-01-04 15:41:00,Synthetic A,다음 정거장 도착',
+ '2026-01-05 14:00:00,Synthetic A,도착했어!',
+ '2026-01-05 14:00:05,Synthetic B,어딘데?',
+ '2026-01-05 14:00:13,Synthetic A,골목 입구',
+ '2026-01-05 14:00:24,Synthetic B,드디어 너 찾았다',
+ '2026-01-06 12:00:00,Synthetic A,조식은 필수',
+ '2026-01-06 13:05:00,Synthetic B,조식은 포기하고 자자',
+ '2026-01-07 12:00:00,Synthetic A,File: 기말고사자료-SYNTHETIC.pdf',
+ '2026-01-07 14:00:00,Synthetic A,밥부터 먹고 공부하자'
 );
 const chat=Parser.parse([{name:'synthetic.csv',text:lines.join('\n')}],'kakao');
 const db={serials:{},counter:0},computed=Engine.compute(chat);
@@ -44,7 +53,7 @@ assert.ok(result.recap);
 assert.equal(result.people.find(p=>p.name==='Synthetic C').msgs,1);
 assert.deepEqual(chat.membership,[{a:0,kind:'enter',second:43210},{a:0,kind:'leave',second:43271}]);
 const award=(id,name)=>result.evals.find(e=>e.s.id===id&&(name==null||chat.people[e.target]===name));
-for(const id of ['C01','C02','C03','C04','C05','C06','C07','C08','C09','C10'])assert.ok(award(id),id);
+for(const id of ['C01','C02','C03','C04','C05','C06','C07','C08','C09','C10','C11','C12','C13'])assert.ok(award(id),id);
 assert.deepEqual(award('C06','Synthetic C').stats.at(-1),['기록상 체류','61초']);
 assert.deepEqual(award('C04','Synthetic A').stats[0],['확인된 정산 알림',1]);
 assert.deepEqual(award('C03','Synthetic B').stats[0],['확인된 사진',12]);
@@ -53,8 +62,9 @@ const memeFacts=Object.fromEntries(award('C02','Synthetic A').stats);
 assert.equal(memeFacts['사용일'],'3일');
 assert.equal(memeFacts['첫 사용일'],'1월 1일');
 assert.equal(memeFacts['마지막 사용일'],'1월 3일');
-assert.equal(Object.fromEntries(award('C07').stats)['경과 시간'],'1분');
-assert.equal(Object.fromEntries(award('C09').stats)['경과 시간'],'1분');
+assert.equal(Object.fromEntries(award('C07').stats)['장면 경과'],'1분');
+assert.equal(Object.fromEntries(award('C09').stats)['장면 경과'],'1분');
+assert.equal(Object.fromEntries(award('C11').stats)['장면 경과'],'24초');
 const busyDay=Object.fromEntries(award('C10').stats);
 assert.equal(busyDay['참여 인원'],'3명');
 assert.ok(busyDay['활동일 평균'] < busyDay['메시지']);
@@ -66,6 +76,10 @@ assert.deepEqual(quote('C03'),[{event:'photo',count:4}]);
 assert.deepEqual(quote('C06'),[{event:'enter',at:'12:00:10'},{event:'leave',at:'12:01:11'}]);
 assert.deepEqual(quote('C07').map(x=>x.text),['1시에 자서 9시에 일어났어','수면 평행이동']);
 assert.deepEqual(quote('C08').map(x=>x.text),['나 지금 뭐 먹게?','붕어빵인가?','정답은 호떡']);
+assert.deepEqual(quote('C11').map(x=>[x.role,x.text]),[
+  ['setup','도착했어!'],['reply','어딘데?'],['payoff','드디어 너 찾았다']
+]);
+assert.deepEqual(quote('C13').map(x=>x.text),['File: 기말고사자료-SYNTHETIC.pdf','밥부터 먹고 공부하자']);
 for(const person of result.people)assert.ok(person.evals.length<=3);
 assert.ok(result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
 assert.equal(Engine.issuerOptions(result,db,0).length,0);
@@ -75,6 +89,13 @@ const visit=Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C'));
 assert.equal(visit.automatic[0].main.s.id,'C06');
 const serial=visit.automatic[0].look.serial;
 assert.equal(Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C')).automatic[0].look.serial,serial);
+const highlights=Engine.issueHighlights(result,TD,db);
+assert.ok(highlights.length>1&&highlights.length<=5);
+assert.equal(new Set(highlights.map(c=>c.main.s.id)).size,highlights.length);
+for(const card of highlights){
+  const personal=Engine.issuePerson(result,TD,db,card.main.target).automatic.find(c=>c.main===card.main);
+  if(personal)assert.equal(card.look.serial,personal.look.serial);
+}
 const fallback=Engine.runRecap({room:{name:'빈 근거'},people:['가','나'],msgs:[
  {a:0,t:0,type:'text',text:'안녕'},{a:1,t:1,type:'text',text:'안녕'}
 ]},TD,{counter:0,serials:{}});
@@ -82,10 +103,11 @@ assert.equal(Engine.issuePerson(fallback,TD,{counter:0,serials:{}},0).fallback.r
 const snap=Engine.snapshot(result,Engine.statsCards(chat,computed));
 assert.equal(snap.version,Engine.SNAPSHOT_VERSION);
 assert.match(JSON.stringify(snap),/"recap":true/);
-assert.doesNotMatch(JSON.stringify(snap),/비밀 시험 문장|구름콕|정답은 호떡|12,000원/);
+assert.doesNotMatch(JSON.stringify(snap),/비밀 시험 문장|구름콕|정답은 호떡|12,000원|기말고사자료-SYNTHETIC|드디어 너 찾았다/);
 const live=Engine.runRecap(chat,TD,{serials:{},counter:0},{computed,withQuotes:true});
 assert.ok(Object.values(live.quotes).some(rows=>rows.some(x=>x.text==='구름콕')));
-assert.doesNotMatch(JSON.stringify(Engine.snapshot(live,[])),/구름콕|"quotes"/);
+for(const card of live.highlights)assert.ok(live.quotes[card.s.id+'/'+card.target].some(quote=>quote.role));
+assert.doesNotMatch(JSON.stringify(Engine.snapshot(live,[])),/구름콕|"quotes"|드디어 너 찾았다/);
 assert.deepEqual(Recap.analyze(chat,{deadline:1,now:()=>1}).evals,[]);
 
 const paired={room:{name:'관측'},people:['가','나'],msgs:[
@@ -94,6 +116,19 @@ const paired={room:{name:'관측'},people:['가','나'],msgs:[
  {a:0,t:60,type:'text',text:'공사장 소리가 시끄럽네'}
 ]};
 assert.ok(!Recap.analyze(paired).evals.some(e=>e.s.id==='C05'));
+const aiRows=[
+ [1,'2026-01-01 10:00:00','P1','전화 괜찮아?'],
+ [2,'2026-01-01 10:00:05','P2','ㅇㅋ'],
+ [3,'2026-01-01 10:00:15','P1','ㅇㅋ 두 글자면 충분한가'],
+ ...Array.from({length:6},(_,i)=>[4+i,'2026-01-0'+(2+i%3)+' 10:00:00',i%2?'P2':'P1','구름콕'])
+];
+const aiShort={award:'C01',quote:'ㅇㅋ',dates:['2026-01-01'],recipients:['P2']};
+const aiMeme={award:'C02',quote:'구름콕',dates:['2026-01-04'],recipients:['P2']};
+const [shortScene,memeScene]=SceneAwards.enrichAI([aiShort,aiMeme],aiRows);
+assert.deepEqual(shortScene.evidence.quotes.map(q=>q.role),['setup','reply','payoff']);
+assert.equal(Object.fromEntries(memeScene.evidence.stats)['수상자 사용'],3);
+assert.equal(Object.fromEntries(memeScene.evidence.stats)['같은 표현이 나온 횟수'],6);
+assert.deepEqual(SceneAwards.enrichAI([aiShort],[...aiRows,[20,'2026-01-01 11:00:05','P2','ㅇㅋ']]),[aiShort]);
 const plan=Recap.writerPlan(result);
 assert.ok(plan.length>0&&plan.length<=8);
 assert.doesNotMatch(JSON.stringify(plan),/Synthetic|구름콕|호떡|비밀 시험 문장/);
