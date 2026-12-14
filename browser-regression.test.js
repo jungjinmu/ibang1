@@ -131,7 +131,9 @@ async function verify(browser,base,width,archive){
   const session=await page.evaluate(()=>ChatStorage.read(ChatStorage.id()));
   assert.equal('raw' in session,false);
   assert.equal(session.pool,'test');
-  assert.equal(session.snapshot.result.people.filter(p=>p.automatic.some(c=>c.main.s.id==='R082')).length,1);
+  assert.equal(session.snapshot.result.deferred,true);
+  assert.ok(session.snapshot.result.people.every(p=>p.automatic.length===0));
+  assert.equal(session.snapshot.result.evals.filter(e=>e.s.id==='R082'&&e.pass&&!e.roomNote).length,1);
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
   assert.ok(!JSON.stringify(session).includes('Synthetic private fixture'));
   await page.locator('#go').click();
@@ -139,6 +141,10 @@ async function verify(browser,base,width,archive){
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button').first().waitFor();
   assert.equal(await page.locator('#people button').count(),3);
+  await page.getByRole('heading',{name:'발급받을 사람을 선택해 주세요.'}).waitFor();
+  const ledgerBeforeSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
+  assert.ok(ledgerBeforeSelection.every(key=>!key.includes('|Fixture ')));
+  assert.equal(await page.locator('#pack').isVisible(),false);
   await page.locator('#people button').filter({hasText:'Fixture C'}).click();
   // 카드팩(pack.js): 처음 보는 사람의 팩은 덮여 있음 → 건너뛰기로 바로 펼친 화면
   await page.locator('.pk-name').filter({hasText:'Fixture C'}).waitFor();
@@ -148,6 +154,8 @@ async function verify(browser,base,width,archive){
   assert.match(await page.locator('#rep').textContent(),/대화 참여 인증서/);
   assert.doesNotMatch(await page.locator('#people').textContent(),/자격 미달/);
   assert.equal(await fullWidth(),true);
+  const ledgerAfterSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
+  assert.deepEqual(ledgerAfterSelection.filter(key=>!ledgerBeforeSelection.includes(key)),[session.snapshot.result.fp+'|Fixture C|OBS']);
 
   const ledgerUpdates=await page.evaluate(async()=>{
    const before=IB.loadDB('test').counter;
@@ -162,15 +170,28 @@ async function verify(browser,base,width,archive){
   assert.deepEqual(ledgerUpdates,[1,2]);
   const criteria=await page.evaluate(async()=>{
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
-   const winner=snapshot.result.people.flatMap(p=>p.automatic).find(card=>card.main.s.id==='R082');
-   const ticket={rid:'R082',issuer:winner.issuer,name:'Fixture A',look:winner.look};
-   return [winner.main.s.crit,SPEC.R082.crit].map(crit=>{
+   const winner=snapshot.result.evals.find(e=>e.s.id==='R082'&&e.pass&&!e.roomNote);
+   const ticket={rid:'R082',issuer:winner.s.issuers,name:'Fixture A',look:{finish:TD.finishes[0][0],serial:230}};
+   return [winner.s.crit,SPEC.R082.crit].map(crit=>{
     const link=IB.certLink({...ticket,detail:{crit}});
     return IB.readCertLink(new URL(link).hash).detail.crit;
    });
   });
   assert.match(criteria[0],/방 대표/);
   assert.doesNotMatch(criteria[1],/방 대표/);
+  await page.locator('#people button').filter({hasText:'Fixture A'}).click();
+  await page.locator('.pk-name').filter({hasText:'Fixture A'}).waitFor();
+  await page.locator('#pkSkip').click();
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
+  const storyLink=await page.evaluate(()=>{
+   const card=Object.values(IB._t).find(c=>c.name==='Fixture A'&&/^S\d+$/.test(c.rid));
+   return IB.readCertLink(new URL(IB.certLink(card)).hash);
+  });
+  assert.equal(storyLink.name,'Fixture A');
+  assert.match(storyLink.detail.crit,/올해의/);
+  assert.ok(!(await page.evaluate(()=>Object.keys(IB.loadDB('test').serials))).some(key=>key.includes('|Fixture B|')));
+  await page.locator('#people button').filter({hasText:'Fixture C'}).click();
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on')&&document.querySelector('#rep').textContent.includes('대화 참여 인증서'));
   await page.evaluate(()=>{
    IB.shortenLink=async url=>url;
    IB.shareLink=async url=>{window.lastShared=url;return 'shared';};

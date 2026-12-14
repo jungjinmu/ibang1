@@ -109,11 +109,13 @@
     '이전 카드': ['Previous card', '前のカード'], '다음 카드': ['Next card', '次のカード'],
     '대화 정리': ['Organizing chat', 'トーク整理'], '기록 측정': ['Measuring records', '記録を測定'], '기관 배정': ['Assigning issuers', '発行機関を割り当て'],
     '대표 인증서 선정': ['Picking top certificates', '代表証明書を選定'], '발급 순번 기록': ['Recording serials', '発行番号を記録'],
+    '문서별 기록 비교': ['Comparing evidence', '発行の根拠を比較'], '발급 후보 준비': ['Preparing eligible certificates', '発行候補を準備'],
     '심사 중…': ['Reviewing…', '審査中…'], '광고 영역': ['Ad', '広告'], '전면 광고 영역': ['Ad', '広告'],
     '사진을 저장했어요': ['Image saved', '画像を保存しました'], '링크를 복사했어요': ['Link copied', 'リンクをコピーしました'], '링크를 만들 수 없어요': ["Couldn't make a link", 'リンクを作れませんでした'],
     '이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.': ["This browser can't save images. Please take a screenshot.", 'このブラウザでは画像を保存できません。スクリーンショットを撮ってください。'],
     // 인증서 페이지
     '인증서 발급 완료': ['Certificates issued', '証明書の発行完了'], '← 통계 다시 보기': ['← Back to stats', '← 統計に戻る'],
+    '발급받을 사람을 선택해 주세요.': ['Choose a recipient', '受取人を選んでください。'],
     '인증서': ['Certificates', '証明書'], '진단서': ['Diagnoses', '診断書'], '표창장': ['Awards', '表彰状'], '칭호': ['Titles', '称号'], '고발서': ['Complaints', '告発状'], '질병': ['Diagnoses', '診断'],
     '기관별 신청': ['Request by issuer', '機関ごとに申請'], '기타 발급 문서': ['Other documents', 'その他の発行文書'],
     '발급 완료 ✓': ['Issued ✓', '発行済み ✓'], '발급 기준을 충족한 문서 없음': ['No document met the bar', '基準を満たした文書なし'],

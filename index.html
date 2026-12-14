@@ -365,7 +365,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       if(data.threads){threads=data.threads;await ask();return;}
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
-      worker.terminate();location.href='stats.html?room=upload&v=20261212-issuance1';
+      worker.terminate();location.href='stats.html?room=upload&v=20261214-story1';
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
