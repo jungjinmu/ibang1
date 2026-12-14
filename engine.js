@@ -906,7 +906,7 @@
     for(const key of Object.keys(db.serials||{})){
       if(!key.startsWith(prefix))continue;
       const parts=key.slice(prefix.length).split('|');
-      const last=parts.length-1,rule=/^(R\d{3}|OBS|DEF)$/.test(parts[last])?last:last-1;
+      const last=parts.length-1,rule=/^(R\d{3}|S\d{2}|OBS|DEF)$/.test(parts[last])?last:last-1;
       record(parts[rule],parts.slice(0,rule).join('|'));
     }
     for(const rows of Object.values(roomApplications(result,db)))if(Array.isArray(rows)){
@@ -952,24 +952,28 @@
     return look;
   }
   function roomApplications(result,db){return db.applications?.[result.fp]||{};}
-  function appliedCards(result,TD,db,issuer){
+  function appliedCards(result,TD,db,issuer,recipient){
     const prior=roomApplications(result,db)[issuer];
     if(!Array.isArray(prior))return [];
     const look=makeLook(result.fp,TD,db);
     return prior.flatMap(({person,id})=>{
+      if(recipient!=null&&person!==recipient)return [];
       const p=result.people[person],e=p?.evals.find(e=>e.pass&&e.s.id===id&&issuersOf(e.s).includes(issuer));
       return e?[{person,name:p.name,main:e,issuer,look:look(p.name,e,issuer)}]:[];
     });
   }
-  function issuedApplications(result,TD,db){
-    return Object.keys(roomApplications(result,db)).flatMap(issuer=>appliedCards(result,TD,db,issuer));
+  function issuedApplications(result,TD,db,recipient){
+    if(result.deferred&&(!Number.isInteger(recipient)||!result.people[recipient]))return [];
+    return Object.keys(roomApplications(result,db)).flatMap(issuer=>appliedCards(result,TD,db,issuer,recipient));
   }
-  function issuerOptions(result,db){
+  function issuerOptions(result,db,recipient){
+    if(result.deferred&&(!Number.isInteger(recipient)||!result.people[recipient]))return [];
     const ledger=roomApplications(result,db),used=new Set(),map=new Map(),recipients=roomRecipients(result,db);
     for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+trait(c.main));
+    if(result.deferred)for(const e of choosePerson(result,db,recipient,recipients))used.add(recipient+'|'+trait(e));
     for(const rows of Object.values(ledger))if(Array.isArray(rows))for(const r of rows){const e=result.people[r.person]?.evals.find(e=>e.s.id===r.id);if(e)used.add(r.person+'|'+trait(e));}
     for(const p of result.people){
-      if(!p.eligible)continue;
+      if(!p.eligible||(recipient!=null&&p.i!==recipient))continue;
       for(const e of p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)).sort(sortE)){
         for(const issuer of issuersOf(e.s)){
           if(!map.has(issuer))map.set(issuer,new Map());
@@ -980,27 +984,65 @@
     }
     for(const issuer of Object.keys(ledger))if(!map.has(issuer))map.set(issuer,new Map());
     return [...map].map(([issuer,people])=>{
-      const applied=Object.hasOwn(ledger,issuer);
-      const candidates=[...people.values()].sort(sortE).slice(0,QUOTAS.issuerRecipients).map(e=>({person:e.target,id:e.s.id}));
-      return {issuer,applied,count:applied?ledger[issuer].length:candidates.length,candidates:applied?ledger[issuer]:candidates};
+      const prior=(ledger[issuer]||[]).filter(r=>recipient==null||r.person===recipient);
+      const applied=prior.length>0;
+      const candidates=applied?prior:[...people.values()].sort(sortE).slice(0,recipient==null?QUOTAS.issuerRecipients:1).map(e=>({person:e.target,id:e.s.id}));
+      return {issuer,applied,count:candidates.length,candidates};
     }).filter(x=>x.applied||x.count>0).sort((a,b)=>a.issuer.localeCompare(b.issuer,'ko'));
   }
-  function applyIssuer(result,TD,db,issuer){
-    const opt=issuerOptions(result,db).find(x=>x.issuer===issuer);
+  function applyIssuer(result,TD,db,issuer,recipient){
+    const opt=issuerOptions(result,db,recipient).find(x=>x.issuer===issuer);
     if(!opt)throw Error('해당 기관의 추가 발급 자격자가 없습니다.');
     if(!opt.applied){
       db.applications??={};db.applications[result.fp]??={};
-      db.applications[result.fp][issuer]=opt.candidates.map(x=>({...x}));
+      const prior=db.applications[result.fp][issuer]||[];
+      db.applications[result.fp][issuer]=[...prior,...opt.candidates.map(x=>({...x}))];
     }
-    return appliedCards(result,TD,db,issuer);
+    return appliedCards(result,TD,db,issuer,recipient);
+  }
+  const categoryByTheme={initiation:'올해의 첫마디',attendance:'올해의 출석왕',night:'올해의 새벽반',style:'올해의 말버릇',
+    volume:'올해의 채팅 폭주',laugh:'올해의 웃음 버튼',reply:'올해의 티키타카',relationship:'올해의 티키타카',
+    interest:'올해의 과몰입',organization:'올해의 총무',care:'올해의 응원봉',media:'올해의 사진첩',growth:'올해의 반전'};
+  function recapSpec(e){
+    if(e.s.category)return e.s;
+    const id=e.s.id,key=theme(e);
+    const category=id==='R023'?'올해의 침묵 파괴자':['R011','R075'].includes(id)?'올해의 장문':
+      ['R013','R041','R121'].includes(id)?'올해의 말버릇':categoryByTheme[key];
+    return {...e.s,category:category||'올해의 대화 기록'};
+  }
+  function choosePerson(result,db,recipient,recipients=roomRecipients(result,db)){
+    const p=result.people[recipient];
+    const prior=Object.values(roomApplications(result,db)).flat().filter(row=>row.person===recipient);
+    const assigned=new Set(prior.map(row=>p.evals.find(e=>e.s.id===row.id)).filter(Boolean).map(trait));
+    const used=new Set(),chosen=[];
+    const order=p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)).sort((a,b)=>
+      Number(b.it.kind==='story')-Number(a.it.kind==='story')||sortE(a,b));
+    for(const e of order){
+      if(assigned.has(trait(e))||used.has(e.s.category))continue;
+      used.add(e.s.category);assigned.add(trait(e));chosen.push(e);
+    }
+    return chosen;
+  }
+  function participation(p,look){
+    return {kind:p.eligible?'default':'observer',title:'대화 참여 인증서',issuer:'단톡방 인사처',type:'인증서',
+      copy:'이 방의 대화에 참여한 기록을 인증합니다.',stats:[['메시지',p.msgs],['활동일',p.days+'일']],
+      reason:'메시지 1개 이상이 기록된 참여자',look:look(p.name,{s:{id:p.eligible?'DEF':'OBS',type:'인증서'}})};
+  }
+  function issuePerson(result,TD,db,recipient){
+    const p=result.people[recipient];
+    if(!result.deferred||!Number.isInteger(recipient)||!p)throw Error('발급받을 사람을 선택해 주세요.');
+    const look=makeLook(result.fp,TD,db);
+    const automatic=choosePerson(result,db,recipient).map(main=>({main,issuer:issuersOf(main.s)[0],versions:[],look:look(p.name,main)}));
+    const fallback=p.msgs>0&&!automatic.length?participation(p,look):null;
+    return {...p,automatic,rep:automatic[0]||null,list:automatic.slice(1),fallback};
   }
   function issue(){throw Error('기관별 신청을 이용해 주세요.');}
   function snapshot(result,cards){
-    const {chat,c,fp,people,shared,battle,evals,pending,isDuo}=result;
+    const {chat,c,fp,people,shared,battle,evals,pending,isDuo,deferred}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
       version:SNAPSHOT_VERSION,cards:cards.map(({excerpt,word,domain,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
-      c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo}
+      c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo,deferred}
     }));
   }
 
@@ -1008,13 +1050,15 @@
   const SNAPSHOT_VERSION=14;
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
+    const deferred=Array.isArray(options.stories);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
     const M = c.M;
     const pilotIds=Array.isArray(options.ai?.confirmed)?new Set(options.ai.confirmed):null;
     const pilotSplit=pilotIds?aiCandidates(chat).filter(g=>g.rule==='R012'&&pilotIds.has(g.id)).map(g=>g.id):null;
     const split=splitCounts(chat,options.ai?.R012??pilotSplit);
     M.forEach((p,i)=>{p.splitConfirmed=split?split[i]:null;});
-    M.forEach((p, i) => { p.joined = c.sessions.filter((s) => s.members.has(i)).length; });
+    M.forEach(p=>{p.joined=0;});
+    for(const session of c.sessions)for(const member of session.members)M[member].joined++;
     const ctx = { total: c.room.total, kkTotal: M.reduce((a, p) => a + p.kk, 0), sessions: c.sessions.length, roomDays: c.room.days, wkDays: c.room.wkDays };
     const eligible = M.map(p=>p.msgs>=ELIGIBILITY.messages&&p.days.size>=ELIGIBILITY.days);
     // 방 지문: 처음 50개 메시지의 작성자 순서 + 시각, 비밀값 섞어서
@@ -1072,6 +1116,10 @@
       for(let i=evals.length-1;i>=0;i--)if(evals[i].s.id===rule)evals.splice(i,1);
       evals.push(...r.evals);if(r.complete)aiFinished.add(rule);
     }
+    if(deferred){
+      for(const e of options.stories)if(eligible[e.target])evals.push(e);
+      for(const e of evals)if(typeof e.target==='number')e.s=recapSpec(e);
+    }
     stage(3);
     // Rarity is a configured prior, not a chatroom qualification rate.
     for(const e of evals){
@@ -1106,10 +1154,11 @@
       if(note)e.roomNote=note;
       return !note;
     }),awards=[];
-    for(let i=0;i<QUOTAS.commendations;i++){const e=select(passedAll.filter(e=>e.s.type==='표창장'),true);if(e)awards.push(e);}
+    const commendations=passedAll.filter(e=>e.s.type==='표창장'&&(!deferred||typeof e.target!=='number'));
+    for(let i=0;i<QUOTAS.commendations;i++){const e=select(commendations,true);if(e)awards.push(e);}
     // Within each round, compare qualified evidence across the available recipients.
     const personal=passedAll.filter(e=>typeof e.target==='number');
-    const order=M.map((_,i)=>i).filter(i=>eligible[i]);
+    const order=deferred?[]:M.map((_,i)=>i).filter(i=>eligible[i]);
     for(const type of ['인증서','질병','인증서','인증서']){
       const remaining=new Set(order);
       while(remaining.size){
@@ -1128,12 +1177,7 @@
       if(selected.length){
         res.automatic=selected.sort(sortE).map(card);res.rep=res.automatic[0];res.list=res.automatic.slice(1);
       }
-      if(res.msgs>0&&!res.automatic.some(c=>c.main.s.type==='인증서')){
-        res.fallback={kind:eligible[i]?'default':'observer',title:'대화 참여 인증서',issuer:'단톡방 인사처',type:'인증서',
-          copy:'이 방의 대화에 참여한 기록을 인증합니다.',stats:[['메시지',res.msgs],['활동일',res.days+'일']],
-          reason:'메시지 1개 이상이 기록된 참여자'};
-        res.fallback.look=look(name,{s:{id:eligible[i]?'DEF':'OBS',type:'인증서'}});
-      }
+      if(!deferred&&res.msgs>0&&!res.automatic.some(c=>c.main.s.type==='인증서'))res.fallback=participation(res,look);
       return res;
     });
     stage(4);
@@ -1145,8 +1189,8 @@
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
     stage(5);
-    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:PENDING.AI.filter(id=>!aiFinished.has(id)),DATA:PENDING.DATA},isDuo};
-    result.applyIssuer=issuer=>applyIssuer(result,TD,db,issuer);
+    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:PENDING.AI.filter(id=>!aiFinished.has(id)),DATA:PENDING.DATA},isDuo,...(deferred?{deferred:true}:{})};
+    result.applyIssuer=(issuer,recipient)=>applyIssuer(result,TD,db,issuer,recipient);
     return result;
   }
 
@@ -1182,6 +1226,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuePerson, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);
