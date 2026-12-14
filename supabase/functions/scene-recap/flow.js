@@ -40,10 +40,10 @@ Use the same format for every award.`;
   const aliasPattern = /^P[1-9]\d*$/;
   const increment = (map,key) => map[key] = (map[key]||0)+1;
 
-  function prepare(csv) {
+  function prepare(csv, {participantNames}={}) {
     const header = csv.shift();
     if (header?.join(',') !== 'Date,User,Message') return null;
-    const names = [...new Set(csv.map(r=>r[1]).filter(Boolean))];
+    const names = [...new Set((participantNames||csv.map(r=>r[1])).filter(Boolean))];
     if (!names.length || names.length>350) return null;
     const aliases = new Map(names.map((name,i)=>[name,'P'+(i+1)]));
     const pattern = new RegExp(names.slice().sort((a,b)=>b.length-a.length).map(escapeRegex).join('|'),'g');
@@ -52,7 +52,7 @@ Use the same format for every award.`;
     for (const [i,row] of csv.entries()) {
       const [date,name,source] = row;
       if (source === 'The message has been deleted.' && (!name||!date)) facts.deleted++;
-      if (!name || typeof source!=='string' || !datePattern.test(date)) continue;
+      if (!aliases.has(name) || typeof source!=='string' || !datePattern.test(date)) continue;
       const who = aliases.get(name);
       let text = source.trim().replace(pattern,n=>aliases.get(n));
       for (const [re,replacement] of redactions) text = text.replace(re,replacement);

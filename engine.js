@@ -1022,9 +1022,9 @@
       const spec=root.Recap?.catalog[card.award];
       if(!spec||!card.recipients?.length)return [];
       const evidence=card.evidence;
-      const main={s:{...spec,name:card.title,copy:card.citation,shareCopy:'대화 장면을 바탕으로 이 상을 수여합니다.'},
+      const main={s:{...spec,name:card.title,copy:'대화 장면을 바탕으로 이 상을 수여합니다.'},
         it:{kind:'story'},stats:evidence?.stats||[['대화 날짜',card.dates.join(' · ')]]};
-      return [{main,issuer:spec.issuers,scene:true,quote:card.quote,evidence,name:card.recipients.join(' · '),look:look(String(index),main)}];
+      return [{main,issuer:spec.issuers,scene:true,quote:card.quote,citation:card.citation,evidence,name:card.recipients.join(' · '),look:look(String(index),main)}];
     });
   }
   function issueHighlights(result,TD,db){
@@ -1045,12 +1045,12 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=15;
+  const SNAPSHOT_VERSION=16;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
     const fp=fnv('ibang-salt|'+chat.msgs.slice(0,50).map(m=>m.a+'@'+m.t).join(',')).toString(16);
-    const {evals,quoteFor}=recap.analyze(chat,{deadline,withQuotes});
+    const {evals,quoteFor,citationFor,windowFor}=recap.analyze(chat,{deadline,withQuotes});
     stage(3);
     const people=chat.people.map((name,i)=>({name,i,msgs:M[i].msgs,days:M[i].days.size,eligible:M[i].msgs>0,
       evals:recap.choose(evals,i),rep:null,list:[],automatic:[],fallback:null}));
@@ -1058,13 +1058,23 @@
     const look=makeLook(fp,TD,db);
     const shared=recap.choose(evals,'room').map(main=>({main,issuer:main.s.issuers,look:look('room',main)}));
     const highlights=recap.highlights(evals);
+    const selected=[...new Set([...highlights,...people.flatMap(p=>p.evals)])];
     const battle=isDuo&&M.every(m=>m.msgs>=ELIGIBILITY.messages&&m.days.size>=ELIGIBILITY.days)?verdict(M,c,chat):null;
     stage(5);
     const quotes=quoteFor?Object.fromEntries(people.flatMap(p=>p.evals.length
       ?p.evals.map(e=>[e.s.id+'/'+p.i,quoteFor(e)])
       :p.msgs?[['C00/'+p.i,quoteFor(null,p.i)]]:[]).concat(highlights.map(e=>[e.s.id+'/'+e.target,quoteFor(e)]),
         shared.map(({main})=>[main.s.id+'/room',quoteFor(main)]))):undefined;
-    return {chat,c,fp,people,shared,battle,evals,highlights,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true,...(quotes?{quotes}:{})};
+    const citations=citationFor?Object.fromEntries(selected.flatMap(e=>{
+      const copy=citationFor(e);
+      return copy?[[e.s.id+'/'+e.target,copy]]:[];
+    })):undefined;
+    const scenePlan=windowFor?selected.flatMap(e=>{
+      const rows=windowFor(e);
+      return rows?[{award:e.s.id,target:e.target,rows}]:[];
+    }):undefined;
+    return {chat,c,fp,people,shared,battle,evals,highlights,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true,
+      ...(quotes?{quotes,citations,scenePlan}:{})};
   }
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);

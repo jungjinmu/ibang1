@@ -67,6 +67,7 @@
         meter('최고 영업일', facts.text('메시지'), peak, scale) + meter('활동일 평균', facts.text('활동일 평균'), average, scale)];
     }
   };
+  charts.C17=charts.C02;
 
   function sceneChart(id, detail) {
     const story = window.SceneAwards?.labels[detail.sceneType];

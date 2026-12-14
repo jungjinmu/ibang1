@@ -13,10 +13,13 @@
     ['C07','그 얘기가 왜 여기서 나와상','인증서','국립채팅언어원','취침·기상 시각을 함께 말한 뒤 5분·12메시지 안에 다른 참여자가 기술 용어로 반응'],
     ['C08','말은 그렇게 했지만상','인증서','대화취향조사원','퀴즈 제안에서 다른 참여자의 추측을 거쳐 제안자가 답을 공개하거나, 게임 제안과 시작 재확인 사이에 다른 안건이 등장'],
     ['C09','한 정거장 더 갑니다상','인증서','디지털기록관리청','정류장·역을 지나쳤다는 언급과 5분·14메시지 안에 같은 사람이 남긴 이동 결과'],
-    ['C10','단톡 최고 영업일상','표창장','디지털기록관리청','방의 일별 메시지가 최고인 날, 2명 이상이 합계 20개 이상 발신'],
     ['C11','순간이동 출석상','인증서','단톡방 인사처','도착 기록 뒤 위치 확인과 서로를 찾았다는 기록'],
     ['C12','조식 안건 심의상','인증서','대화취향조사원','같은 날 조식을 선호한다는 말과 조식을 제외하자는 말'],
-    ['C13','첫 과목은 밥상','인증서','대화취향조사원','시험 자료를 보낸 사람이 같은 날 식사 후 공부를 제안']
+    ['C13','첫 과목은 밥상','인증서','대화취향조사원','시험 자료를 보낸 사람이 같은 날 식사 후 공부를 제안'],
+    ['C14','약속 정정 공고상','인증서','대화취향조사원','시간을 정한 뒤 다른 참여자가 변경을 제안하고 최초 제안자가 수락'],
+    ['C15','추천인 바로 교체상','인증서','ㅋㅋ학회','추천에 다른 참여자가 이의를 제기한 뒤 추천자가 동의하거나 원래 제안을 거둠'],
+    ['C16','기념일 환불 창구상','인증서','단톡금융감독원','기념일을 언급한 사람이 같은 날 교환권·상품권의 만료·미사용·환불을 언급'],
+    ['C17','단톡 사전 등재상','인증서','ㅋㅋ학회','같은 표현을 2명 이상이 서로 다른 3일 이상에 총 5회 이상 보냈고 수상자가 2회 이상 사용']
   ];
   const catalog=Object.freeze(Object.fromEntries(entries.map(([id,name,type,issuers,crit])=>
     [id,Object.freeze({id,name,type,issuers,crit})])));
@@ -43,7 +46,7 @@
     payment:/^정산 내용을 확인해주세요\.[\s\S]*?정산금액\s*:\s*[\d,]+\s*원/u
   };
   const OUTSIDE_NOISE=/공사장|공사\s*소리|층간\s*소음|스피커\s*음량|콘서트장|노래방|도로\s*소음/u;
-  const LIMIT=3;
+  const LIMIT=5;
   const timeOf=m=>Number.isInteger(m.second)?m.t+m.second/60:m.t;
   const since=(end,start)=>Math.max(0,Math.round(end-start));
   const minutes=m=>m>=60?(Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'')):m+'분';
@@ -81,33 +84,18 @@
   function staticCandidates(chat,expired,bind,firstMessages){
     const best=new Map(),photos=chat.people.map(()=>0);
     const firstPhotos=[];
-    let count=0,lastDay=null,winner=null,activeDays=0,firstForDay=null;
-    const authors=new Set();
-    const flush=()=>{
-      if(!count)return;
-      activeDays++;
-      if(!winner||count>winner.count)winner={count,day:lastDay,authors:authors.size,first:firstForDay};
-    };
     for(let i=0;i<chat.msgs.length;i++){
       if((i&2047)===0&&expired())return best;
-      const m=chat.msgs[i],day=dayOf(m.t);
-      if(day!==lastDay){flush();lastDay=day;count=0;authors.clear();firstForDay=null;}
-      count++;
-      authors.add(m.a);
+      const m=chat.msgs[i];
       if(firstMessages){
         const first=firstMessages[m.a];
         if(first==null||(chat.msgs[first].type!=='text'&&m.type==='text'))firstMessages[m.a]=i;
-        if(firstForDay==null||(chat.msgs[firstForDay].type!=='text'&&m.type==='text'))firstForDay=i;
       }
       if(m.type==='photo'){
         photos[m.a]+=m.photoCount??1;
         if(firstMessages&&firstPhotos[m.a]==null&&m.photoCount!==0)firstPhotos[m.a]=i;
       }
     }
-    flush();
-    if(winner?.authors>=2&&winner.count>=20)best.set('C10/room',bind(hit('C10','room',.86,[['기록 날짜',dateLabel(winner.day)],['메시지',winner.count],
-      ['참여 인원',winner.authors+'명'],['활동일 평균',Math.round(chat.msgs.length*10/activeDays)/10]],
-      '하루에 '+n(winner.count)+'건. 카톡방이 그날만큼은 연장 영업을 했습니다.'),[winner.first]));
     photos.forEach((count,i)=>{
       if(count>=10)best.set('C03/'+i,bind(hit('C03',i,.63,[['확인된 사진',count]],
         '사진 '+n(count)+'장. 단톡방 사진첩 편집권을 드립니다.'),[firstPhotos[i]]));
@@ -127,11 +115,14 @@
   }
   function analyze(chat,{deadline=Infinity,now=()=>performance.now(),withQuotes=false}={}){
     const expired=()=>now()>=deadline;
-    const evidence=withQuotes?new WeakMap():null,firstMessages=withQuotes?[]:null;
+    const evidence=withQuotes?new WeakMap():null,privateCopy=withQuotes?new WeakMap():null;
+    const windows=withQuotes?new WeakMap():null,firstMessages=withQuotes?[]:null;
     const bind=(candidate,refs)=>{if(evidence)evidence.set(candidate,refs);return candidate;};
     const staticHits=staticCandidates(chat,expired,bind,firstMessages);
     const output=(complete,hits)=>({complete,evals:[...hits.values()],...(evidence?{
-      quoteFor:(candidate,person)=>quoteRows(chat,candidate?evidence.get(candidate):[firstMessages[person]])
+      quoteFor:(candidate,person)=>quoteRows(chat,candidate?evidence.get(candidate):[firstMessages[person]]),
+      citationFor:candidate=>privateCopy.get(candidate),
+      windowFor:candidate=>windows.get(candidate)
     }:{})});
     const finishStatic=()=>output(false,staticHits);
     if(expired())return finishStatic();
@@ -173,21 +164,26 @@
       if(p.payments)add(hit('C04',i,.79,[['확인된 정산 알림',p.payments],['첫 등록 날짜',formatDate(p.firstPayment)]],
         '연말까지 기다리지 않고 정산 알림 '+n(p.payments)+'건을 접수했습니다.'),[{kind:'payment',index:p.paymentIndex}]);
     });
-    let meme=null,checked=0;
+    const memes=new Map();
+    let checked=0;
     for(const [word,r] of lexical){
       if((checked++&1023)===0&&expired())return finishStatic();
       if(r.count<5||r.days.size<3||r.people.size<2)continue;
       const rare=Math.min(...Array.from(word,c=>syllables.get(c.charCodeAt(0))||1));
       const rank=r.count**2/rare;
-      if(!meme||rank>meme.rank)meme={...r,rank,word};
-    }
-    if(meme){
-      const days=[...meme.days];
-      for(const [i,uses] of meme.people){
-        if(uses>=2)add(hit('C02',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',uses],
-          ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
-          n(meme.people.size)+'명이 돌려 쓴 표현입니다. 이 정도면 단톡방 사전에 올려도 되겠습니다.'),[{kind:'text',text:meme.word}]);
+      for(const [person,uses] of r.people){
+        if(uses<2)continue;
+        const weight=rank*uses/r.count;
+        if(weight>(memes.get(person)?.weight??0))memes.set(person,{...r,weight,word,uses});
       }
+    }
+    for(const [i,meme] of memes){
+      const days=[...meme.days];
+      const candidate=hit('C17',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',meme.uses],
+          ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
+          n(meme.people.size)+'명이 돌려 쓴 표현입니다. 이 정도면 단톡방 사전에 올려도 되겠습니다.');
+      add(candidate,[{kind:'text',text:meme.word}]);
+      privateCopy?.set(candidate,'「'+meme.word+'」 '+n(meme.count)+'회 중 '+n(meme.uses)+'회가 이분 몫. 단톡방 사전이 나온다면 이 항목에는 이름을 올리겠습니다.');
     }
     function scenes(seeds,visit){
       for(let j=0;j<seeds.length;j++){
@@ -249,15 +245,23 @@
       const aggregate=previous&&['C01','C04'].includes(scene.award)?previous.stats:[];
       const candidate=hit(scene.award,scene.target,scene.score,[...scene.stats,...aggregate],scene.copy,scene.sequence);
       candidate.s={...candidate.s,crit:scene.criterion,sceneType:scene.sceneType,steps:scene.steps,sceneRank:scene.rank};
+      if(scene.citation)privateCopy?.set(candidate,scene.citation);
+      windows?.set(candidate,scene.rows);
       hits.set(scene.award+'/'+scene.target,bind(candidate,scene.quotes.map(quote=>({...quote,kind:'text'}))));
     }
     return output(true,hits);
   }
   function choose(evals,person){
     const sorted=evals.filter(e=>e.target===person).sort((a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id));
-    const chosen=sorted.slice(0,LIMIT);
+    const chosen=[], beats=new Set();
+    for(const e of sorted){
+      if(e.s.sceneType&&beats.has(e.sequence))continue;
+      chosen.push(e);
+      if(e.s.sceneType)beats.add(e.sequence);
+      if(chosen.length===LIMIT)break;
+    }
     if(chosen.length===LIMIT&&chosen.every(e=>e.s.sceneType)){
-      const recurring=sorted.find(e=>!e.s.sceneType&&['C01','C02','C03','C04'].includes(e.s.id));
+      const recurring=sorted.find(e=>!e.s.sceneType&&['C01','C03','C04','C17'].includes(e.s.id));
       if(recurring)chosen[LIMIT-1]=recurring;
     }
     return chosen;
@@ -279,7 +283,7 @@
     const ordered=chosen.sort((a,b)=>b.score-a.score||a.s.id.localeCompare(b.s.id)||a.sequence-b.sequence);
     const seen=new Set(),entries=[];
     for(const e of ordered){
-      if(seen.has(e.s.id))continue;
+      if(!/^C0\d$/.test(e.s.id)||seen.has(e.s.id))continue;
       const facts=e.stats.flatMap(([key,value])=>{
         const kind=factKinds[key],digits=/^(\d+)(?:명|일|초|번째 메시지)?$/u.exec(String(value));
         return kind&&digits?[{kind,value:Number(digits[1])}]:[];

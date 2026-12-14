@@ -4,6 +4,7 @@ const Recap=require('./recap.js');
 const Engine=require('./engine.js');
 const Parser=require('./parse.js');
 const SceneAwards=require('./scene-awards.js');
+const AB=require('./supabase/functions/scene-recap/flow.js');
 global.window={};
 require('./data.js');
 const {TD}=window;
@@ -42,7 +43,13 @@ lines.push(
  '2026-01-06 12:00:00,Synthetic A,조식은 필수',
  '2026-01-06 13:05:00,Synthetic B,조식은 포기하고 자자',
  '2026-01-07 12:00:00,Synthetic A,File: 기말고사자료-SYNTHETIC.pdf',
- '2026-01-07 14:00:00,Synthetic A,밥부터 먹고 공부하자'
+ '2026-01-07 14:00:00,Synthetic A,밥부터 먹고 공부하자',
+ '2026-01-08 13:00:00,Synthetic A,6시에 만나자',
+ '2026-01-08 13:00:10,Synthetic B,6시 말고 7시는 어때',
+ '2026-01-08 13:00:20,Synthetic A,좋아',
+ '2026-01-08 16:00:00,Synthetic A,이 식당 추천해',
+ '2026-01-08 16:00:05,Synthetic B,그건 좀 별로',
+ '2026-01-08 16:00:15,Synthetic A,추천 취소'
 );
 const chat=Parser.parse([{name:'synthetic.csv',text:lines.join('\n')}],'kakao');
 const db={serials:{},counter:0},computed=Engine.compute(chat);
@@ -53,34 +60,34 @@ assert.ok(result.recap);
 assert.equal(result.people.find(p=>p.name==='Synthetic C').msgs,1);
 assert.deepEqual(chat.membership,[{a:0,kind:'enter',second:43210},{a:0,kind:'leave',second:43271}]);
 const award=(id,name)=>result.evals.find(e=>e.s.id===id&&(name==null||chat.people[e.target]===name));
-for(const id of ['C01','C02','C03','C04','C05','C06','C07','C08','C09','C10','C11','C12','C13'])assert.ok(award(id),id);
+for(const id of ['C01','C02','C03','C04','C05','C06','C08','C09','C11','C12','C13','C14','C15','C17'])assert.ok(award(id),id);
+assert.equal(award('C10'),undefined);
+assert.deepEqual(result.shared,[]);
 assert.deepEqual(award('C06','Synthetic C').stats.at(-1),['기록상 체류','61초']);
 assert.deepEqual(award('C04','Synthetic A').stats[0],['확인된 정산 알림',1]);
 assert.deepEqual(award('C03','Synthetic B').stats[0],['확인된 사진',12]);
-for(const name of ['Synthetic A','Synthetic B'])assert.ok(award('C01',name)&&award('C02',name));
-const memeFacts=Object.fromEntries(award('C02','Synthetic A').stats);
+for(const name of ['Synthetic A','Synthetic B'])assert.ok(award('C01',name)&&award('C17',name));
+const memeFacts=Object.fromEntries(award('C17','Synthetic A').stats);
 assert.equal(memeFacts['사용일'],'3일');
 assert.equal(memeFacts['첫 사용일'],'1월 1일');
 assert.equal(memeFacts['마지막 사용일'],'1월 3일');
-assert.equal(Object.fromEntries(award('C07').stats)['장면 경과'],'1분');
+assert.equal(Object.fromEntries(result.evals.find(e=>e.s.sceneType==='technical_analogy').stats)['장면 경과'],'1분');
 assert.equal(Object.fromEntries(award('C09').stats)['장면 경과'],'1분');
 assert.equal(Object.fromEntries(award('C11').stats)['장면 경과'],'24초');
-const busyDay=Object.fromEntries(award('C10').stats);
-assert.equal(busyDay['참여 인원'],'3명');
-assert.ok(busyDay['활동일 평균'] < busyDay['메시지']);
 const evidence=Recap.analyze(chat,{withQuotes:true});
 for(const card of evidence.evals)assert.ok(evidence.quoteFor(card).length,card.s.id);
 const quote=id=>evidence.quoteFor(evidence.evals.find(e=>e.s.id===id));
-assert.deepEqual(quote('C02'),[{text:'구름콕'}]);
+assert.deepEqual(evidence.quoteFor(evidence.evals.find(e=>e.s.id==='C17')),[{text:'구름콕'}]);
 assert.deepEqual(quote('C03'),[{event:'photo',count:4}]);
 assert.deepEqual(quote('C06'),[{event:'enter',at:'12:00:10'},{event:'leave',at:'12:01:11'}]);
-assert.deepEqual(quote('C07').map(x=>x.text),['1시에 자서 9시에 일어났어','수면 평행이동']);
+assert.deepEqual(evidence.quoteFor(evidence.evals.find(e=>e.s.sceneType==='technical_analogy')).map(x=>x.text),
+  ['1시에 자서 9시에 일어났어','수면 평행이동']);
 assert.deepEqual(quote('C08').map(x=>x.text),['나 지금 뭐 먹게?','붕어빵인가?','정답은 호떡']);
 assert.deepEqual(quote('C11').map(x=>[x.role,x.text]),[
   ['setup','도착했어!'],['reply','어딘데?'],['payoff','드디어 너 찾았다']
 ]);
 assert.deepEqual(quote('C13').map(x=>x.text),['File: 기말고사자료-SYNTHETIC.pdf','밥부터 먹고 공부하자']);
-for(const person of result.people)assert.ok(person.evals.length<=3);
+for(const person of result.people)assert.ok(person.evals.length<=5);
 assert.ok(result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
 assert.equal(Engine.issuerOptions(result,db,0).length,0);
 assert.throws(()=>Engine.applyIssuer(result,TD,db,'국립채팅언어원',0));
@@ -107,7 +114,16 @@ assert.doesNotMatch(JSON.stringify(snap),/비밀 시험 문장|구름콕|정답�
 const live=Engine.runRecap(chat,TD,{serials:{},counter:0},{computed,withQuotes:true});
 assert.ok(Object.values(live.quotes).some(rows=>rows.some(x=>x.text==='구름콕')));
 for(const card of live.highlights)assert.ok(live.quotes[card.s.id+'/'+card.target].some(quote=>quote.role));
-assert.doesNotMatch(JSON.stringify(Engine.snapshot(live,[])),/구름콕|"quotes"|드디어 너 찾았다/);
+assert.match(Object.values(live.citations).join('\n'),/골목|찾았다/);
+assert.doesNotMatch(JSON.stringify(Engine.snapshot(live,[])),/구름콕|"quotes"|드디어 너 찾았다|"scenePlan"|"citations"/);
+const outbound=SceneAwards.writingPacket(chat,live.scenePlan,AB.prepare);
+assert.ok(outbound.packet.messages.length<chat.msgs.length);
+assert.equal(AB.chunks(outbound.packet.messages).length,1);
+assert.doesNotMatch(JSON.stringify(outbound.packet),/Synthetic A|Synthetic B|Synthetic C|비밀 시험 문장/);
+const finder=chat.people.indexOf('Synthetic B');
+const matched=SceneAwards.assignDrafts([{award:'C06',quote:'드디어 너 찾았다',dates:['2026-01-05'],recipients:['P'+(finder+1)],citation:'확인된 문구'}],outbound);
+assert.equal(matched['C11/'+finder],'확인된 문구');
+assert.equal(Object.keys(matched).length,1);
 assert.deepEqual(Recap.analyze(chat,{deadline:1,now:()=>1}).evals,[]);
 
 const paired={room:{name:'관측'},people:['가','나'],msgs:[

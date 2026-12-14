@@ -29,6 +29,12 @@
   const OBSERVE=/많네|많다|시끄럽네|시끄러워|시끄럽다|예상대로/u;
   const MILESTONE=/(?:백|100|200|300)\s*일|기념일|\d+\s*주년/u;
   const VOUCHER=/(?:교환권|기프티콘|상품권).{0,35}(?:환불|만료|안\s*써|까먹)/u;
+  const APPOINT=/\d{1,2}\s*시(?:\s*반|\s*\d{1,2}\s*분)?(?:에|쯤|까지)?\s*(?:만나|보자|집합)/u;
+  const RESCHEDULE=/(?:말고|대신|바꾸|미루|당기).{0,16}\d{1,2}\s*시|\d{1,2}\s*시.{0,16}(?:로\s*바꾸|는\s*어때|로\s*미루)/u;
+  const AGREE=/^(?:응|ㅇㅋ|오케이|좋아|그래|알겠어|그러자)(?:[\s!.~]|$)|그렇게\s*(?:하자|해)/u;
+  const RECOMMEND=/추천(?:해|함|할게)|이거\s*(?:꼭|진짜)\s*(?:봐|먹어|해)/u;
+  const OBJECTION=/별로|싫어|비추|그건\s*좀|왜\s*굳이/u;
+  const WALKBACK=/취소|그럼\s*(?:빼|하지\s*말|안\s*해)|(?:그래|맞아).{0,12}(?:별로|비추)/u;
   const JOIN=/^.+ invited (P[1-9]\d*)\.$|^(P[1-9]\d*) joined this chatroom\.$/u;
   const LEAVE=/^(P[1-9]\d*) left this chatroom\.$/u;
   const encoder=new TextEncoder();
@@ -213,6 +219,18 @@
           add('travel_mishap',{setup:i,payoff,reaction},[[i,Math.max(payoff,reaction)]],
             {anchor:.94,specificity:.86,reaction:reaction>=0?.95:.65});
         }
+      }
+      if(APPOINT.test(t.text)){
+        const reply=near(i,both(different(i),textMatch(RESCHEDULE)),{minutes:10,limit:12});
+        const payoff=reply<0?-1:near(reply,both(same(i),textMatch(AGREE)),{minutes:5,limit:6});
+        if(payoff>=0)add('appointment_revision',{setup:i,reply,payoff},[[i,payoff]],
+          {anchor:.89,specificity:.9,reaction:.72});
+      }
+      if(RECOMMEND.test(t.text)){
+        const reply=near(i,both(different(i),textMatch(OBJECTION)),{minutes:5,limit:8});
+        const payoff=reply<0?-1:near(reply,both(same(i),textMatch(WALKBACK)),{minutes:3,limit:6});
+        if(payoff>=0)add('recommendation_reversed',{setup:i,reply,payoff},[[i,payoff]],
+          {anchor:.9,specificity:.88,reaction:.8});
       }
       if(MILESTONE.test(t.text))milestones.push(i);
       if(VOUCHER.test(t.text))vouchers.push(i);

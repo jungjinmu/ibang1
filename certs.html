@@ -7,7 +7,7 @@
 <meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
-<script src="quote-handoff.js?v=2"></script>
+<script src="quote-handoff.js?v=3"></script>
 <script>const pendingRecapQuotes = IBQuoteHandoff.receive().catch(() => null);</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -198,18 +198,18 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261215-scenes2"></script>
+<script src="engine.js?v=20261215-personal1"></script>
 <script src="scene-seeds.js?v=1"></script>
-<script src="scene-selector.js?v=1"></script>
-<script src="scene-awards.js?v=1"></script>
-<script src="recap.js?v=4"></script>
+<script src="scene-selector.js?v=2"></script>
+<script src="scene-awards.js?v=2"></script>
+<script src="recap.js?v=5"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261212-issuance1"></script>
-<script src="recap-viz.js?v=2"></script>
+<script src="recap-viz.js?v=3"></script>
 <script src="lab-artwork.js?v=2"></script>
-<script src="ticket.js?v=20261215-scenes2"></script>
+<script src="ticket.js?v=20261215-personal1"></script>
 <script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261215-scenes2"></script>
+<script src="capture.js?v=20261215-personal1"></script>
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
@@ -220,11 +220,12 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room(), seedAdd: { group: 0, duo: 0 }, person: 0, debug: false };
   let db,pool='test';
-  let R = null, activePerson=null, selectionPending=false, privateQuotes=null, sceneDeck=[], localHighlights=[];
+  let R = null, activePerson=null, selectionPending=false, privateQuotes=null, privateCitations=null;
+  let sceneDeck=[], localHighlights=[], showAI=false;
   const ser = (n) => '제 2026-' + String(n).padStart(7, '0') + '호';
   async function exec() {
     let chat;
-    sceneDeck=[];localHighlights=[];
+    sceneDeck=[];localHighlights=[];showAI=false;
     if(st.room==='upload'){
       const row=await IB.readSession();
       if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-14a','통계에서 심사 다시 시작');return false;}
@@ -233,6 +234,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       R=row.snapshot.result;
       const incoming=await pendingRecapQuotes;
       privateQuotes=incoming?.quotes||incoming;
+      privateCitations=incoming?.citations;
       if(incoming?.scenes?.length){
         await IB.withIssuanceDB(pool,ledger=>{
           sceneDeck=E.issueScenePack(R,TD,ledger,incoming.scenes);
@@ -246,6 +248,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
         const deadline=performance.now()+9000,computed=E.compute(chat);
         R=E.runRecap(chat,TD,ledger,{computed,deadline,withQuotes:true});
         privateQuotes=R.quotes;
+        privateCitations=R.citations;
         if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없습니다.');
         db=ledger;
       });
@@ -282,7 +285,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       B.hidden = false;
     } else B.hidden = true;
     const highlightButton=R.highlights?.length>1?'<button type="button" data-highlights aria-pressed="'+Boolean(localHighlights.length)+'">올해의 대화 장면<small>'+R.highlights.length+'장</small></button>':'';
-    document.getElementById('people').innerHTML = highlightButton+R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일</small></button>').join('');
+    const aiButton=sceneDeck.length?'<button type="button" data-ai-pack aria-pressed="'+showAI+'">AI가 고른 장면<small>'+sceneDeck.length+'장</small></button>':'';
+    document.getElementById('people').innerHTML = highlightButton+aiButton+R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일</small></button>').join('');
   }
   // TODO(design): distinguish automatic documents from room-wide issuer applications.
   // Keep all issued documents inline; person selector changes personal documents only.
@@ -297,9 +301,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const rid=m?m.s.id:x.rid||'';
     const quoteKey=rid+'/'+(m?.target??activePerson?.i);
     if(privateQuotes?.[quoteKey]?.length)detail.quotes=privateQuotes[quoteKey];
+    if(privateCitations?.[quoteKey])detail.privateCopy=privateCitations[quoteKey];
     if(m?.s.sceneType){detail.sceneType=m.s.sceneType;detail.steps=m.s.steps;}
     if(x.scene){
       detail.scene=true;
+      detail.privateCopy=x.citation;
       detail.crit=x.evidence?.criterion||'내보낸 대화에서 선택한 장면';
       detail.sceneType=x.evidence?.sceneType;
       detail.steps=x.evidence?.steps;
@@ -380,8 +386,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261214-recap1'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() {
     syncUrl();renderTop();
-    document.getElementById('people').hidden=Boolean(sceneDeck.length);
-    const deck=sceneDeck.length?sceneDeck:localHighlights;
+    document.getElementById('people').hidden=false;
+    const deck=showAI?sceneDeck:localHighlights;
     if(deck.length){
       visibleDocs=[];
       document.querySelector('header h1').textContent='인증서 발급 완료';
@@ -391,7 +397,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       }
       const row=document.getElementById('rep');
       row.closest('section').hidden=false;
-      document.getElementById('repLbl').textContent='올해의 대화 장면 · '+deck.length+'장';
+      document.getElementById('repLbl').textContent=(showAI?'AI가 고른 장면':'올해의 대화 장면')+' · '+deck.length+'장';
       document.getElementById('repWhy').textContent='';
       row.innerHTML=deck.map(card=>inlineTicket(card,card.name)).join('');
       return;
@@ -421,6 +427,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const index=Number(button.dataset.i),result=R,scope=pool;
     selectionPending=true;
     try{
+      if(button.hasAttribute('data-ai-pack')){
+        showAI=true;localHighlights=[];activePerson=null;st.person=null;
+        renderAll();
+        return;
+      }
       if(button.hasAttribute('data-highlights')){
         const issued=await IB.withIssuanceDB(scope,ledger=>{
           if(result!==R)return null;
@@ -430,7 +441,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
           return cards;
         });
         if(!issued||result!==R)return;
-        localHighlights=issued;activePerson=null;st.person=null;
+        localHighlights=issued;showAI=false;activePerson=null;st.person=null;
         renderAll();
         return;
       }
@@ -445,7 +456,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
         if(!issued||result!==R)return;
         activePerson=issued;
       }
-      st.person=index;selectedIssuer=null;localHighlights=[];
+      st.person=index;selectedIssuer=null;localHighlights=[];showAI=false;
       renderAll();
     }catch(e){toast(e.message);}finally{selectionPending=false;}
   });
