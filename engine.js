@@ -963,14 +963,14 @@
     });
   }
   function issuedApplications(result,TD,db,recipient){
-    if(result.deferred&&(!Number.isInteger(recipient)||!result.people[recipient]))return [];
+    if(result.recap)return [];
     return Object.keys(roomApplications(result,db)).flatMap(issuer=>appliedCards(result,TD,db,issuer,recipient));
   }
   function issuerOptions(result,db,recipient){
-    if(result.deferred&&(!Number.isInteger(recipient)||!result.people[recipient]))return [];
+    if(result.recap)return [];
     const ledger=roomApplications(result,db),used=new Set(),map=new Map(),recipients=roomRecipients(result,db);
     for(const p of result.people)for(const c of p.automatic||[])used.add(p.i+'|'+trait(c.main));
-    if(result.deferred)for(const e of choosePerson(result,db,recipient,recipients))used.add(recipient+'|'+trait(e));
+
     for(const rows of Object.values(ledger))if(Array.isArray(rows))for(const r of rows){const e=result.people[r.person]?.evals.find(e=>e.s.id===r.id);if(e)used.add(r.person+'|'+trait(e));}
     for(const p of result.people){
       if(!p.eligible||(recipient!=null&&p.i!==recipient))continue;
@@ -1000,29 +1000,6 @@
     }
     return appliedCards(result,TD,db,issuer,recipient);
   }
-  const categoryByTheme={initiation:'올해의 첫마디',attendance:'올해의 출석왕',night:'올해의 새벽반',style:'올해의 말버릇',
-    volume:'올해의 채팅 폭주',laugh:'올해의 웃음 버튼',reply:'올해의 티키타카',relationship:'올해의 티키타카',
-    interest:'올해의 과몰입',organization:'올해의 총무',care:'올해의 응원봉',media:'올해의 사진첩',growth:'올해의 반전'};
-  function recapSpec(e){
-    if(e.s.category)return e.s;
-    const id=e.s.id,key=theme(e);
-    const category=id==='R023'?'올해의 침묵 파괴자':['R011','R075'].includes(id)?'올해의 장문':
-      ['R013','R041','R121'].includes(id)?'올해의 말버릇':categoryByTheme[key];
-    return {...e.s,category:category||'올해의 대화 기록'};
-  }
-  function choosePerson(result,db,recipient,recipients=roomRecipients(result,db)){
-    const p=result.people[recipient];
-    const prior=Object.values(roomApplications(result,db)).flat().filter(row=>row.person===recipient);
-    const assigned=new Set(prior.map(row=>p.evals.find(e=>e.s.id===row.id)).filter(Boolean).map(trait));
-    const used=new Set(),chosen=[];
-    const order=p.evals.filter(e=>e.pass&&!roomBlock(e,recipients)).sort((a,b)=>
-      Number(b.it.kind==='story')-Number(a.it.kind==='story')||sortE(a,b));
-    for(const e of order){
-      if(assigned.has(trait(e))||used.has(e.s.category))continue;
-      used.add(e.s.category);assigned.add(trait(e));chosen.push(e);
-    }
-    return chosen;
-  }
   function participation(p,look){
     return {kind:p.eligible?'default':'observer',title:'대화 참여 인증서',issuer:'단톡방 인사처',type:'인증서',
       copy:'이 방의 대화에 참여한 기록을 인증합니다.',stats:[['메시지',p.msgs],['활동일',p.days+'일']],
@@ -1030,27 +1007,44 @@
   }
   function issuePerson(result,TD,db,recipient){
     const p=result.people[recipient];
-    if(!result.deferred||!Number.isInteger(recipient)||!p)throw Error('발급받을 사람을 선택해 주세요.');
+    if(!result.recap||!Number.isInteger(recipient)||!p)throw Error('발급받을 사람을 선택해 주세요.');
     const look=makeLook(result.fp,TD,db);
-    const automatic=choosePerson(result,db,recipient).map(main=>({main,issuer:issuersOf(main.s)[0],versions:[],look:look(p.name,main)}));
-    const fallback=p.msgs>0&&!automatic.length?participation(p,look):null;
+    const automatic=p.evals.map(main=>({main,issuer:issuersOf(main.s)[0],versions:[],look:look(p.name,main)}));
+    const fallback=p.msgs>0&&!automatic.length?{kind:'observer',rid:'C00',title:'대화 참여 인증서',
+      issuer:'단톡방 인사처',type:'인증서',copy:'이 방의 대화에 참여한 기록을 인증합니다.',
+      stats:[['메시지',p.msgs],['활동일',p.days+'일']],reason:'기록된 메시지 1개 이상',
+      look:look(p.name,{s:{id:'C00',type:'인증서'}})}:null;
     return {...p,automatic,rep:automatic[0]||null,list:automatic.slice(1),fallback};
   }
   function issue(){throw Error('기관별 신청을 이용해 주세요.');}
   function snapshot(result,cards){
-    const {chat,c,fp,people,shared,battle,evals,pending,isDuo,deferred}=result;
+    const {chat,c,fp,people,shared,battle,evals,pending,isDuo,deferred,recap}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
       version:SNAPSHOT_VERSION,cards:cards.map(({excerpt,word,domain,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
-      c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo,deferred}
+      c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo,deferred,recap}
     }));
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=14;
+  const SNAPSHOT_VERSION=15;
+  function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{}}={}){
+    const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
+    const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
+    const fp=fnv('ibang-salt|'+chat.msgs.slice(0,50).map(m=>m.a+'@'+m.t).join(',')).toString(16);
+    const {evals}=recap.analyze(chat,{deadline});
+    stage(3);
+    const people=chat.people.map((name,i)=>({name,i,msgs:M[i].msgs,days:M[i].days.size,eligible:M[i].msgs>0,
+      evals:recap.choose(evals,i),rep:null,list:[],automatic:[],fallback:null}));
+    stage(4);
+    const look=makeLook(fp,TD,db);
+    const shared=recap.choose(evals,'room').map(main=>({main,issuer:main.s.issuers,look:look('room',main)}));
+    const battle=isDuo&&M.every(m=>m.msgs>=ELIGIBILITY.messages&&m.days.size>=ELIGIBILITY.days)?verdict(M,c,chat):null;
+    stage(5);
+    return {chat,c,fp,people,shared,battle,evals,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true};
+  }
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
-    const deferred=Array.isArray(options.stories);
     const c = options.computed || compute(chat); stage(2); const N = chat.people.length; const isDuo = N === 2;
     const M = c.M;
     const pilotIds=Array.isArray(options.ai?.confirmed)?new Set(options.ai.confirmed):null;
@@ -1116,10 +1110,6 @@
       for(let i=evals.length-1;i>=0;i--)if(evals[i].s.id===rule)evals.splice(i,1);
       evals.push(...r.evals);if(r.complete)aiFinished.add(rule);
     }
-    if(deferred){
-      for(const e of options.stories)if(eligible[e.target])evals.push(e);
-      for(const e of evals)if(typeof e.target==='number')e.s=recapSpec(e);
-    }
     stage(3);
     // Rarity is a configured prior, not a chatroom qualification rate.
     for(const e of evals){
@@ -1154,11 +1144,11 @@
       if(note)e.roomNote=note;
       return !note;
     }),awards=[];
-    const commendations=passedAll.filter(e=>e.s.type==='표창장'&&(!deferred||typeof e.target!=='number'));
+    const commendations=passedAll.filter(e=>e.s.type==='표창장');
     for(let i=0;i<QUOTAS.commendations;i++){const e=select(commendations,true);if(e)awards.push(e);}
     // Within each round, compare qualified evidence across the available recipients.
     const personal=passedAll.filter(e=>typeof e.target==='number');
-    const order=deferred?[]:M.map((_,i)=>i).filter(i=>eligible[i]);
+    const order=M.map((_,i)=>i).filter(i=>eligible[i]);
     for(const type of ['인증서','질병','인증서','인증서']){
       const remaining=new Set(order);
       while(remaining.size){
@@ -1177,7 +1167,7 @@
       if(selected.length){
         res.automatic=selected.sort(sortE).map(card);res.rep=res.automatic[0];res.list=res.automatic.slice(1);
       }
-      if(!deferred&&res.msgs>0&&!res.automatic.some(c=>c.main.s.type==='인증서'))res.fallback=participation(res,look);
+      if(res.msgs>0&&!res.automatic.some(c=>c.main.s.type==='인증서'))res.fallback=participation(res,look);
       return res;
     });
     stage(4);
@@ -1189,7 +1179,7 @@
     let battle = null;
     if (isDuo && eligible[0] && eligible[1]) battle = verdict(M, c, chat);
     stage(5);
-    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:PENDING.AI.filter(id=>!aiFinished.has(id)),DATA:PENDING.DATA},isDuo,...(deferred?{deferred:true}:{})};
+    const result={chat,c,fp,people,shared,battle,evals,pending:{AI:PENDING.AI.filter(id=>!aiFinished.has(id)),DATA:PENDING.DATA},isDuo};
     result.applyIssuer=(issuer,recipient)=>applyIssuer(result,TD,db,issuer,recipient);
     return result;
   }
@@ -1226,6 +1216,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, snapshot, issue, issuePerson, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, runRecap, snapshot, issue, issuePerson, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

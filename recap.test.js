@@ -1,0 +1,86 @@
+'use strict';
+const assert=require('node:assert/strict');
+const Recap=require('./recap.js');
+const Engine=require('./engine.js');
+const Parser=require('./parse.js');
+global.window={};
+require('./data.js');
+const {TD}=window;
+delete global.window;
+
+const lines=[
+ 'Date,User,Message',
+ '2026-01-01 12:00:10,Synthetic A,Synthetic A invited Synthetic C.',
+ '2026-01-01 12:00:25,Synthetic C,비밀 시험 문장',
+ '2026-01-01 12:01:11,Synthetic C,Synthetic C left this chatroom.',
+ '2026-01-01 12:02:10,Synthetic A,"정산 내용을 확인해주세요.\n정산금액 : 12,000원"'
+];
+for(let day=1;day<=3;day++)for(const person of ['Synthetic A','Synthetic B']){
+  const date='2026-01-0'+day;
+  for(let i=0;i<4;i++){
+    lines.push(date+' 18:0'+i+':00,'+person+',ㄱㄱ');
+    lines.push(date+' 18:0'+i+':10,'+person+',구름콕');
+  }
+  lines.push(date+' 19:00:00,'+person+',4 photos');
+}
+lines.push(
+ '2026-01-04 01:00:00,Synthetic A,1시에 자서 9시에 일어났어',
+ '2026-01-04 01:01:00,Synthetic B,수면 평행이동',
+ '2026-01-04 13:00:00,Synthetic A,여기 상당히 시끄러울 것으로 예상',
+ '2026-01-04 13:02:00,Synthetic B,확인할게',
+ '2026-01-04 15:01:00,Synthetic A,이 방 말 진짜 많네',
+ '2026-01-04 15:30:00,Synthetic B,나 지금 뭐 먹게?',
+ '2026-01-04 15:31:00,Synthetic A,붕어빵인가?',
+ '2026-01-04 15:32:00,Synthetic B,정답은 호떡',
+ '2026-01-04 15:40:00,Synthetic A,정류장을 지나버렸어',
+ '2026-01-04 15:41:00,Synthetic A,다음 정거장 도착'
+);
+const chat=Parser.parse([{name:'synthetic.csv',text:lines.join('\n')}],'kakao');
+const db={serials:{},counter:0},computed=Engine.compute(chat);
+const stages=[];
+const result=Engine.runRecap(chat,TD,db,{computed,stage:n=>stages.push(n)});
+assert.deepEqual(stages,[3,4,5]);
+assert.ok(result.recap);
+assert.equal(result.people.find(p=>p.name==='Synthetic C').msgs,1);
+assert.deepEqual(chat.membership,[{a:0,kind:'enter',second:43210},{a:0,kind:'leave',second:43271}]);
+const award=(id,name)=>result.evals.find(e=>e.s.id===id&&(name==null||chat.people[e.target]===name));
+for(const id of ['C01','C02','C03','C04','C05','C06','C07','C08','C09','C10'])assert.ok(award(id),id);
+assert.deepEqual(award('C06','Synthetic C').stats.at(-1),['기록상 체류','61초']);
+assert.deepEqual(award('C04','Synthetic A').stats[0],['확인된 정산 알림',1]);
+assert.deepEqual(award('C03','Synthetic B').stats[0],['확인된 사진',12]);
+for(const name of ['Synthetic A','Synthetic B'])assert.ok(award('C01',name)&&award('C02',name));
+for(const person of result.people)assert.ok(person.evals.length<=3);
+assert.ok(result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
+assert.equal(Engine.issuerOptions(result,db,0).length,0);
+assert.throws(()=>Engine.applyIssuer(result,TD,db,'국립채팅언어원',0));
+
+const visit=Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C'));
+assert.equal(visit.automatic[0].main.s.id,'C06');
+const serial=visit.automatic[0].look.serial;
+assert.equal(Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C')).automatic[0].look.serial,serial);
+const fallback=Engine.runRecap({room:{name:'빈 근거'},people:['가','나'],msgs:[
+ {a:0,t:0,type:'text',text:'안녕'},{a:1,t:1,type:'text',text:'안녕'}
+]},TD,{counter:0,serials:{}});
+assert.equal(Engine.issuePerson(fallback,TD,{counter:0,serials:{}},0).fallback.rid,'C00');
+const snap=Engine.snapshot(result,Engine.statsCards(chat,computed));
+assert.equal(snap.version,Engine.SNAPSHOT_VERSION);
+assert.match(JSON.stringify(snap),/"recap":true/);
+assert.doesNotMatch(JSON.stringify(snap),/비밀 시험 문장|구름콕|정답은 호떡|12,000원/);
+assert.deepEqual(Recap.analyze(chat,{deadline:1,now:()=>1}).evals,[]);
+
+const paired={room:{name:'관측'},people:['가','나'],msgs:[
+ {a:0,t:0,type:'text',text:'이 방 꽤 시끄러울 것으로 예상'},
+ {a:1,t:1,type:'text',text:'동의'},
+ {a:0,t:60,type:'text',text:'공사장 소리가 시끄럽네'}
+]};
+assert.ok(!Recap.analyze(paired).evals.some(e=>e.s.id==='C05'));
+const plan=Recap.writerPlan(result);
+assert.ok(plan.length>0&&plan.length<=8);
+assert.doesNotMatch(JSON.stringify(plan),/Synthetic|구름콕|호떡|비밀 시험 문장/);
+const candidate=plan[0],e=result.evals.find(e=>e.target===candidate.target&&e.s.id===candidate.award),copy=e.s.copy;
+Recap.applyDrafts(result,plan,[{award:candidate.award,joke:'숫자 123이나 https://example.test'}]);
+assert.equal(e.s.copy,copy);
+Recap.applyDrafts(result,plan,[{award:candidate.award,joke:'올해 대화의 전설로 기록되었습니다.'}]);
+assert.equal(e.s.copy,'올해 대화의 전설로 기록되었습니다.');
+assert.equal(e.s.shareCopy,copy);
+console.log('Evidence catalog, distinct roles, shared titles, stable local issuance, deadline and text-free storage passed');

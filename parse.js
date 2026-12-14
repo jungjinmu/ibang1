@@ -26,30 +26,36 @@ const isInvitation=s=>/^(?:초대(?:했습니다|하였습니다|되었습니다
 function classification(s){
   const a=clean(s).trim();
   if(/^(?:삭제된 메시지입니다\.?|메시지가 삭제되었습니다\.?|This message was deleted|You deleted this message|This message was unsent)$/i.test(a))return null;
-  if(/^(?:사진(?:\s*\d+장)?|동영상|파일(?::.*)?|음성메시지|<Media omitted>|<attached:.*>|image omitted|video omitted|audio omitted|document omitted|画像|写真|動画)$/i.test(a))return 'photo';
+  if(/^(?:사진(?:\s*\d+장)?|photo|\d+\s+photos?|동영상|파일(?::.*)?|음성메시지|<Media omitted>|<attached:.*>|image omitted|video omitted|audio omitted|document omitted|画像|写真|動画)$/i.test(a))return 'photo';
   if(/^(?:[\[<(（]\s*)?(?:이모티콘|스티커|emoticon|sticker(?: omitted)?|スタンプ)(?:\s*[\])>）])?$/iu.test(a))return 'emoticon';
   return 'text';
 }
 function finalize(rows,name){
   let firstObserved=null,firstMessage=null;
-  const people=[],map=new Map(),msgs=[];
+  const people=[],map=new Map(),msgs=[],membership=[];
   for(const r of rows.sort((a,b)=>(a.sortTime??a.t*60)-(b.sortTime??b.t*60))){
     if(!Number.isFinite(r.t)||!r.name)continue;
     const type=r.type||classification(r.text);if(!type)continue;
     const n=clean(r.name).trim();if(!n)continue;
     const invitation=type==='text'&&isInvitation(r.text);
-    const observed={t:r.t,name:n,type:invitation?'system':type,...(type==='text'&&!invitation?{text:Array.from(clean(r.text)).slice(0,180).join('')}:{})};
+    if(r.membership&&r.t>=0&&r.t<(END-BASE)/60000&&Number.isInteger(r.second)){
+      membership.push({name:r.membership.name,kind:r.membership.kind,second:r.t*60+r.second});
+    }
+    if(r.membership?.kind==='leave')continue;
+    const system=invitation||r.membership;
+    const observed={t:r.t,name:n,type:system?'system':type,...(type==='text'&&!system?{text:Array.from(clean(r.text)).slice(0,180).join('')}:{})};
     if(!firstObserved)firstObserved=observed;
-    if(invitation)continue;
+    if(system)continue;
     if(!firstMessage)firstMessage=observed;
     if(r.t<0||r.t>=(END-BASE)/60000)continue;
     if(!map.has(n)){map.set(n,people.length);people.push(n);}
-    const photoMatch=clean(r.text).trim().match(/^사진(?:\s*(\d+)장)?$|^(?:画像|写真|image omitted)$/i);
-    const photoCount=type==='photo'?(Number.isInteger(r.photoCount)?r.photoCount:photoMatch?Number(photoMatch[1]||1):0):undefined;
+    const photoMatch=clean(r.text).trim().match(/^사진(?:\s*(\d+)장)?$|^(?:(\d+)\s+photos?|photo|画像|写真|image omitted)$/i);
+    const photoCount=type==='photo'?(Number.isInteger(r.photoCount)?r.photoCount:photoMatch?Number(photoMatch[1]||photoMatch[2]||1):0):undefined;
     msgs.push({a:map.get(n),t:r.t,type,...(type==='text'?{text:clean(r.text)}:{}),...(type==='photo'?{photoCount}:{})});
   }
   if(msgs.length<2||people.length<2)throw Error('2026년 대화 메시지와 참여자 2명 이상이 필요합니다. 파일 형식과 날짜를 확인해 주세요.');
-  return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved,firstMessage},people,msgs};
+  const events=membership.filter(e=>map.has(e.name)).map(({name,kind,second})=>({a:map.get(name),kind,second}));
+  return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved,firstMessage},people,msgs,...(events.length?{membership:events}:{})};
 }
 function csv(s){
   const rows=[];let row=[],v='',quoted=false;
@@ -65,7 +71,20 @@ function kakaoCSV(s){
   const idx=keys=>headers.findIndex(h=>keys.includes(h));
   const di=idx(['date','datetime','time','날짜','시간','일시']), ni=idx(['user','name','sender','이름','보낸 사람','사용자']), mi=idx(['message','text','메시지','내용']);
   if(Math.min(di,ni,mi)<0)throw Error('카카오톡 CSV의 날짜/이름/메시지 열을 찾을 수 없습니다.');
-  return rows.map(r=>{const x=(r[di]||'').match(/^(\d{4}[-.\/]\s*\d{1,2}[-.\/]\s*\d{1,2})[ T]\s*(.*)$/);return {t:x?combine(date(x[1]),time(x[2])):null,name:r[ni],text:r[mi]||''};});
+  return rows.map(r=>{
+    const x=(r[di]||'').match(/^(\d{4}[-.\/]\s*\d{1,2}[-.\/]\s*\d{1,2})[ T]\s*(.*)$/);
+    const name=clean(r[ni]).trim(),text=r[mi]||'',notice=clean(text).trim();
+    const seconds=x?.[2].match(/:\d{2}:(\d{2})(?:\s*(?:AM|PM|오전|오후))?\s*$/i)?.[1];
+    const second=seconds!=null&&+seconds<60?+seconds:null,t=x?combine(date(x[1]),time(x[2])):null;
+    let membership;
+    if(name&&notice===name+' left this chatroom.')membership={kind:'leave',name};
+    else if(name&&notice===name+' joined this chatroom.')membership={kind:'enter',name};
+    else if(name&&notice.startsWith(name+' invited ')&&notice.endsWith('.')){
+      const members=notice.slice(name.length+9,-1).trim();
+      if(members&&!/ and |, /u.test(members))membership={kind:'enter',name:members};
+    }
+    return {t,name,text,second,sortTime:t==null?null:t*60+(second??0),membership};
+  });
 }
 function lines(s,format,order){
   const rows=[];let day=null,last=null;

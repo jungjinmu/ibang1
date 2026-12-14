@@ -186,7 +186,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media(max-width:600px){dialog#pick{width:calc(100% - 16px);max-width:none;max-height:calc(100dvh - 16px);margin:auto;filter:drop-shadow(0 10px 28px rgba(0,0,0,.35))}.up{padding:20.5px 18.5px 24.5px;border-radius:20px}.up::before{border-radius:17.5px}.up>.up-step,.up>.up-go,.up>.up-sample{margin-inline:-16px;padding-inline:16px}.up-step{grid-template-columns:1fr;gap:10px}.up-n{display:none}.up-b h3{margin-top:0}.apps{gap:5px}.app{font-size:11px;padding-top:9px;border-radius:12px;--y:31px}.app .ai{width:34px;height:34px;margin-bottom:8px}.app-l{height:30px;font-size:10.5px;line-height:1.1;letter-spacing:-.03em;white-space:normal;text-align:center}.up-sample{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
-<script src="i18n-content.js?v=20261211-17a"></script>
+<script src="i18n-content.js?v=20261214-recap1"></script>
 <script src="i18n.js?v=20261211-pal2"></script>
 </head>
 <body>
@@ -282,11 +282,11 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
 const T = [
-  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '대화자산운용', type: '인증서', title: '대화자산 잔고증명서', name: '지우', rid: 'R095', stats: [['누적 메시지', '4,812'], ['활동일', '301일'], ['방 안 지분', '32%'], ['최장 연속', '43일']], look: Object.assign(F('스모크'), { noise: 23, edge: 3, serial: 38412 }) } },
-  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '쌍방인증원', type: '인증서', title: '쌍방 통행 허가증', name: '서연', rid: 'R092', stats: [['보낸 메시지', '2,104'], ['받은 메시지', '2,087'], ['지분', '50 : 50'], ['차이', '17개']], look: Object.assign(F('라일락'), { noise: 47, edge: 6, serial: 38419 }) } },
-  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: '대화징계위원회', type: '고발서', title: '무의미 웃음 남발 고발장', name: '민준', rid: 'R100', stats: [['해당 건수', '31건'], ['평가 질문', '96건'], ['비율', '32%'], ['최장 연속', 'ㅋ 6회']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
-  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '답장속도측정소', type: '표창장', title: '칼답 마스터 표창장', name: '하린', rid: 'R043', stats: [['답장 중앙값', '1분'], ['응답 수', '2,140건'], ['5분 내 답장', '81%'], ['순위', '6명 중 1위']], look: Object.assign(F('크라프트'), { noise: 61, edge: 1, serial: 38433 }) } },
-  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '채팅질병관리청', type: '질병', title: '초성 통신 증후군', name: '도윤', rid: 'R113', stats: [['초성 메시지', '1,204개'], ['비율', '18%'], ['활동일', '188일'], ['중증도', '3단계']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38440, paper: true }) } }
+  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '디지털기록관리청', type: '인증서', title: '증거자료 과다제출상', name: '지우', rid: 'C03', stats: [['확인된 사진', '124장']], look: Object.assign(F('스모크'), { noise: 23, edge: 3, serial: 38412 }) } },
+  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '단톡방 인사처', type: '인증서', title: '잠깐 들렀습니다상', name: '서연', rid: 'C06', stats: [['기록상 체류', '85초']], look: Object.assign(F('라일락'), { noise: 47, edge: 6, serial: 38419 }) } },
+  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: 'ㅋㅋ학회', type: '인증서', title: '올해의 밈', name: '민준', rid: 'C02', stats: [['같은 표현이 나온 횟수', '31회'], ['사용한 사람', '3명']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
+  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '디지털기록관리청', type: '표창장', title: '단톡 최고 영업일상', name: '야식 원정대', rid: 'C10', stats: [['메시지', '536개']], look: Object.assign(F('크라프트'), { noise: 61, edge: 1, serial: 38433 }) } },
+  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '국립채팅언어원', type: '인증서', title: '두 글자 속기사상', name: '도윤', rid: 'C01', stats: [['초성 단독 응답', '304개'], ['사용일', '88일']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38440, paper: true }) } }
 ];
 const fan = document.getElementById('fan');
 fan.innerHTML = T.map((t) => '<div class="tk">' + IB.ticket(Object.assign({ room: '야식 원정대', compact: true }, t.o)) + (t.badge ? '<div class="badge">NEW 2026</div>' : '') + '</div>').join('');
@@ -355,7 +355,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261211-th1');
+    worker=new Worker('parse-worker.js?v=20261214-recap1');
     worker.onmessage=async ({data})=>{
       if(data.error&&data.failedThread&&threads){
         const t=threads.find(x=>x.id===data.failedThread);if(t)Object.assign(t,{state:'failed',error:data.error});
@@ -365,7 +365,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       if(data.threads){threads=data.threads;await ask();return;}
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
-      worker.terminate();location.href='stats.html?room=upload&v=20261214-story1';
+      worker.terminate();location.href='stats.html?room=upload&v=20261214-recap1';
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});

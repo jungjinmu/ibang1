@@ -79,6 +79,67 @@ function budgetPricing(){
  if(!model||!(input>0)||!(output>0)||Math.ceil(BUDGET_INPUT*input+BUDGET_OUTPUT*output)>BUDGET_USD_MICROS)return null;
  return {model,input,output};
 }
+
+const RECAP_TITLES:Record<string,string>={
+ C01:"두 글자 속기사상",C02:"올해의 밈",C03:"증거자료 과다제출상",C04:"정산의 정산상",
+ C05:"말이 씨가 됐습니다상",C06:"잠깐 들렀습니다상",C07:"그 얘기가 왜 여기서 나와상",
+ C08:"말은 그렇게 했지만상",C09:"한 정거장 더 갑니다상",C10:"단톡 최고 영업일상"
+};
+const RECAP_FACTS=new Set(["count","days","people","own_count","between","seconds","turns"]);
+const validJoke=(value:unknown)=>typeof value==="string"&&value.trim().length>=8&&value.length<=90&&/^[가-힣ㄱ-ㅎㅏ-ㅣ ,.?!…]+$/u.test(value);
+
+async function writeRecap(payload:any,linkToken:string|null,url:string,service:string,key:string){
+ if(!linkToken)return reply(403,{error:"test_link_required"});
+ const privateUploads=env("AI_PRIVATE_UPLOAD_ENABLED")==="true";
+ const budget=budgetPricing();
+ if(!budget)return reply(503,{error:"budget_configuration"});
+ if(payload.check===true)return reply(200,{version:6,ready:true,privateUploads});
+ if(payload.consent!==true||!RUN_ID.test(payload.runId))return reply(400,{error:"invalid_recap_request"});
+ if(payload.synthetic!==true&&!(payload.synthetic===false&&payload.privateTest===true&&payload.participantConsent===true&&privateUploads))return reply(403,{error:"consent_required"});
+ if(Object.keys(payload).some(k=>!["version","consent","synthetic","privateTest","participantConsent","runId","awards"].includes(k)))return reply(400,{error:"invalid_recap_request"});
+ if(!Array.isArray(payload.awards)||!payload.awards.length||payload.awards.length>8)return reply(400,{error:"invalid_recap_awards"});
+ const awards:{award:string,title:string,facts:{kind:string,value:number}[]}[]=[],ids=new Set<string>();
+ for(const item of payload.awards){
+  if(!item||typeof item.award!=="string"||!Object.hasOwn(RECAP_TITLES,item.award)||ids.has(item.award)||
+   Object.keys(item).some(k=>k!=="award"&&k!=="facts")||!Array.isArray(item.facts)||!item.facts.length||item.facts.length>4)
+   return reply(400,{error:"invalid_recap_awards"});
+  const facts:{kind:string,value:number}[]=[];
+  for(const f of item.facts){
+   if(!f||Object.keys(f).some(k=>k!=="kind"&&k!=="value")||!RECAP_FACTS.has(f.kind)||
+    !Number.isSafeInteger(f.value)||f.value<0||f.value>500000)return reply(400,{error:"invalid_recap_fact"});
+   facts.push({kind:f.kind,value:f.value});
+  }
+  ids.add(item.award);awards.push({award:item.award,title:RECAP_TITLES[item.award],facts});
+ }
+ const providerBody=JSON.stringify({model:budget.model,store:false,max_output_tokens:BUDGET_OUTPUT,reasoning:{effort:"low"},
+  instructions:"Write one short, affectionate Korean certificate line per supplied award. Use only these aggregate facts. Keep it funny without guessing who said anything or asserting extra events. Use Hangul and basic punctuation, 8 to 90 characters per joke, no digits, no quotes, no names, no links. The UI prints counts separately.",
+  input:JSON.stringify(awards),text:{format:{type:"json_schema",name:"recap_jokes",strict:true,
+   schema:{type:"object",properties:{jokes:{type:"object",properties:Object.fromEntries([...ids].map(id=>[id,{type:"string"}])),required:[...ids],additionalProperties:false}},required:["jokes"],additionalProperties:false}}}});
+ if(new TextEncoder().encode(providerBody).length+256>BUDGET_INPUT)return reply(422,{error:"budget_input_limit"});
+ const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+ const quota=await db.rpc("ibang_reserve_budget_ai",{p_run:payload.runId});
+ if(quota.error?.code==="P0030"||quota.data==="limited")return reply(429,{error:"daily_limit"});
+ if(quota.error)return reply(503,{error:"quota_unavailable"});
+ if(quota.data==="duplicate")return reply(409,{error:"budget_run_already_used"});
+ if(quota.data!=="reserved")return reply(429,{error:"daily_limit"});
+ const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",headers:{"Authorization":"Bearer "+key,
+  "Content-Type":"application/json"},signal:AbortSignal.timeout(25000),body:providerBody});
+ if(!response.ok)return reply(502,{error:"ai_unavailable"});
+ const result=await response.json(),inputTokens=result.usage?.input_tokens,outputTokens=result.usage?.output_tokens;
+ let usage;
+ if(Number.isSafeInteger(inputTokens)&&inputTokens>=0&&Number.isSafeInteger(outputTokens)&&outputTokens>=0){
+  const usdMicros=Math.ceil(inputTokens*budget.input+outputTokens*budget.output);
+  const written=await db.rpc("ibang_record_budget_ai_usage",{p_run:payload.runId,p_input:inputTokens,p_output:outputTokens,p_usd_micros:usdMicros});
+  usage={inputTokens,outputTokens,usdMicros,recorded:!written.error&&written.data===true};
+ }
+ if(result.status!=="completed")return reply(502,{error:"ai_incomplete"});
+ const text=(result.output||[]).flatMap((x:any)=>x.content||[]).find((x:any)=>x.type==="output_text")?.text;
+ try{
+  const jokes=typeof text==="string"?JSON.parse(text).jokes:null;
+  if(!jokes||Object.keys(jokes).length!==ids.size||[...ids].some(id=>!validJoke(jokes[id])))return reply(502,{error:"ai_invalid_result"});
+  return reply(200,{version:6,...(usage?{usage}:{}),jokes:[...ids].map(award=>({award,joke:jokes[award].trim()}))});
+ }catch{return reply(502,{error:"ai_invalid_result"});}
+}
 Deno.serve(async(req)=>{
   if(req.headers.get("origin") && req.headers.get("origin")!==origin)return reply(403,{error:"origin"});
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
@@ -116,6 +177,7 @@ Deno.serve(async(req)=>{
     try{while(true){const {value,done}=await reader.read();if(done)break;if(value){bytes+=value.byteLength;if(bytes>MAX_BYTES){await reader.cancel();return reply(413,{error:"body_too_large"});}chunks.push(value);}}}finally{reader.releaseLock();}
     const buf=new Uint8Array(bytes);let off=0;for(const chunk of chunks){buf.set(chunk,off);off+=chunk.length;}
     let payload;try{payload=JSON.parse(new TextDecoder().decode(buf));}catch{return reply(400,{error:"invalid_json"});}
+    if(payload?.version===6)return await writeRecap(payload,linkToken,url,service,key);
     const budgeted=payload?.version===5,v4=payload?.version===4||budgeted,v3=payload?.version===3,mixed=v3||v4,v2=payload?.version===2||mixed;
     if(mixed&&linkToken===null)return reply(403,{error:"test_link_required"});
     const budget=budgeted?budgetPricing():null;

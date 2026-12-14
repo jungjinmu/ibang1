@@ -1,4 +1,4 @@
-self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261214-story1','stories.js?v=20261214-story1','ai-pilot.js?v=20261211-14a');
+self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261214-recap1','recap.js?v=1','ai-pilot.js?v=20261211-14a');
 self.onmessage=async({data})=>{
   try{
     let chat;
@@ -25,8 +25,8 @@ self.onmessage=async({data})=>{
       if(!data.aiPilot.rule||!ai)self.postMessage({aiStatus:ai?'confirmed':'skipped'});
     }catch{self.postMessage({aiStatus:'unavailable'});}}
     if(!data.aiPilot)self.postMessage({stage:2});
-    const stories=data.aiPilot?undefined:Stories.analyze(chat,computed,{deadline}).evals;
-    const result=Engine.run(chat,SPEC,TD,data.db,{computed,ai,stories,stage:n=>{if(n>1)self.postMessage({stage:n});}});
+    const stage=n=>{if(n>1)self.postMessage({stage:n});};
+    const result=data.aiPilot?Engine.run(chat,SPEC,TD,data.db,{computed,ai,stage}):Engine.runRecap(chat,TD,data.db,{computed,deadline,stage});
     self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'||ai?{snapshot:Engine.snapshot(result,cards)}:{})});
   }catch(e){self.postMessage({error:e.message||'심사 오류'});}
 };

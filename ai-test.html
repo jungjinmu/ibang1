@@ -13,13 +13,15 @@
 <p><label>테스트 링크 <textarea id="link" readonly rows="4" cols="45"></textarea></label></p>
 <p>Secret을 저장하고 생성된 링크를 개인적으로 보관하세요.</p></fieldset>
 <fieldset id="setup"><legend>테스트 대화</legend>
+<!-- TODO(design): style the two private test modes. -->
+<label><input type="checkbox" id="recapWriter" checked> 결산 문구 테스트 (집계만 전송)</label>
 <label><input type="checkbox" id="diagnostic"> 전체 진단 모드 (비용 제한 모드보다 요청이 많음)</label>
 <label>샘플 <select id="sample"><option value="duo">1:1</option><option value="group">단톡방</option><option value="fixture">AI 규칙 검증 샘플</option></select></label>
 <button type="button" id="loadSample">샘플 불러오기</button>
 <p><label>대화 파일 <input type="file" id="files" accept=".txt,.csv,.json,.html,.htm,.zip" multiple></label></p>
 <label>형식 <select id="format"><option value="auto">자동</option><option value="kakao">카카오톡</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option><option value="line">LINE</option></select></label>
 <label>날짜 순서 <select id="order"><option value="dmy">일/월/년</option><option value="mdy">월/일/년</option><option value="ymd">년/월/일</option></select></label>
-<p><label><input id="consent" type="checkbox"> 모든 참여자의 명시적 동의를 받았습니다. 일부 대화 후보가 Supabase 및 OpenAI에 전송되며 일부 식별자 치환은 완전한 익명화가 아닙니다.</label></p>
+<p><label><input id="consent" type="checkbox"> 모든 참여자의 명시적 동의를 받았습니다. 일부 대화 후보가 기존 규칙 진단에서 Supabase 및 OpenAI에 전송되며 일부 식별자 치환은 완전한 익명화가 아닙니다. 결산 문구 테스트는 이름이나 원문 대신 문서 ID와 집계만 전송합니다.</label></p>
 <button id="loadFile" type="button">파일 읽기 (로컬)</button>
 </fieldset>
 <fieldset id="review" disabled><legend>AI 심사</legend>
@@ -36,10 +38,11 @@
 <button id="finish" type="button" disabled>인증서 결과 보기</button>
 </main>
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261212-issuance1"></script>
+<script src="engine.js?v=20261214-recap1"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261212-issuance1"></script>
-<script src="ai-test.js?v=20261211-budget1"></script>
+<script src="recap.js?v=1"></script>
+<script src="ai-test.js?v=20261214-recap1"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id),status=s=>$('status').textContent=s;
@@ -49,10 +52,10 @@ const hasKey=PrivateAI.validKey(key);if(!hasKey)key=null;
 $('auth').hidden=hasKey;
 $('generate').onclick=async()=>{try{const r=await PrivateAI.createLink($('key').value.trim(),location.origin+location.pathname);$('key').value='';$('digest').value=r.digest;$('link').value=r.url;status('Secret을 저장하고 생성된 링크를 여세요.');}catch(e){status(e.message);}};
 $('access').textContent=hasKey?'비밀 링크 토큰 로드됨 (서버 요청 시 확인)':'비밀 링크가 필요합니다. 발급받은 테스트 주소로 접속하세요.';
-let chat=null,isPrivate=false,plan=null,result=null,busy=false,running=false,stop=false,used=false;
-function sync(){ $('setup').disabled=busy;$('review').disabled=busy||!plan;$('send').disabled=busy||!hasKey||!plan||!plan.batches.length||!$('approve').checked||used||isPrivate&&!$('consent').checked;$('stop').disabled=!running||stop;$('finish').disabled=busy||!result; }
+let chat=null,isPrivate=false,plan=null,writer=null,result=null,busy=false,running=false,stop=false,used=false;
+function sync(){ $('setup').disabled=busy;$('diagnostic').disabled=$('recapWriter').checked;$('review').disabled=busy||!plan;$('send').disabled=busy||!hasKey||!plan||!plan.batches.length||!$('approve').checked||used||isPrivate&&!$('consent').checked;$('stop').disabled=!running||stop;$('finish').disabled=busy||!result; }
 async function action(fn){if(busy)return;busy=true;sync();try{await fn();}catch(e){status(e.message||'테스트 오류');}finally{busy=false;sync();}}
-function clear(){chat=null;plan=null;result=null;used=false;$('approve').checked=false;$('details').open=false;$('payload').value='';$('coverage').textContent='';$('rows').replaceChildren();$('results').hidden=true;$('progress').hidden=true;sync();}
+function clear(){chat=null;plan=null;writer=null;result=null;used=false;$('approve').checked=false;$('details').open=false;$('payload').value='';$('coverage').textContent='';$('rows').replaceChildren();$('results').hidden=true;$('progress').hidden=true;sync();}
 function display(coverage,r=null){
  $('rows').replaceChildren();const pending=new Set(r?.pending.AI||[]);
  for(const rule of Engine.AI_V2_RULES){
@@ -68,6 +71,14 @@ function display(coverage,r=null){
 }
 async function setChat(c,privateFile){
  clear();chat=c;isPrivate=privateFile;
+ if($('recapWriter').checked){
+   const preview=Engine.runRecap(chat,TD,{serials:{},counter:0},{deadline:performance.now()+9000});
+   const entries=Recap.writerPlan(preview),body=PrivateAI.recapPlan(entries,isPrivate);
+   writer={entries,body};
+   plan={batches:entries.length?[body]:[]};
+   $('coverage').textContent='상장 '+entries.length+'개 · 집계만 보내는 요청 최대 1회';
+   status(entries.length?'결산 문구 준비 완료':'문구를 쓸 발급 근거가 없습니다.');return;
+ }
  status('36개 규칙의 후보를 생성하는 중…');await new Promise(resolve=>setTimeout(resolve,0));
  const fullDiagnostic=$('diagnostic').checked;
  const version=fullDiagnostic?(hasKey?await PrivateAI.supportedVersion(key,isPrivate):4):5;
@@ -92,15 +103,24 @@ $('loadSample').onclick=()=>action(async()=>{
 $('loadFile').onclick=()=>action(async()=>{
  if(!$('consent').checked)throw Error('참여자 동의를 확인하세요.');
  const files=Array.from($('files').files);if(!files.length)throw Error('파일을 선택하세요.');
- const c=await new Promise((resolve,reject)=>{const w=new Worker('parse-worker.js?v=20261211-th1');w.onmessage=({data})=>{w.terminate();data.error?reject(Error(data.error)):resolve(data.chat);};w.onerror=()=>{w.terminate();reject(Error('파서 오류'));};w.postMessage({files,format:$('format').value,order:$('order').value});});
+ const c=await new Promise((resolve,reject)=>{const w=new Worker('parse-worker.js?v=20261214-recap1');w.onmessage=({data})=>{w.terminate();data.error?reject(Error(data.error)):resolve(data.chat);};w.onerror=()=>{w.terminate();reject(Error('파서 오류'));};w.postMessage({files,format:$('format').value,order:$('order').value});});
  $('files').value='';await setChat(c,true);
 });
 $('consent').onchange=()=>{if(isPrivate&&!$('consent').checked)clear();sync();};
 $('approve').onchange=sync;
-$('diagnostic').onchange=()=>{if(chat)action(()=>setChat(chat,isPrivate));};
+$('recapWriter').onchange=$('diagnostic').onchange=()=>{if(chat)action(()=>setChat(chat,isPrivate));else sync();};
 $('stop').onclick=()=>{stop=true;status('진행 중인 요청 완료 후 중단합니다.');sync();};
 $('send').onclick=()=>action(async()=>{
  if(!plan||!hasKey||!$('approve').checked||used||isPrivate&&!$('consent').checked)throw Error('테스트 링크 또는 전송 동의를 확인하세요.');
+ if(writer){
+   used=true;sync();
+   await PrivateAI.checkAccess(key,isPrivate,fetch,6);
+   const r=await PrivateAI.submitRecap(writer.body,key);
+   result={entries:writer.entries,jokes:r.jokes};
+   const usage=r.usage;
+   status('결산 문구 '+r.jokes.length+'개 완료'+(usage?' · 사용량 '+usage.inputTokens+'/'+usage.outputTokens+' 토큰':''));
+   return;
+ }
  used=true;stop=false;running=true;sync();
  $('progress').hidden=false;$('progress').max=Math.max(1,plan.batches.length);$('progress').value=0;
  let outcome;
@@ -118,12 +138,13 @@ $('send').onclick=()=>action(async()=>{
 $('finish').onclick=()=>action(async()=>{
  if(!chat||!result)throw Error('AI 심사 후 결과를 확인하세요.');
  await IB.withIssuanceDB('test',async db=>{
-   const r=Engine.run(chat,SPEC,TD,db,{ai:{decisions:result.decisions}});
+   const r=result.jokes?Engine.runRecap(chat,TD,db,{deadline:performance.now()+9000}):Engine.run(chat,SPEC,TD,db,{ai:{decisions:result.decisions}});
+   if(result.jokes)Recap.applyDrafts(r,result.entries,result.jokes);
    if(!IB.saveDB(db,'test'))throw Error('발급 기록을 저장할 수 없습니다.');
    await ChatStorage.storeSnapshot(Engine.snapshot(r,Engine.statsCards(chat,r.c)));
  });
  key=null;clear();
- location.href='certs.html?room=upload&v=20261212-issuance1';
+ location.href='certs.html?room=upload&v=20261214-recap1';
 });
 sync();
 })();
