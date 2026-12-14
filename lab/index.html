@@ -7,7 +7,7 @@
   <title>카드 디자인 실험실 · 이방뭐야</title>
   <link rel="stylesheet" href="../common.css?v=20261211-pal1">
   <link rel="stylesheet" href="../ticket.css?v=20261213-lab7">
-  <link rel="stylesheet" href="lab.css?v=15">
+  <link rel="stylesheet" href="lab.css?v=16">
 </head>
 <body>
   <header class="lab-top">
@@ -15,24 +15,19 @@
     <h1>카드 디자인 실험실</h1>
   </header>
   <main class="lab-wrap">
-    <aside class="lab-side" aria-label="인증서 고르기">
-      <input id="certQ" type="search" placeholder="인증서 찾기" autocomplete="off" aria-label="인증서 찾기">
-      <div class="lab-fams" id="famBox" role="group" aria-label="모양 묶음"></div>
-      <nav class="lab-list" id="certList" aria-label="인증서 목록"></nav>
+    <aside class="lab-side">
+      <h2 id="certListTitle">인증서 고르기</h2>
+      <div class="lab-list" id="certList" role="group" aria-labelledby="certListTitle"></div>
     </aside>
-    <div class="lab-main">
-    <section class="lab-ctrl" aria-label="설정">
-      <form id="seedForm" class="lab-row"><span class="lab-k">시드</span><input id="seed" type="text" autocomplete="off" spellcheck="false" aria-label="시드"><button type="submit">적용</button><button type="button" id="reroll">새 시드</button><a id="packLink" class="lab-pack" href="pack.html">팩 열기 미리보기 →</a></form>
-      <div class="lab-row" role="group" aria-label="그림 방식 · 잘린 로고"><span class="lab-k">그림</span>
-        <button type="button" data-k="mode" data-v="5">인증서별 모양</button><button type="button" data-k="mode" data-v="3">수학 모양</button><button type="button" data-k="mode" data-v="2">문서 추상</button></div>
-      <div class="lab-row" id="symRow" role="group" aria-label="모양"><span class="lab-k">모양</span>
-        <button type="button" data-k="sym" data-v="auto">해시로</button><button type="button" data-k="sym" data-v="point">점대칭</button><button type="button" data-k="sym" data-v="shard">조각</button><button type="button" data-k="sym" data-v="manual">직접 디자인</button></div>
-      <div class="lab-row" role="group" aria-label="테두리"><span class="lab-k">테두리</span>
-        <button type="button" data-k="edge" data-v="simple">모두 단순</button><button type="button" data-k="edge" data-v="ticket">모두 티켓 풀</button><button type="button" data-k="edge" data-v="mixed">카드마다 해시</button></div>
-      <p class="lab-now" id="labNow" aria-live="polite"></p>
+    <section class="lab-main" aria-labelledby="labNow">
+      <header class="lab-ctrl">
+        <h2 id="labNow" aria-live="polite"></h2>
+        <form id="seedForm" class="lab-row"><label class="lab-k" for="seed">시드</label><input id="seed" type="text" autocomplete="off" spellcheck="false"><button type="submit">적용</button><button type="button" id="reroll">새 시드</button><a id="packLink" class="lab-pack" href="pack.html">팩 열기 미리보기 →</a></form>
+        <div class="lab-row" role="group" aria-label="테두리"><span class="lab-k">테두리</span>
+          <button type="button" data-edge="simple">모두 단순</button><button type="button" data-edge="ticket">모두 티켓 풀</button><button type="button" data-edge="mixed">카드마다 자동</button></div>
+      </header>
+      <div id="grid" class="lab-grid"></div>
     </section>
-    <div id="grid" class="lab-grid"></div>
-    </div>
     <div class="lab-open" id="labOpen" role="dialog" aria-modal="true" aria-label="카드 크게 보기" hidden>
       <div class="lab-open-in">
         <button type="button" class="lab-open-x" aria-label="닫기">✕</button>
@@ -45,6 +40,7 @@
   <script src="../common.js?v=20261212-issuance1"></script>
   <script src="../ticket.js?v=20261213-lab7"></script>
   <script src="../capture.js?v=20261212-issuance1"></script>
-  <script src="lab.js?v=30"></script>
+  <script src="../recap.js?v=1"></script>
+  <script src="lab.js?v=31"></script>
 </body>
 </html>
