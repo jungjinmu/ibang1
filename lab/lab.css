@@ -6,9 +6,7 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .lab-main{min-width:0}
 .lab-ctrl{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px;padding:10px 14px;margin-bottom:18px;border-radius:20px;background:rgba(255,252,235,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid rgba(39,39,39,.1)}
 .lab-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.lab-row.off{opacity:.35;pointer-events:none}
 .lab-k{min-width:52px;font-size:12px;font-weight:800;color:#6E6A62}
-.lab-k2{min-width:0;margin-left:14px}
 .lab-row button{min-height:32px;padding:0 12px;border:1.5px solid rgba(39,39,39,.16);border-radius:999px;background:#fff;color:#272727;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .lab-row button[aria-pressed="true"]{background:#272727;border-color:#272727;color:#FFEEDB}
 .lab-row button:focus-visible,.lab-edge:focus-visible,#seed:focus-visible{outline:3px solid #004BFA;outline-offset:2px}
@@ -16,23 +14,16 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 #seedForm button[type=submit],#reroll{background:#004BFA;border-color:#004BFA;color:#fff}
 .lab-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
 @media(min-width:1320px){.lab-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.lab-grid.size-l{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .lab-item{margin:0;display:flex;flex-direction:column;gap:8px}
 .lab-card .tk3d{max-width:none}
 .lab-cap{display:flex;align-items:center;gap:6px;min-width:0}
 .lab-cap>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lab-item figcaption{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:11.5px;line-height:1.35;color:#6E6A62}
-.lab-item figcaption b{font-size:13px;color:#272727}
-.lab-item code{font:11px/1.4 ui-monospace,Menlo,monospace;color:#3a3a3a;word-break:break-all}
-.sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-left:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.lab-item figcaption{font-size:11.5px;line-height:1.35;color:#6E6A62}
 .lab-edge{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:24px;padding:0 8px;border:1.5px dashed rgba(39,39,39,.3);border-radius:999px;background:transparent;font:inherit;font-size:12px;font-weight:800;color:#272727;cursor:pointer}
 .lab-edge[aria-pressed="true"]{border-style:solid;border-color:#004BFA;color:#004BFA;background:rgba(0,75,250,.06)}
 .tc-gen>.lab-shape{position:absolute;inset:0}
 .tc-gen>.lab-line{position:absolute;inset:0;width:100%;height:100%}
 .lab-shape>.tc-grain{position:absolute;inset:0}
-.lab-frame{position:absolute;inset:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(39,39,39,.22);pointer-events:none}
-.lab-frame.on-dark{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
-.lab-item figcaption s{color:#A9A39A;font-size:11px}
 .lab-pack{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#F86227;color:#fff;font-size:13px;font-weight:800;text-decoration:none}
 .lab-pack:focus-visible{outline:3px solid #004BFA;outline-offset:2px}
 /* 그림 뒤 잘린 로고는 카드 종이 위로 이어지고 제목 위에서 옅어짐 */
@@ -60,36 +51,26 @@ body.lab-noscroll{overflow:hidden}
 .lab-open-info{max-height:calc(100vh - 48px);overflow:auto;border-radius:24px;padding:26px;background:#FFFCEB;color:#272727}
 @media(max-width:820px){.lab-open{place-items:start center}.lab-open-in{grid-template-columns:1fr;width:min(420px,100%)}.lab-open-info{max-height:none}}
 
-/* 왼쪽: 인증서 고르기 */
-.lab-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 24px);padding:12px;border-radius:20px;background:#FFFCEB;border:1.5px solid rgba(39,39,39,.1);box-sizing:border-box}
-#certQ{min-height:36px;padding:0 12px;border:1.5px solid rgba(39,39,39,.16);border-radius:999px;font:inherit;font-size:13px;background:#fff}
-#certQ:focus-visible,.lab-side button:focus-visible,.lab-now button:focus-visible{outline:3px solid #004BFA;outline-offset:2px}
-.lab-ico{width:22px;height:19px;flex:none;color:#272727}
-.lab-fams{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.lab-fams button{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 8px;border:1.5px solid rgba(39,39,39,.12);border-radius:10px;background:#fff;color:#272727;font:inherit;font-size:12px;font-weight:800;cursor:pointer;text-align:left}
-.lab-fams button:first-child{grid-column:1/-1;justify-content:center}
-.lab-fams button s,.lab-gh s,.lab-ci s{text-decoration:none;font-weight:600;color:#A9A39A;margin-left:auto}
-.lab-fams button[aria-pressed="true"]{background:#272727;border-color:#272727;color:#FFEEDB}
-.lab-fams button[aria-pressed="true"] .lab-ico{color:#FFE45C}
-.lab-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px;margin:0 -4px;padding:0 4px;overscroll-behavior:contain}
-.lab-grp{display:flex;flex-direction:column;gap:1px;margin-top:8px}
-.lab-gh{position:sticky;top:0;z-index:1;display:flex;align-items:center;min-height:30px;padding:0 8px;border:0;border-radius:8px;background:#F3ECDD;color:#272727;font:inherit;font-size:12px;font-weight:900;cursor:pointer;text-align:left}
-.lab-gh[aria-pressed="true"]{background:#004BFA;color:#fff}
-.lab-gh[aria-pressed="true"] s{color:rgba(255,255,255,.7)}
-.lab-ci{display:flex;align-items:center;gap:8px;min-height:30px;padding:3px 8px;border:0;border-radius:8px;background:transparent;color:#272727;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
-.lab-ci span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lab-ci .lab-ico{width:18px;height:15px;color:#8A8478}
-.lab-ci:hover{background:rgba(39,39,39,.06)}
-.lab-ci[aria-pressed="true"]{background:#272727;color:#FFEEDB}
-.lab-ci[aria-pressed="true"] .lab-ico{color:#FFE45C}
-.lab-all{justify-content:center;min-height:34px;font-weight:800;border:1.5px dashed rgba(39,39,39,.2)}
-.lab-now{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:12.5px;color:#6E6A62;min-height:24px}
-.lab-now b{color:#272727}
-.lab-now .lab-ico{width:20px;height:17px}
-.lab-now button{width:24px;height:24px;border-radius:50%;border:0;background:rgba(39,39,39,.08);color:#272727;font-size:11px;font-weight:900;cursor:pointer}
+/* 인증서 선택과 현재 디자인 묶음 */
+.lab-side{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 24px);padding:14px;border-radius:20px;background:#FFFCEB;border:1.5px solid rgba(39,39,39,.1);box-sizing:border-box}
+.lab-side h2{margin:0 0 2px 8px;font-size:14px;font-weight:900}
+.lab-list{min-height:0;overflow:auto;display:grid;gap:3px;overscroll-behavior:contain}
+.lab-ci{display:flex;align-items:center;min-height:38px;padding:6px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:#272727;font:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:left;line-height:1.3;word-break:keep-all}
+.lab-ci:hover{background:#F3ECDD}
+.lab-ci[aria-pressed="true"]{background:#004BFA;color:#fff}
+.lab-ci:focus-visible{outline:2px solid #004BFA;outline-offset:-3px}
+.lab-ci[aria-pressed="true"]:focus-visible{outline-color:#FFFCEB}
+#labNow{margin:0 0 3px;font-size:clamp(21px,2.4vw,30px);line-height:1.15;letter-spacing:-.04em;font-weight:900;color:#272727;word-break:keep-all}
 .lab-open-notes{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:16px;background:rgba(255,238,219,.1);color:#E9DFD0;font-size:12px}
 .lab-open-notes b{font-size:13px;color:#FFEEDB}
 .lab-open-notes code{font:11px/1.45 ui-monospace,Menlo,monospace;color:#CFC6B8;word-break:break-all}
-@media(max-width:820px){.lab-wrap{grid-template-columns:1fr}.lab-side{position:static;max-height:none}.lab-list{max-height:240px}.lab-ctrl{position:static}.lab-k{min-width:100%}.lab-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}}
-.lab-row[hidden]{display:none}
-.lab-empty{margin:10px 4px;font-size:12px;color:#8A8478}
+@media(max-width:820px){
+  .lab-wrap{grid-template-columns:1fr;gap:14px}
+  .lab-side{position:static;max-height:none;padding:10px}
+  .lab-list{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  .lab-ci{min-height:42px;border-color:rgba(39,39,39,.08)}
+  .lab-ctrl{position:static}
+  .lab-k{min-width:36px}
+  #seed{width:116px}
+  .lab-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+}
