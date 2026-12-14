@@ -6,8 +6,8 @@
 <title>통계 · 이방뭐야</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
-<script src="quote-handoff.js?v=2"></script>
-<script>const pendingSceneFile = IBQuoteHandoff.receive('file').catch(() => null);</script>
+<script src="quote-handoff.js?v=3"></script>
+<script>const pendingSceneConsent = IBQuoteHandoff.receive('consent').catch(() => null);</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -138,7 +138,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261215-scenes2"></script>
+<script src="engine.js?v=20261215-personal1"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261212-issuance1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
@@ -149,7 +149,8 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
   const requestedScenes=key==='upload'&&new URLSearchParams(location.search).get('writer')==='scene';
-  const sceneFile=requestedScenes?await pendingSceneFile:null;
+  const session=key==='upload'?IB.sessionId():null;
+  const sceneConsent=Boolean(requestedScenes&&session&&(await pendingSceneConsent)?.session===session);
   // Each placement has one opportunity. Publisher settings control live requests.
   var inter=document.getElementById('inter'),skip=document.getElementById('skip'),bottomAd=document.getElementById('bottomAd'),cardAds=document.getElementById('cardAds');
   var transitionShown=false,adSlots=[];
@@ -158,23 +159,24 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   function syncAds(){var privateOpen=false;adSlots.forEach((el,i)=>setAdVisible(el,rendered&&finished&&!privateOpen&&i===cur));setAdVisible(bottomAd,rendered&&finished&&!privateOpen);}
   function openTransition(){if(transitionShown||monetization.transitionVignette)return false;transitionShown=true;inter.hidden=false;inter.style.display='';inter.classList.add('on');skip.focus();return true;}
   async function openCertificates(){
-    const token=key==='upload'&&(privateQuotes||sceneCards.length)?await IBQuoteHandoff.send({quotes:privateQuotes,scenes:sceneCards}).catch(()=>''):'';
+    const token=key==='upload'&&(privateQuotes||privateCitations||sceneCards.length)?await IBQuoteHandoff.send({quotes:privateQuotes,citations:privateCitations,scenes:sceneCards}).catch(()=>''):'';
     privateQuotes=null;
+    privateCitations=null;
     sceneCards=[];
-    location.href='certs.html?room='+key+'&v=20261215-scenes2'+(token?'#q='+token:'');
+    location.href='certs.html?room='+key+'&v=20261215-personal1'+(token?'#q='+token:'');
   }
   function closeTransition(){if(inter.hidden)return;inter.classList.remove('on');setAdVisible(inter,false);openCertificates();}
   skip.addEventListener('click',closeTransition);
   inter.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeTransition();}else if(e.key==='Tab'){e.preventDefault();skip.focus();}});
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
-  var worker, privateQuotes=null, sceneCards=[], sceneWaiting=Boolean(sceneFile), rendered=false, finished=false, navigating=false;
+  var worker, privateQuotes=null, privateCitations=null, sceneCards=[], sceneWaiting=sceneConsent, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
   function ready(){
     if(!rendered||!finished)return;
-    if(sceneWaiting){stage.textContent='AI가 대화 장면과 수여 문구를 고르는 중…';return;}
+    if(sceneWaiting){stage.textContent='골라 둔 대화 장면의 수여 문구를 다듬는 중…';return;}
     syncAds();bar.style.width='100%';
-    stage.textContent=requestedScenes&&!sceneCards.length?'AI 팩을 만들 수 없어 기본 인증서를 준비했어요.':'심사 완료 · '+N+'명';
+    stage.textContent=requestedScenes&&!sceneCards.length?'AI 문구를 받지 못해 기기에서 만든 개인별 인증서를 준비했어요.':'심사 완료 · '+N+'명';
     btn.disabled=false;btn.textContent='인증서 보러 가기 →';
     btn.onclick=async()=>{
       if(navigating)return;
@@ -185,14 +187,14 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       }catch(e){navigating=false;fail(e.message);}
     };
   }
-  var session=key==='upload'?IB.sessionId():null,pool=IB.issuancePool(key,ChatStorage.pool());
+  var pool=IB.issuancePool(key,ChatStorage.pool());
   var monetization=IBStatsMonetization.create(window.IB_STATS_MONETIZATION,pool==='live');
   monetization.recordStart(session);
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
-        worker=new Worker('analysis-worker.js?v=20261215-scenes2');
+        worker=new Worker('analysis-worker.js?v=20261215-personal1');
         worker.onerror=()=>{
           if(!finished){abort(Error('심사 Worker 오류'));return;}
           sceneWaiting=false;worker.terminate();ready();
@@ -201,13 +203,14 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
           try{
             if(d.error)throw Error(d.error);
             if(d.sceneDone){
-              sceneCards=d.scenes||[];sceneWaiting=false;worker.terminate();ready();return;
+              sceneCards=d.scenes||[];privateCitations={...privateCitations,...d.citations};sceneWaiting=false;worker.terminate();ready();return;
             }
             if(d.stage){bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];}
             if((d.cards||d.done)&&d.version!==E.SNAPSHOT_VERSION)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards)resolve(d.cards);
             if(!d.done)return;
             privateQuotes=d.quotes||null;
+            privateCitations={...d.citations,...privateCitations};
             if(!d.cached){
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==E.SNAPSHOT_VERSION||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
@@ -218,7 +221,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
             complete();finished=true;ready();
           }catch(e){abort(e);}
         };
-        worker.postMessage({key,session,db,sceneFile});
+        worker.postMessage({key,session,db,sceneConsent});
       })).catch(e=>{reject(e);fail(e.message);});
     });
   }catch(e){fail(e.message);return;}

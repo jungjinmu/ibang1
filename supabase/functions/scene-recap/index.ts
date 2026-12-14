@@ -1,8 +1,10 @@
-// Consented Set A run. Only numeric quota reservations are persisted.
+// Consented reduced-input Set A run. Only numeric quota reservations are persisted.
 import "./flow.js";
 
 const AB = (globalThis as unknown as { IbangAB: any }).IbangAB;
 const env = (key: string) => Deno.env.get(key) ?? "";
+const MAX_REQUEST_BYTES = 40_000;
+const DAILY_HARD_CAP = 20;
 const origin = env("SCENE_RECAP_ORIGIN") || "https://knmseo.github.io";
 const headers = {"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin",
   "Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type"};
@@ -14,7 +16,7 @@ Deno.serve(async request => {
   if (request.method !== "POST") return json(405,{error:"method"});
   const service=env("SUPABASE_SERVICE_ROLE_KEY"), project=env("SUPABASE_URL"), key=env("OPENAI_API_KEY");
   const daily=Number(env("SCENE_RECAP_DAILY_CALLS"));
-  if (env("SCENE_RECAP_ENABLED")!=="true"||!service||!project||!key||!Number.isInteger(daily)||daily<2||daily>120)
+  if (env("SCENE_RECAP_ENABLED")!=="true"||!service||!project||!key||!Number.isInteger(daily)||daily<2||daily>DAILY_HARD_CAP)
     return json(503,{error:"unavailable"});
   try {
     const reader = request.body?.getReader();
@@ -25,7 +27,7 @@ Deno.serve(async request => {
       const {value,done}=await reader.read();
       if (done) break;
       size+=value.byteLength;
-      if (size>AB.MAX_BODY) { await reader.cancel();return json(413,{error:"size"}); }
+      if (size>MAX_REQUEST_BYTES) { await reader.cancel();return json(413,{error:"size"}); }
       body+=decoder.decode(value,{stream:true});
     }
     const payload=JSON.parse(body+decoder.decode());
@@ -33,7 +35,7 @@ Deno.serve(async request => {
         !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(payload.run)||!AB.validPacket(payload.packet))
       return json(400,{error:"invalid"});
     const batches=AB.chunks(payload.packet.messages);
-    if (!batches.length||batches.length>AB.MAX_BATCHES) return json(413,{error:"size"});
+    if (batches.length!==1) return json(413,{error:"size"});
     const quota=await fetch(project+"/rest/v1/rpc/ibang_reserve_scene_recap",{
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+service,apikey:service},
       body:JSON.stringify({p_run:payload.run,p_calls:batches.length+1,p_limit:daily}),signal:AbortSignal.timeout(5000)

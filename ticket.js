@@ -220,7 +220,7 @@
     return look.paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
   };
   IB.ticket = function (o) {
-    if (o.art == null && IB.labArtwork && /^C(?:0\d|1[0-3])$/.test(o.rid || '')) {
+    if (o.art == null && IB.labArtwork && /^C(?:0\d|1[0-7])$/.test(o.rid || '')) {
       o = Object.assign({}, o, IB.labArtwork.badge(o));
     }
     var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], type = DOCS[o.type] ? o.type : '인증서';
@@ -325,7 +325,7 @@
   }
   IB.ticketInfo = function (o, opt) {
     opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
-    var recap = /^C(?:0\d|1[0-3])$/.test(o.rid || '') && IB.recapChart;
+    var recap = /^C(?:0\d|1[0-7])$/.test(o.rid || '') && IB.recapChart;
     var stats = recap ? (o.stats || []) : (o.stats || []).slice(0, 4);
     return '<div class="ti ti-' + SHAPE[type] + '" style="--ink:' + INK[type] + '">' +
       '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
@@ -333,7 +333,8 @@
         (opt.total ? '<span class="ti-n">' + opt.i + ' / ' + opt.total + '</span>' : '') + '</div>' +
       '<h2 class="ti-title">' + esc(o.title || '') + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
-      (o.copy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') + '<p class="ti-copy">' + esc(o.copy) + '</p>' : '') +
+      (o.copy || d.privateCopy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') +
+        '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
       (recap ? quoteSection(d.quotes?.filter(function (q) { return !q.role; })) : '') +
       (recap ? recap(o.rid, stats, d) : (VIZ[type] || bigNum)(o)) +
       (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') :

@@ -30,8 +30,8 @@
       return await request({type:'put-recap-value',token,kind,value}) ? token : '';
     },
     async receive(kind = 'quotes') {
-      const match = /^#([qf])=([a-f0-9-]{36})$/.exec(location.hash);
-      if (match?.[1] !== (kind === 'file' ? 'f' : 'q')) return null;
+      const match = /^#([qs])=([a-f0-9-]{36})$/.exec(location.hash);
+      if (match?.[1] !== (kind === 'consent' ? 's' : 'q')) return null;
       history.replaceState(history.state,'',location.pathname+location.search);
       return request({type:'get-recap-value',token:match[2],kind});
     }

@@ -199,7 +199,7 @@ async function verify(browser,base,width,archive){
   await page.locator('#people button').filter({hasText:'Fixture A'}).click();
   await page.locator('.pk-name').filter({hasText:'Fixture A'}).waitFor();
   const meme=await page.evaluate(()=>{
-   const card=Object.values(IB._t).find(c=>c.name==='Fixture A'&&c.rid==='C02');
+   const card=Object.values(IB._t).find(c=>c.name==='Fixture A'&&c.rid==='C17');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
    return {quotes:card.detail.quotes,markup:IB.ticketInfo(card),shared,art:card.art,print:card.print,
     sharedHasSameArt:IB.labArtwork.badge(shared).art===card.art};
@@ -337,6 +337,7 @@ async function verifyScenePack(browser,base,sceneRequests,width){
   await page.locator('#go').click();
   await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
+  await page.locator('[data-ai-pack]').click();
   for(let i=0;i<2;i++){
    if(i)await page.locator('#pkReplay').click();
    await page.getByRole('button',{name:'팩 열기',exact:true}).click();
@@ -359,6 +360,9 @@ async function verifyScenePack(browser,base,sceneRequests,width){
   assert.doesNotMatch(JSON.stringify(privateCheck),/질문은 한 줄|답은 두 글자|ㅇㅋ|충분한 거였네/);
   assert.equal(privateCheck.math,true);
   assert.equal(privateCheck.cropped,undefined);
+  await page.locator('#people button').filter({hasText:'Fixture Chat B'}).click();
+  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
+  await page.locator('.pk-info .ti-copy').getByText('질문은 한 줄. 답은 두 글자.',{exact:true}).waitFor();
   await page.goto(base+'lab/index.html?mode=3');
   assert.equal(await page.getByRole('button',{name:'수학 모양',exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#grid .lab-shape').count(),12);
@@ -387,7 +391,7 @@ async function verifyLargeLocalScenes(browser,base,sceneRequests){
   await page.locator('#sceneWriter').check();
   await page.locator('#uploadGo').click();
   await page.waitForURL('**/stats.html?room=upload*');
-  assert.equal(new URL(page.url()).searchParams.get('writer'),null);
+  assert.equal(new URL(page.url()).searchParams.get('writer'),'scene');
   await page.locator('#go').click();
   await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
@@ -396,14 +400,18 @@ async function verifyLargeLocalScenes(browser,base,sceneRequests){
   const chart=page.locator('.pk-info [data-recap-chart="C11"]');
   await chart.getByText('도착부터 발견까지').waitFor();
   assert.deepEqual(await chart.locator('blockquote').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
+  assert.match(await page.locator('.pk-info .ti-copy').textContent(),/어딘데\?.*드디어 너 찾았다/);
   await page.locator('#pkNext').click();
   await page.locator('.pk-info [data-recap-chart="C04"]').getByText('송금 협상 기록').waitFor();
   await page.locator('#pkSkip').click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   await page.locator('#people button').filter({hasText:'Fixture B'}).click();
   await page.locator('#repLbl').getByText(/Fixture B/).waitFor();
-  assert.equal(sceneRequests.length,before);
-  console.log('Oversized AI selection fell back to a local highlight pack with role-based charts at 390px');
+  assert.equal(sceneRequests.length,before+1);
+  const reduced=sceneRequests.at(-1).packet.messages;
+  assert.equal(reduced.length,7);
+  assert.doesNotMatch(JSON.stringify(reduced),/Fixture A|Fixture B|xxxxxxxx/);
+  console.log('Large-file opt-in sends only ranked scene rows and keeps individual packs at 390px');
  }finally{await page.close();}
 }
 async function main(){

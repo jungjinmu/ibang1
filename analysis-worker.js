@@ -1,21 +1,22 @@
-self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261215-scenes2',
-  'scene-seeds.js?v=1','scene-selector.js?v=1','scene-awards.js?v=1','recap.js?v=4','ai-pilot.js?v=20261211-14a');
+self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261215-personal1',
+  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=2','recap.js?v=5','ai-pilot.js?v=20261211-14a');
 
-async function requestAB(file){
-  importScripts('supabase/functions/scene-recap/flow.js?v=1','parse.js?v=20261215-scenes1');
-  const prepared=IbangAB.prepare(ChatParser.csv((await file.text()).replace(/^\uFEFF/,'')));
-  if(!prepared)return [];
+async function requestAB(chat,windows){
+  importScripts('supabase/functions/scene-recap/flow.js?v=2');
+  const prepared=SceneAwards.writingPacket(chat,windows,IbangAB.prepare);
+  if(!prepared)return {};
   const body=JSON.stringify({consented:true,run:crypto.randomUUID(),packet:prepared.packet});
-  if(new TextEncoder().encode(body).length>IbangAB.MAX_BODY)return [];
+  if(new TextEncoder().encode(body).length>40_000)return {};
   const response=await fetch('https://cbmilwqzeugfhniqnpxv.supabase.co/functions/v1/scene-recap',{
     method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',
     referrerPolicy:'no-referrer',signal:AbortSignal.timeout(115000),body
   });
-  if(!response.ok)return [];
+  if(!response.ok)return {};
   const result=await response.json();
-  return SceneAwards.enrichAI(result.cards,prepared.packet.messages)
+  const scenes=SceneAwards.enrichAI(result.cards,prepared.packet.messages)
     .map(card=>({...card,recipients:card.recipients.map(alias=>prepared.names[Number(alias.slice(1))-1]).filter(Boolean)}))
     .filter(card=>card.recipients.length);
+  return {scenes,citations:SceneAwards.assignDrafts(result.cards,prepared)};
 }
 self.onmessage=async({data})=>{
   try{
@@ -45,12 +46,12 @@ self.onmessage=async({data})=>{
     if(!data.aiPilot)self.postMessage({stage:2});
     const stage=n=>{if(n>1)self.postMessage({stage:n});};
     const result=data.aiPilot?Engine.run(chat,SPEC,TD,data.db,{computed,ai,stage}):Engine.runRecap(chat,TD,data.db,{computed,deadline,stage,withQuotes:data.key==='upload'});
-    const scenePending=data.key==='upload'&&data.sceneFile instanceof File;
+    const scenePending=data.key==='upload'&&data.sceneConsent===true&&Boolean(result.scenePlan?.length);
     self.postMessage({done:true,version:Engine.SNAPSHOT_VERSION,db:data.db,...(data.key==='upload'||ai?{snapshot:Engine.snapshot(result,cards)}:{}),
-      ...(result.quotes?{quotes:result.quotes}:{}),scenePending});
+      ...(result.quotes?{quotes:result.quotes,citations:result.citations}:{}),scenePending});
     if(scenePending){
-      const scenes=await requestAB(data.sceneFile).catch(()=>[]);
-      self.postMessage({sceneDone:true,scenes});
+      const written=await requestAB(chat,result.scenePlan).catch(()=>({}));
+      self.postMessage({sceneDone:true,...written});
     }
   }catch(e){self.postMessage({error:e.message||'심사 오류'});}
 };
