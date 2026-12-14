@@ -1,0 +1,39 @@
+/* One-time transfer across the stats-to-certificate navigation. */
+(function () {
+  'use strict';
+  async function request(message) {
+    if (!navigator.serviceWorker) return null;
+    return new Promise(resolve => {
+      const channel = new MessageChannel();
+      let settled = false;
+      const timer = setTimeout(() => finish(null), 1000);
+      function finish(result) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        channel.port1.close();
+        resolve(result);
+      }
+      channel.port1.onmessage = event => finish(event.data);
+      navigator.serviceWorker.ready.then(registration => {
+        if (settled) return;
+        if (!registration.active) return finish(null);
+        try { registration.active.postMessage(message, [channel.port2]); }
+        catch { finish(null); }
+      }).catch(() => finish(null));
+    });
+  }
+  window.IBQuoteHandoff = {
+    async send(quotes) {
+      if (!quotes || !Object.keys(quotes).length) return '';
+      const token = crypto.randomUUID();
+      return await request({type:'put-recap-quotes',token,quotes}) ? token : '';
+    },
+    async receive() {
+      const match = /^#q=([a-f0-9-]{36})$/.exec(location.hash);
+      if (!match) return null;
+      history.replaceState(history.state,'',location.pathname+location.search);
+      return request({type:'get-recap-quotes',token:match[1]});
+    }
+  };
+})();

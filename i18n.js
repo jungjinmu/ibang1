@@ -144,6 +144,8 @@
     '특기사항': ['Notes', '特記事項'], '연속 기록': ['Streaks', '連続記録'], '많을수록 유리': ['Higher is better', '多いほど有利'], '짧을수록 유리': ['Lower is better', '短いほど有利'],
     '발급 기준': ['Bar', '発行基準'], '끊긴 기간': ['Break', '途切れた期間'],
     '수여 사유': ['Why you earned it', '授与理由'], '통계자료': ['Supporting statistics', '統計資料'], '판단기준': ['Award criteria', '判定基準'],
+    '대화 속 근거': ['From the chat', '会話からの証拠'], '내보내기 기록': ['Export record', '書き出し記録'],
+    '사진 첨부': ['Photo attachment', '写真の添付'], '미디어 첨부': ['Media attachment', 'メディアの添付'],
     '기준': ['Minimum', '基準'], '대화 참여 기록': ['Participation record', '会話への参加記録'],
     '두 글자 응답 기록': ['Two-character replies', '二文字の返信'], '초성 단독 응답': ['Initial-only replies', '子音だけの返信'],
     '사용일': ['Days used', '使用日数'], '활동일': ['Active days', '活動日数'], '밈 사용 비중': ['Meme usage split', 'ミーム使用の内訳'],

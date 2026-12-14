@@ -7,12 +7,14 @@
 <meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
+<script src="quote-handoff.js?v=1"></script>
+<script>const pendingRecapQuotes = IBQuoteHandoff.receive().catch(() => null);</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261211-pal1">
-<link rel="stylesheet" href="ticket.css?v=20261214-evidence1">
+<link rel="stylesheet" href="ticket.css?v=20261214-quotes1">
 <link rel="stylesheet" href="battle.css?v=20261211-pal1">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
@@ -50,7 +52,7 @@ main.wrap>section{margin-block:24px}
 @media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}.iss-t{display:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
-<script src="i18n.js?v=20261214-evidence1"></script>
+<script src="i18n.js?v=20261214-quotes1"></script>
 </head>
 <body>
 
@@ -196,12 +198,13 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261214-recap1"></script>
-<script src="recap.js?v=2"></script>
+<script src="engine.js?v=20261214-quotes1"></script>
+<script src="recap.js?v=3"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261212-issuance1"></script>
 <script src="recap-viz.js?v=1"></script>
-<script src="ticket.js?v=20261214-evidence1"></script>
+<script src="lab-artwork.js?v=1"></script>
+<script src="ticket.js?v=20261214-quotes1"></script>
 <script src="battle.js?v=20261211-legal1"></script>
 <script src="capture.js?v=20261214-recap1"></script>
 <script src="cert-links.js?v=1"></script>
@@ -214,7 +217,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room(), seedAdd: { group: 0, duo: 0 }, person: 0, debug: false };
   let db,pool='test';
-  let R = null, activePerson=null, selectionPending=false;
+  let R = null, activePerson=null, selectionPending=false, privateQuotes=null;
   const ser = (n) => '제 2026-' + String(n).padStart(7, '0') + '호';
   async function exec() {
     let chat;
@@ -224,11 +227,13 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-14a','대화 다시 올리기');return false;}
       pool=IB.issuancePool(st.room,row.pool);db=IB.loadDB(pool);
       R=row.snapshot.result;
+      privateQuotes=await pendingRecapQuotes;
     }else{
       pool='test';const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);
       await IB.withIssuanceDB(pool,ledger=>{
         const deadline=performance.now()+9000,computed=E.compute(chat);
-        R=E.runRecap(chat,TD,ledger,{computed,deadline});
+        R=E.runRecap(chat,TD,ledger,{computed,deadline,withQuotes:true});
+        privateQuotes=R.quotes;
         if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없습니다.');
         db=ledger;
       });
@@ -276,6 +281,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     // 상세보기는 티켓 안에서 펼쳐짐 (ticket.js). 판정 기준 · 전체 수치 · 강도 · 근거 추정 방식
     const criterion=m?(m.s.crit||m.s.rule||'발급 기준'):(x.reason||'기본 발급');
     const detail={crit:m?.s.category?m.s.category+' · '+criterion:criterion,score:m&&Number.isFinite(m.score)?m.score:null,parts:m?m.parts:null,stats:doc.stats.map(([k,v])=>[k,E.fmt(v)]),est:m?.it?.est||''};
+    const rid=m?m.s.id:x.rid||'';
+    const quoteKey=rid+'/'+(m?.target??activePerson?.i);
+    if(privateQuotes?.[quoteKey]?.length)detail.quotes=privateQuotes[quoteKey];
     // 상세보기 그래프용: 같은 항목의 방 안 모든 사람 기록, 발급 기준, 단위 (계산 없이 이미 있는 판정 결과만 씀)
     if(m&&typeof m.target==='number'&&m.it&&m.it.kind!=='story'){
       const lower=m.it.kind==='min',same=(R.evals||[]).filter(e=>e.s&&e.s.id===m.s.id&&typeof e.target==='number'&&Number.isFinite(Number(e.v)));
@@ -287,7 +295,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       const raw=m.runs||null;
       if(raw&&raw.length){const wk=m.s.id==='R062',lab=v=>wk?(v+1)+'주차':E.dateLabel(v);detail.runUnit=wk?'주':'일';detail.runs=raw.map((r,k)=>({n:r[1],a:lab(r[0]),b:lab(r[0]+r[1]-1),gapBefore:k?r[0]-(raw[k-1][0]+raw[k-1][1]):null}));}
     }
-    return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:x.rid||'',detail,m?.s.shareCopy)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
+    return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,rid,detail,m?.s.shareCopy)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   }
   function emptySlots(actual,limit,label='발급 기준을 충족한 문서 없음'){return Array.from({length:Math.max(0,limit-actual)},()=>'<div class="it"><p class="m">'+label+'</p></div>').join('');}
   function sharedName(x){const t=x.main.target;if(typeof t==='string'&&t.startsWith('pair:'))return t.split(':').slice(1).map(i=>R.people[+i]?.name||'').join(' · ');return t==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}

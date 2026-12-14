@@ -46,35 +46,67 @@
   const elapsed=(end,start)=>since(end,start) ? minutes(since(end,start)) : '1분 미만';
   const formatDate=m=>dateLabel(dayOf(m));
 
+  function quoteRows(chat,refs=[]){
+    function excerpt(value){
+      const text=Array.from(value.trim());
+      return text.length>140?text.slice(0,140).join('')+'…':text.join('');
+    }
+    return refs.flatMap(ref=>{
+      if(ref==null)return [];
+      if(ref.kind==='text')return [{text:ref.text}];
+      if(ref.kind==='enter'||ref.kind==='leave'){
+        const time=new Date(((ref.second%86400+86400)%86400)*1000).toISOString().slice(11,19);
+        return [{event:ref.kind,at:time}];
+      }
+      const m=chat.msgs[Number.isInteger(ref)?ref:ref.index];
+      if(!m)return [];
+      if(ref.kind==='payment'){
+        const match=m.text.match(/^정산 내용을 확인해주세요\.|정산금액\s*:\s*[\d,]+\s*원/gmu);
+        return match?[{text:excerpt(match.slice(0,2).join('\n'))}]:[];
+      }
+      if(m.type==='text')return m.text.trim()?[{text:excerpt(m.text)}]:[];
+      return [{event:m.type==='photo'?'photo':'media',count:m.photoCount||undefined}];
+    });
+  }
+
   function hit(id,person,rank,stats,copy,sequence=0){
     const s=catalog[id];
     return {s:{...s,copy},it:{id,key:id,scope:person==='room'?'room':'person',kind:'story',unit:'',est:'내보내기 파일에서 확인한 기록'},
       target:person,v:rank,score:rank,pass:true,reason:'',stats,sequence};
   }
-  function staticCandidates(chat,expired){
+  function staticCandidates(chat,expired,bind,firstMessages){
     const best=new Map(),photos=chat.people.map(()=>0);
-    let count=0,lastDay=null,winner=null,activeDays=0;
+    const firstPhotos=[];
+    let count=0,lastDay=null,winner=null,activeDays=0,firstForDay=null;
     const authors=new Set();
     const flush=()=>{
       if(!count)return;
       activeDays++;
-      if(!winner||count>winner.count)winner={count,day:lastDay,authors:authors.size};
+      if(!winner||count>winner.count)winner={count,day:lastDay,authors:authors.size,first:firstForDay};
     };
     for(let i=0;i<chat.msgs.length;i++){
       if((i&2047)===0&&expired())return best;
       const m=chat.msgs[i],day=dayOf(m.t);
-      if(day!==lastDay){flush();lastDay=day;count=0;authors.clear();}
+      if(day!==lastDay){flush();lastDay=day;count=0;authors.clear();firstForDay=null;}
       count++;
       authors.add(m.a);
-      if(m.type==='photo')photos[m.a]+=m.photoCount??1;
+      if(firstMessages){
+        const first=firstMessages[m.a];
+        if(first==null||(chat.msgs[first].type!=='text'&&m.type==='text'))firstMessages[m.a]=i;
+        if(firstForDay==null||(chat.msgs[firstForDay].type!=='text'&&m.type==='text'))firstForDay=i;
+      }
+      if(m.type==='photo'){
+        photos[m.a]+=m.photoCount??1;
+        if(firstMessages&&firstPhotos[m.a]==null&&m.photoCount!==0)firstPhotos[m.a]=i;
+      }
     }
     flush();
-    if(winner?.authors>=2&&winner.count>=20)best.set('C10/room',hit('C10','room',.86,[['기록 날짜',dateLabel(winner.day)],['메시지',winner.count],
+    if(winner?.authors>=2&&winner.count>=20)best.set('C10/room',bind(hit('C10','room',.86,[['기록 날짜',dateLabel(winner.day)],['메시지',winner.count],
       ['참여 인원',winner.authors+'명'],['활동일 평균',Math.round(chat.msgs.length*10/activeDays)/10]],
-      '하루에 '+n(winner.count)+'건. 카톡방이 그날만큼은 연장 영업을 했습니다.'));
+      '하루에 '+n(winner.count)+'건. 카톡방이 그날만큼은 연장 영업을 했습니다.'),[winner.first]));
     photos.forEach((count,i)=>{
-      if(count>=10)best.set('C03/'+i,hit('C03',i,.63,[['확인된 사진',count]],
-        '사진 '+n(count)+'장. 단톡방 사진첩 편집권을 드립니다.'));
+      if(count>=10)best.set('C03/'+i,bind(hit('C03',i,.63,[['확인된 사진',count]],
+        '사진 '+n(count)+'장. 단톡방 사진첩 편집권을 드립니다.'),[firstPhotos[i]]));
     });
     return best;
   }
@@ -89,16 +121,21 @@
     }
     return -1;
   }
-  function analyze(chat,{deadline=Infinity,now=()=>performance.now()}={}){
+  function analyze(chat,{deadline=Infinity,now=()=>performance.now(),withQuotes=false}={}){
     const expired=()=>now()>=deadline;
-    const staticHits=staticCandidates(chat,expired);
-    const finishStatic=()=>({complete:false,evals:[...staticHits.values()]});
+    const evidence=withQuotes?new WeakMap():null,firstMessages=withQuotes?[]:null;
+    const bind=(candidate,refs)=>{if(evidence)evidence.set(candidate,refs);return candidate;};
+    const staticHits=staticCandidates(chat,expired,bind,firstMessages);
+    const output=(complete,hits)=>({complete,evals:[...hits.values()],...(evidence?{
+      quoteFor:(candidate,person)=>quoteRows(chat,candidate?evidence.get(candidate):[firstMessages[person]])
+    }:{})});
+    const finishStatic=()=>output(false,staticHits);
     if(expired())return finishStatic();
     const msgs=chat.msgs;
     const hits=new Map(staticHits);
-    function add(candidate){
+    function add(candidate,refs){
       const key=candidate.s.id+'/'+candidate.target,previous=hits.get(key);
-      if(!previous||candidate.score>previous.score||(candidate.score===previous.score&&candidate.sequence<previous.sequence))hits.set(key,candidate);
+      if(!previous||candidate.score>previous.score||(candidate.score===previous.score&&candidate.sequence<previous.sequence))hits.set(key,bind(candidate,refs));
     }
     const people=chat.people.map(()=>({short:0,days:new Set(),payments:0,firstPayment:null}));
     const lexical=new Map(),syllables=new Map();
@@ -109,11 +146,11 @@
       const m=msgs[i];
       if(m.type!=='text')continue;
       const txt=m.text.trim(),near=txt.slice(0,512),p=people[m.a],day=dayOf(m.t);
-      if(SHORT.test(txt)){p.short++;p.days.add(day);}
+      if(SHORT.test(txt)){p.short++;p.days.add(day);if(withQuotes&&p.shortIndex==null)p.shortIndex=i;}
       for(const [key,regex] of Object.entries(TAGS)){
         if(!regex.test(near))continue;
         posts[key].push(i);
-        if(key==='payment'){p.payments++;if(p.firstPayment==null)p.firstPayment=m.t;}
+        if(key==='payment'){p.payments++;if(p.firstPayment==null){p.firstPayment=m.t;if(withQuotes)p.paymentIndex=i;}}
       }
       const term=txt.length<=13?txt.normalize('NFC').replace(/^[\s,.!?~…]+|[\s,.!?~…]+$/gu,''):'';
       if(WORD.test(term)&&!COMMON.has(term)&&!names.has(term)){
@@ -128,9 +165,9 @@
     }
     people.forEach((p,i)=>{
       if(p.short>=10&&p.days.size>=3)add(hit('C01',i,.73,[['초성 단독 응답',p.short],['사용일',p.days.size+'일']],
-        n(p.short)+'번의 의사표시를 두 글자에 담았습니다. 회의록 분량이 줄었습니다.'));
+        n(p.short)+'번의 의사표시를 두 글자에 담았습니다. 회의록 분량이 줄었습니다.'),[p.shortIndex]);
       if(p.payments)add(hit('C04',i,.79,[['확인된 정산 알림',p.payments],['첫 등록 날짜',formatDate(p.firstPayment)]],
-        '연말까지 기다리지 않고 정산 알림 '+n(p.payments)+'건을 접수했습니다.'));
+        '연말까지 기다리지 않고 정산 알림 '+n(p.payments)+'건을 접수했습니다.'),[{kind:'payment',index:p.paymentIndex}]);
     });
     let meme=null,checked=0;
     for(const [word,r] of lexical){
@@ -138,14 +175,14 @@
       if(r.count<5||r.days.size<3||r.people.size<2)continue;
       const rare=Math.min(...Array.from(word,c=>syllables.get(c.charCodeAt(0))||1));
       const rank=r.count**2/rare;
-      if(!meme||rank>meme.rank)meme={...r,rank};
+      if(!meme||rank>meme.rank)meme={...r,rank,word};
     }
     if(meme){
       const days=[...meme.days];
       for(const [i,uses] of meme.people){
         if(uses>=2)add(hit('C02',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',uses],
           ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
-          '한 번 쓰고 끝내기엔 아까웠습니다. '+n(meme.people.size)+'명이 같은 표현을 이어 썼습니다.'));
+          '한 번 쓰고 끝내기엔 아까웠습니다. '+n(meme.people.size)+'명이 같은 표현을 이어 썼습니다.'),[{kind:'text',text:meme.word}]);
       }
     }
     function scenes(seeds,visit){
@@ -163,29 +200,31 @@
       if(to<0)return;
       const gap=since(timeOf(msgs[to]),timeOf(m));
       add(hit('C05',m.a,.96,[['예고 날짜',formatDate(m.t)],['후속 언급까지',minutes(gap)],['그 사이 메시지',to-from-1]],
-        '예보 접수 후 '+n(to-from-1)+'건이 오갔습니다. 후속 관측까지 같은 사람이 담당했습니다.',from));
+        '예보 접수 후 '+n(to-from-1)+'건이 오갔습니다. 후속 관측까지 같은 사람이 담당했습니다.',from),[from,to]);
     }))return finishStatic();
     if(!scenes(posts.sleep,from=>{
       const m=msgs[from],to=firstLater(posts.analogy,msgs,from,12,5,j=>msgs[j].a!==m.a);
       if(to>=0)add(hit('C07',msgs[to].a,.97,[['관측 날짜',formatDate(m.t)],['반응까지',to-from+'번째 메시지'],['경과 시간',elapsed(timeOf(msgs[to]),timeOf(m))]],
-        '취침·기상 보고에 기술 용어로 답했습니다. 생활 기록이 전공 과제가 됐습니다.',from));
+        '취침·기상 보고에 기술 용어로 답했습니다. 생활 기록이 전공 과제가 됐습니다.',from),[from,to]);
     }))return finishStatic();
     if(!scenes(posts.guess,from=>{
       const m=msgs[from],to=firstLater(posts.answer,msgs,from,36,12,j=>msgs[j].a===m.a);
-      if(to<0||!msgs.slice(from+1,to).some(reply=>reply.a!==m.a&&reply.type==='text'&&/\?|(?:인가|일까|지\??)$/u.test(reply.text.trim())))return;
+      if(to<0)return;
+      const guess=msgs.slice(from+1,to).findIndex(reply=>reply.a!==m.a&&reply.type==='text'&&/\?|(?:인가|일까|지\??)$/u.test(reply.text.trim()));
+      if(guess<0)return;
       add(hit('C08',m.a,.94,[['관측 날짜',formatDate(m.t)],['답 공개까지',minutes(since(timeOf(msgs[to]),timeOf(m)))],['그 사이 메시지',to-from-1]],
-        '퀴즈를 출제하고 추측을 접수했습니다. 마침내 출제자가 정답을 공개했습니다.',from));
+        '퀴즈를 출제하고 추측을 접수했습니다. 마침내 출제자가 정답을 공개했습니다.',from),[from,from+1+guess,to]);
     }))return finishStatic();
     if(!scenes(posts.game,from=>{
       const m=msgs[from],other=firstLater(posts.detour,msgs,from,36,12);
       const to=other<0?-1:firstLater(posts.restart,msgs,other,36,15);
       if(to>=0)add(hit('C08',m.a,.95,[['관측 날짜',formatDate(m.t)],['재확인까지',minutes(since(timeOf(msgs[to]),timeOf(m)))],['그 사이 메시지',to-from-1]],
-        '게임을 제안했는데 도중에 다른 안건이 접수됐습니다. 시작 버튼은 다시 찾는 중이었습니다.',from));
+        '게임을 제안했는데 도중에 다른 안건이 접수됐습니다. 시작 버튼은 다시 찾는 중이었습니다.',from),[from,other,to]);
     }))return finishStatic();
     if(!scenes(posts.transit,from=>{
       const m=msgs[from],to=firstLater(posts.consequence,msgs,from,14,5,j=>msgs[j].a===m.a);
       if(to>=0)add(hit('C09',m.a,.93,[['관측 날짜',formatDate(m.t)],['경과 보고까지',to-from+'번째 메시지'],['경과 시간',elapsed(timeOf(msgs[to]),timeOf(m))]],
-        '지나친 역을 보고한 뒤 이동 경과까지 속보로 전했습니다.',from));
+        '지나친 역을 보고한 뒤 이동 경과까지 속보로 전했습니다.',from),[from,to]);
     }))return finishStatic();
     const entriesByPerson=new Map();
     for(const [i,event] of (chat.membership||[]).entries()){
@@ -197,9 +236,10 @@
       const duration=event.second-start;
       if(duration<=0||duration>600)continue;
       add(hit('C06',event.a,.99-duration/10000,[['관측 날짜',formatDate(start/60)],['기록상 체류',duration+'초']],
-        n(duration)+'초 만에 출석과 퇴장 기록을 모두 남겼습니다. 아주 짧은 방문이었습니다.',i));
+        n(duration)+'초 만에 출석과 퇴장 기록을 모두 남겼습니다. 아주 짧은 방문이었습니다.',i),
+        [{kind:'enter',second:start},{kind:'leave',second:event.second}]);
     }
-    return {complete:true,evals:[...hits.values()]};
+    return output(true,hits);
   }
   function choose(evals,person){
     return evals.filter(e=>e.target===person).sort((a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id)).slice(0,LIMIT);

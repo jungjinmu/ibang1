@@ -220,6 +220,9 @@
     return look.paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
   };
   IB.ticket = function (o) {
+    if (o.art == null && IB.labArtwork && /^C(?:0\d|10)$/.test(o.rid || '')) {
+      o = Object.assign({}, o, IB.labArtwork.badge(o));
+    }
     var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], type = DOCS[o.type] ? o.type : '인증서';
     var fname = look.finish || '블랙 크롬', paper = !!look.paper, holo = look.holo || '';
     var bg = IB.finishFill(look);
@@ -309,6 +312,17 @@
     }).join('') + '</div><p class="ti-line">' + T('단위') + ': ' + esc(d.unit || '건') + '</p></div>';
   }
   var VIZ = { '표창장': podium, '칭호': share, '인증서': pass, '질병': monitor, '고발서': lineup };
+  function quoteSection(rows) {
+    if (!rows || !rows.length) return '';
+    var events = {enter:'입장',leave:'퇴장',photo:'사진 첨부',media:'미디어 첨부'};
+    return '<div class="ti-quotes" data-snap-hide><h3 class="recap-label">' + T('대화 속 근거') + '</h3>' +
+      rows.map(function (row) {
+        if (row.text) return '<blockquote>' + esc(row.text) + '</blockquote>';
+        if (!Object.hasOwn(events, row.event)) return '';
+        return '<p class="ti-quote-event"><span>' + T('내보내기 기록') + '</span><b>' + T(events[row.event]) + '</b>' +
+          (row.at ? '<time>' + esc(row.at) + '</time>' : row.count ? '<strong>× ' + esc(row.count) + '</strong>' : '') + '</p>';
+      }).join('') + '</div>';
+  }
   IB.ticketInfo = function (o, opt) {
     opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
     var recap = /^C(?:0\d|10)$/.test(o.rid || '') && IB.recapChart;
@@ -320,6 +334,7 @@
       '<h2 class="ti-title">' + esc(o.title || '') + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
       (o.copy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') + '<p class="ti-copy">' + esc(o.copy) + '</p>' : '') +
+      (recap ? quoteSection(d.quotes) : '') +
       (recap ? recap(o.rid, stats) : (VIZ[type] || bigNum)(o)) +
       (stats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + stats.map(function (s) { return '<div><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
       (d.crit ? '<blockquote class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</blockquote>' : '') +

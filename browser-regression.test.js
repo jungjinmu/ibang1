@@ -31,6 +31,7 @@ function instagramFixture(directory,prefix,preferredHTML=false){
  const data=make('Preferred fixture',6);
  for(const [i,m] of data.messages.entries()){
   if(!(i%2)&&i%40<8)m.content='ㄱㄱ';
+  if(i%40>=8&&i%40<12)m.content='구름콕';
  }
  data.participants.push({name:'Fixture C'});
  data.messages.splice(7,0,{sender_name:'Fixture C',timestamp_ms:start+7*60000,content:'Synthetic appearance'});
@@ -47,7 +48,7 @@ function instagramFixture(directory,prefix,preferredHTML=false){
  ],directory,prefix);
 }
 async function verify(browser,base,width,archive){
- const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'block'});
+ const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'allow'});
  const errors=[],sealed=new Map();
  let edgeDown=false,publicAI=0,counter=0;
  page.on('pageerror',e=>errors.push(e.message));
@@ -137,11 +138,12 @@ async function verify(browser,base,width,archive){
   assert.ok(session.snapshot.result.evals.some(e=>e.s.id==='C01'&&e.pass));
   assert.ok(session.snapshot.result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
-  assert.ok(!JSON.stringify(session).includes('Synthetic private fixture'));
+  assert.doesNotMatch(JSON.stringify(session),/Synthetic private fixture|구름콕|"quotes"/);
   await page.locator('#go').click();
   await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button').first().waitFor();
+  assert.equal(new URL(page.url()).hash,'');
   assert.equal(await page.locator('#people button').count(),3);
   await page.getByRole('heading',{name:'발급받을 사람을 선택해 주세요.'}).waitFor();
   const ledgerBeforeSelection=await page.evaluate(()=>Object.keys(IB.loadDB('test').serials));
@@ -183,6 +185,18 @@ async function verify(browser,base,width,archive){
   assert.deepEqual(ledgerUpdates,[1,2]);
   await page.locator('#people button').filter({hasText:'Fixture A'}).click();
   await page.locator('.pk-name').filter({hasText:'Fixture A'}).waitFor();
+  const meme=await page.evaluate(()=>{
+   const card=Object.values(IB._t).find(c=>c.name==='Fixture A'&&c.rid==='C02');
+   const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
+   return {quotes:card.detail.quotes,markup:IB.ticketInfo(card),shared,art:card.art,print:card.print,
+    sharedHasSameArt:IB.labArtwork.badge(shared).art===card.art};
+  });
+  assert.deepEqual(meme.quotes,[{text:'구름콕'}]);
+  assert.match(meme.markup,/<blockquote>구름콕<\/blockquote>/);
+  assert.doesNotMatch(JSON.stringify(meme.shared),/구름콕|"quotes"/);
+  assert.match(meme.art,/lab-shape/);
+  assert.equal(meme.print,undefined);
+  assert.equal(meme.sharedHasSameArt,true);
   await page.locator('#pkSkip').click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   const storyLink=await page.evaluate(()=>{
