@@ -1,6 +1,6 @@
 /* 카드 디자인 실험실 (/lab/) — 해시 기반 랜덤 카드 그림 시험용. 서비스 화면에는 쓰지 않음.
    같은 시드 + 같은 설정이면 항상 같은 카드.
-   1 기관 로고 추상화 · 2 문서별 그림 · 3 수학 모양(대칭 + 다항식 곡선이 테두리) · 4a 그림 위 + 수학 모양 배경 · 4b 수학 모양 위 + 그림 배경 */
+   인증서별 모양 · 수학 모양 · 문서 추상. 세 방식 모두 그림 칸 안에 잘린 기관 로고를 얹음. */
 (function () {
   'use strict';
   var SPEC = Object.keys(window.SPEC).map(function (k) { return window.SPEC[k]; }), F = TD.finishes;
@@ -14,7 +14,7 @@
     '관계기상청': '우리 사이 날씨 예보', '감정감정원': '감정 표현 심사소', '말빚청산사무소': '약속 지키기 관리소', '단톡민 청원게시판': '단톡방 민원 창구', '단톡금융감독원': '더치페이 관리소',
     '단톡방 인사처': '단톡방 인사팀', '쌍방인증원': '주고받기 인증소', '우정보증보험': '오래된 우정 보증소', '대화자산운용': '대화 저금통', '디지털기록관리청': '대화 기록 보관소' };
   var nameOf = function (iss) { return ISSUER_NAMES[iss] || iss; };
-  var W = 316, H = 270, CX = 158, CY = 135;
+  var W = 316, H = 270, LOGO_SCALE = 0.7;
 
   /* ---------- 해시 · 난수 ---------- */
   function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -28,11 +28,8 @@
   function finishFor(r, type) {
     var pool = type === '표창장' ? AWARD : type === '질병' ? PAPER : MAIN, name = pick(r, pool), f = F.filter(function (x) { return x[0] === name; })[0];
     var tones = ((f[1] + ' ' + f[2]).match(/#[0-9a-f]{6}/gi) || []).filter(function (v, i, a) { return a.indexOf(v) === i; });
-    var bgL = tones.length ? tones.reduce(function (s, t) { return s + lum(t); }, 0) / tones.length : 0.5, ink = f[3];
-    var acc = tones.slice().sort(function (a, b) { return Math.abs(lum(b) - bgL) - Math.abs(lum(a) - bgL); }).filter(function (t) { return Math.abs(lum(t) - lum(ink)) > 0.25; })[0] || ink;
-    /* 마감 색끼리 너무 비슷하면(단색 마감) 강조색이 안 보이므로 대비 있는 쪽으로 */
-    if (Math.abs(lum(acc.slice(0, 7)) - bgL) < 0.2) acc = bgL > 0.5 ? ink + 'A6' : '#FFFFFFD9';
-    return { name: name, bg: f[1], holo: f[2], ink: ink, acc: acc, tones: tones, paper: type === '질병', light: bgL > 0.78, L: bgL };
+    var bgL = tones.length ? tones.reduce(function (s, t) { return s + lum(t); }, 0) / tones.length : 0.5;
+    return { name: name, bg: f[1], holo: f[2], ink: f[3], paper: type === '질병', L: bgL };
   }
 
   /* ---------- 카드 종이 색: 크림만이 아니라 여러 가지 (어두운 종이는 글자를 밝게) ---------- */
@@ -52,7 +49,7 @@
      평소엔 은은한 같은 색 무늬(부분 코팅처럼), 기울이면 로고 안에서만 광택 띠가 기울기 방향으로 미끄러지며 색이 돎 */
   function logoInner(issuer) { return IB.issuerLogo(issuer, 24).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
   function logoCrop(r, issuer, ink) {
-    var inner = logoInner(issuer), s = rr(r, 28, 42), x = rr(r, 30, W - 30), y = rr(r, 30, H - 30), rot = rr(r, -28, 28), half = 12 * s;
+    var inner = logoInner(issuer), s = rr(r, 28, 42) * LOGO_SCALE, x = rr(r, 30, W - 30), y = rr(r, 30, H - 30), rot = rr(r, -28, 28), half = 12 * s;
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot) + ') scale(' + f1(s * 100) / 100 + ') translate(-12 -12)">' + inner + '</g></svg>';
     var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')", mk = '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
     var bleed = x - half < 0 || x + half > W || y - half < 0 || y + half > H;
@@ -140,11 +137,7 @@
     hello: ab.c(70, 190, 34) + ab.c(232, 96, 64) + ab.s('M100 168Q150 140 172 118', 16, T35)
   };
   var ABS_SVG = function (g, ink) { return '<g fill="' + ink + '" color="' + ink + '">' + g + '</g>'; };
-  function docAbstract(spec, c) { var key = MOTIF[spec.id] || 'bubbles'; return { svg: ABS_SVG(ABS_DOC[key] || ABS_DOC.bubbles, c.ink), note: '추상 · ' + key }; }
-  function issuerDefault(issuer, c) { return { svg: '<g transform="translate(' + CX + ' ' + CY + ') scale(7.2) translate(-12 -12)" fill="' + c.ink + '" stroke="' + c.ink + '" stroke-linecap="round" stroke-linejoin="round">' + logoInner(issuer) + '</g>', note: '기본 로고' }; }
-
-
-
+  function docAbstract(spec, ink) { var key = MOTIF[spec.id] || 'bubbles'; return { svg: ABS_SVG(ABS_DOC[key] || ABS_DOC.bubbles, ink), note: '추상 · ' + key }; }
 
   /* ---------- 3. 수학: 대칭을 고르고 다항식 곡선이 모양 창의 테두리가 됨 ----------
      선대칭: 가운데 세로축 기준 u=|x-가운데|/반폭, 윗변 y = p(u) → 좌우 대칭 (아치 · 지붕 · 물결 지붕)
@@ -235,8 +228,8 @@
     var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')", pos = ' 50% 50%/' + (cover ? 'cover' : '100% 100%') + ' no-repeat;';
     return '-webkit-mask:' + u + pos + 'mask:' + u + pos;
   }
-  var SHAPE = function (cls, sh, fill, light, grain) { var w = sh.w || W, h = sh.h || H;
-    return '<div class="lab-shape ' + cls + '" style="background:' + fill + ';' + shapeMaskCss(sh) + '">' + (grain ? '<i class="tc-grain"></i>' : '') + '</div>' +
+  var SHAPE = function (sh, fill, light) { var w = sh.w || W, h = sh.h || H;
+    return '<div class="lab-shape" style="background:' + fill + ';' + shapeMaskCss(sh) + '"><i class="tc-grain"></i></div>' +
     (light ? '<svg class="lab-line" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (sh.par || 'none') + '" aria-hidden="true"><g fill="none" stroke="' + (light === 'dark' ? 'rgba(255,255,255,.4)' : 'rgba(39,39,39,.28)') + '" stroke-width="1.2"' + (sh.tf ? ' transform="' + sh.tf + '"' : '') + '>' + (sh.inner || '<path d="' + sh.path + '"/>') + '</g></svg>' : ''); };
 
   /* ---------- 5. 인증서별 모양: 8가지 묶음 ----------
@@ -434,40 +427,27 @@
   function build(st, i) {
     var r = rngOf(st.seed + '|' + i), pool = poolOf(st);
     var spec = pick(r, pool), fo = famOf(spec.id), issuers = [].concat(spec.issuers || []).join(',').split(/\s*,\s*/).filter(Boolean), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
-    var fin = finishFor(r, spec.type), paper = paperFor(r, spec.type, fin.L, st.mode === '5' && fo.fam === 'sky' && fo.v === 'night'), c = { ink: fin.ink, acc: fin.acc, soft: fin.ink + '59' };
+    var m = st.mode, fin = finishFor(r, spec.type), paper = paperFor(r, spec.type, fin.L, m === '5' && fo.fam === 'sky' && fo.v === 'night');
     var look = { finish: fin.name, bg: fin.bg, holo: fin.holo, ink: fin.ink, paper: fin.paper, serial: 30000 + (fnv(st.seed + i) % 9999) };
-    var fill = IB.finishFill(look), id = 'lb' + fnv(st.seed + i + st.mode).toString(36) + i;
+    var fill = IB.finishFill(look);
     /* 테두리: 단순 / 티켓 풀 / 카드마다(해시 반반) + 카드별 뒤집기 */
     var edgeIx = 1 + (fnv(st.seed + '|' + i + '|edge') % 10), useTicket = st.edge === 'ticket' ? true : st.edge === 'simple' ? false : fnv(st.seed + '|' + i + '|edgeOn') % 2 === 0;
     if (st.flip[i]) useTicket = !useTicket;
-    var art = '', print = '', notes = [], m = st.mode, a, artBg = fill, grain = '<i class="tc-grain"></i>' + (Math.abs(lum(paper.bg) - fin.L) < 0.12 ? '<i class="lab-frame' + (paper.dark ? ' on-dark' : '') + '"></i>' : '');
-    if (m === '1') { a = issuerDefault(issuer, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 기관 로고 · ' + a.note); }
-    else if (m === '4a') { a = docAbstract(spec, c); art = SVG('lab-main', a.svg) + grain; notes.push('그림 칸: 문서 · ' + a.note); }
-    else if (m === '2') {
-      /* 그림 칸: 수학 모양(주인공) + 크게 잘린 기관 로고(다른 반사) */
-      /* 그림 칸: 문서 추상 그림(주인공) + 크게 잘린 기관 로고(다른 반사) */
-      var lc = logoCrop(r, issuer, fin.ink); a = docAbstract(spec, c);
-      art = SVG('lab-main', a.svg) + grain + lc.html;
-      notes.push('그림 칸: 문서 · ' + a.note, lc.note);
+    var art, notes, artBg = 'transparent', contrast = Math.abs(lum(paper.bg) - fin.L);
+    var lc = m === '2' ? logoCrop(r, issuer, fin.ink) : logoCrop(rngOf(st.seed + '|' + i + '|logo'), issuer, paper.ink || fin.ink);
+    if (m === '2') {
+      var a = docAbstract(spec, fin.ink);
+      artBg = fill;
+      art = SVG('lab-main', a.svg) + '<i class="tc-grain"></i>' + (contrast < 0.12 ? '<i class="lab-frame' + (paper.dark ? ' on-dark' : '') + '"></i>' : '');
+      notes = ['그림 칸: 문서 · ' + a.note];
+    } else {
+      var sh = m === '5' ? famShape(r, spec.id) : mathShape(r, st.sym, st.deg);
+      art = SHAPE(sh, fill, contrast < 0.35 && (paper.dark ? 'dark' : true));
+      notes = m === '5' ? sh.notes : ['그림 칸: 수학 모양'].concat(sh.notes);
     }
-    else if (m === '5') {
-      /* 그림 칸: 인증서별 모양 묶음 (마감 채움 + 결) */
-      var fs = famShape(r, spec.id); artBg = 'transparent';
-      art = SHAPE('lab-main', fs, fill, Math.abs(lum(paper.bg) - fin.L) < 0.35 ? (paper.dark ? 'dark' : true) : false, true); notes = notes.concat(fs.notes);
-    }
-    else {
-      /* 그림 칸: 수학 모양 (마감 채움 + 결) */
-      var sh = mathShape(r, st.sym, st.deg); artBg = 'transparent';
-      art = SHAPE('lab-main', sh, fill, Math.abs(lum(paper.bg) - fin.L) < 0.35 ? (paper.dark ? 'dark' : true) : false, true); notes.push('그림 칸: 수학 모양'); notes = notes.concat(sh.notes);
-    }
-    if (m === '4a') {
-      /* 카드 전체 인쇄: 수학 모양을 낮은 알파로, 기울이면 빛 닿는 곳만 색이 바뀌며 비침 */
-      var ps = mathShape(r, st.sym, st.deg, 360, 540);
-      print = SHAPE('lab-bg', ps, fill) + '<div class="lab-layer lab-refl lab-spot">' + SHAPE('', ps, fill) + '</div>';
-      notes.push('카드 전체 인쇄: 수학 모양'); notes = notes.concat(ps.notes);
-    }
+    notes.push(lc.note);
     var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, foot2: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
-      art: art, artBg: artBg, print: print || null, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
+      art: art + lc.html, artBg: artBg, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
     return { o: o, spec: spec, fin: fin, fam: fo.fam, paperName: paper.name, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
 
@@ -485,7 +465,7 @@
   }
 
   /* ---------- 화면 ---------- */
-  function stateOf(Q) { var m = Q.get('mode') || '5'; return { seed: Q.get('seed') || 'ibang', mode: m === '4b' ? '4a' : m, sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', cert: Q.get('cert') || '', fam: FAM_INFO[Q.get('fam')] ? Q.get('fam') : '', n: 12, deg: 'auto', flip: {} }; }
+  function stateOf(Q) { var m = Q.get('mode'); return { seed: Q.get('seed') || 'ibang', mode: m === '2' || m === '3' ? m : '5', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', cert: Q.get('cert') || '', fam: FAM_INFO[Q.get('fam')] ? Q.get('fam') : '', n: 12, deg: 'auto', flip: {} }; }
   var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
   window.LAB = { demo: demo, build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr, famOf: famOf, FAM: FAM_INFO };
   var Q = new URLSearchParams(location.search);
@@ -520,7 +500,7 @@
     var q = query();
     history.replaceState(null, '', '?' + q);
     document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v ? 'true' : 'false'); });
-    document.getElementById('symRow').hidden = !(st.mode === '3' || st.mode === '4a');
+    document.getElementById('symRow').hidden = st.mode !== '3';
     seedIn.value = st.seed; grid.className = 'lab-grid';
     document.getElementById('packLink').href = 'pack.html?' + q;
     var cur = st.cert && SPEC.filter(function (s) { return s.id === st.cert; })[0];
