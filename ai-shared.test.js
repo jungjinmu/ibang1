@@ -139,6 +139,35 @@ async function budgetTest(){
   console.log('Budgeted v5 evidence, model cost, single reservation, issuance and failed-batch fallback passed');
 }
 
+async function recapTest(){
+ const plan=AI.recapPlan([{award:'C01',target:1,facts:[{kind:'count',value:42}]}],false);
+ assert.equal(Object.hasOwn(plan.awards[0],'target'),false);
+ let calls=0,reserved=new Set();
+ const edge=mockEdge(async (_url,{body})=>{
+  calls++;
+  const envelope=JSON.parse(body);
+  assert.equal(envelope.store,false);
+  assert.deepEqual(Object.keys(JSON.parse(envelope.input)[0]),['award','title','facts']);
+  const text=JSON.stringify({jokes:{C01:'두 글자로 회의록을 정리했습니다.'}});
+  return Response.json({status:'completed',usage:{input_tokens:640,output_tokens:60},output:[{content:[{type:'output_text',text}]}]});
+ },(name,args)=>{
+  if(name==='ibang_reserve_budget_ai'){
+   if(reserved.has(args.p_run))return {data:'duplicate'};
+   reserved.add(args.p_run);return {data:'reserved'};
+  }
+  return {data:true};
+ },budgetEnv);
+ assert.equal((await edge(plan,null)).status,403);
+ assert.equal((await edge({...plan,synthetic:false,privateTest:true,participantConsent:true})).status,403);
+ assert.equal((await edge({...plan,awards:[{...plan.awards[0],messages:['금지 원문']}]})).status,400);
+ assert.equal((await edge({...plan,awards:[{award:'C01',facts:[{kind:'count',value:'금지 원문'}]}]})).status,400);
+ const output=await AI.submitRecap(plan,key,async (_url,{body})=>edge(JSON.parse(body)));
+ assert.equal(output.jokes[0].award,'C01');
+ assert.equal(output.usage.recorded,true);
+ assert.equal((await edge(plan)).status,409);
+ assert.equal(calls,1);
+ console.log('Recap writer capability, numeric-only input, usage, and duplicate reservation passed');
+}
 async function benchmark(){
   const encoding=process.argv.includes('--estimate')?require('js-tiktoken').getEncoding('o200k_base'):null;
   for(const [name,chat] of [['240-message fixture',fixture],['generated group',Engine.gen(Engine.ROOMS[Object.keys(Engine.ROOMS)[0]])]]){
@@ -175,4 +204,4 @@ async function benchmark(){
 }
 
 if(process.argv.includes('--benchmark'))benchmark().catch(e=>{console.error(e);process.exitCode=1;});
-else test().then(budgetTest).catch(e=>{console.error(e);process.exitCode=1;});
+else test().then(budgetTest).then(recapTest).catch(e=>{console.error(e);process.exitCode=1;});

@@ -30,7 +30,7 @@ async function test(){
    input.type='file';input.name='files';dt.items.add(new File(['synthetic chat'],'chat.txt',{type:'text/plain'}));input.files=dt.files;
    form.append(input);document.body.append(form);setTimeout(()=>form.submit(),0);
   });
-  await page.waitForFunction(()=>document.querySelector('#uploadFiles').files.length===1);
+  await page.waitForFunction(()=>document.querySelector('#uploadFiles')?.files.length===1);
   assert.equal(await page.locator('#uploadFiles').evaluate(el=>el.files[0].name),'chat.txt');
   assert.equal(await page.locator('#pick').evaluate(el=>el.open),true);
   assert.equal(await page.locator('#uploadForm').evaluate(el=>el.hidden),false);

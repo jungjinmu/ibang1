@@ -49,8 +49,8 @@ main.wrap>section{margin-block:24px}
 .iss.sel{box-shadow:4px 4px 0 var(--orange)}
 @media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}.iss-t{display:none}}
 </style>
-<script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261214-story1"></script>
+<script src="i18n-content.js?v=20261214-recap1"></script>
+<script src="i18n.js?v=20261214-recap1"></script>
 </head>
 <body>
 
@@ -196,13 +196,13 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261214-story1"></script>
-<script src="stories.js?v=20261214-story1"></script>
+<script src="engine.js?v=20261214-recap1"></script>
+<script src="recap.js?v=1"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261212-issuance1"></script>
-<script src="ticket.js?v=20261213-lab7"></script>
+<script src="ticket.js?v=20261214-recap1"></script>
 <script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261212-issuance1"></script>
+<script src="capture.js?v=20261214-recap1"></script>
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
@@ -227,7 +227,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       pool='test';const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);
       await IB.withIssuanceDB(pool,ledger=>{
         const deadline=performance.now()+9000,computed=E.compute(chat);
-        R=E.run(chat,SPEC,TD,ledger,{computed,stories:Stories.analyze(chat,computed,{deadline}).evals});
+        R=E.runRecap(chat,TD,ledger,{computed,deadline});
         if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없습니다.');
         db=ledger;
       });
@@ -238,9 +238,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     else if(st.person==null||st.person>=R.people.length)st.person=0;
     return true;
   }
-  function ticket(look, type, issuer, title, name, stats, copy, rid, detail) {
+  function ticket(look, type, issuer, title, name, stats, copy, rid, detail, shareCopy) {
     const room = R && R.chat && R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
-    return IB.ticket({ look, type, issuer, title, name, room, rid, copy, detail, stats: (stats || []).map((s) => [s[0], E.fmt(s[1])]) });
+    return IB.ticket({ look, type, issuer, title, name, room, rid, copy, detail, shareCopy, stats: (stats || []).map((s) => [s[0], E.fmt(s[1])]) });
   }
   function strengthBar(e) {
     if (!e || !e.parts) return '';
@@ -286,7 +286,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       const raw=m.runs||null;
       if(raw&&raw.length){const wk=m.s.id==='R062',lab=v=>wk?(v+1)+'주차':E.dateLabel(v);detail.runUnit=wk?'주':'일';detail.runs=raw.map((r,k)=>({n:r[1],a:lab(r[0]),b:lab(r[0]+r[1]-1),gapBefore:k?r[0]-(raw[k-1][0]+raw[k-1][1]):null}));}
     }
-    return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:'',detail)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
+    return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,m?m.s.id:x.rid||'',detail,m?.s.shareCopy)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   }
   function emptySlots(actual,limit,label='발급 기준을 충족한 문서 없음'){return Array.from({length:Math.max(0,limit-actual)},()=>'<div class="it"><p class="m">'+label+'</p></div>').join('');}
   function sharedName(x){const t=x.main.target;if(typeof t==='string'&&t.startsWith('pair:'))return t.split(':').slice(1).map(i=>R.people[+i]?.name||'').join(' · ');return t==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}
@@ -294,6 +294,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     visibleDocs=[];
     const p=R.deferred?activePerson:R.people[st.person];
     for(const id of ['awards','rep','diagnoses','personalExtras','list'])document.getElementById(id).closest('section').hidden=!p;
+    if(R.recap)document.getElementById('list').closest('section').hidden=true;
     document.querySelector('header h1').textContent=p?'인증서 발급 완료':'발급받을 사람을 선택해 주세요.';
     if(!p){
       for(const id of ['awards','rep','diagnoses','personalExtras','list','issuerIssued'])document.getElementById(id).replaceChildren();
@@ -345,7 +346,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
     document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
   }
-  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261214-story1'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
+  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261214-recap1'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() {  syncUrl(); renderTop(); renderPerson(); renderShared(); renderDebug(); }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
@@ -396,7 +397,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       const d=visibleDocs[Number((saveButton||shareButton).dataset[saveButton?'saveDoc':'shareDoc'])];if(!d)return;
       try{if(saveButton)saveDoc(d);else if(navigator.share)await navigator.share({title:d.title,text:docText(d)});else if(navigator.clipboard){await navigator.clipboard.writeText(docText(d));toast('복사 완료');}else toast('텍스트 저장 버튼을 이용해 주세요.');}catch(e){if(e.name!=='AbortError')toast('문서를 저장하거나 공유할 수 없어요.');}return;
     }
-    if(!ap||!R)return;
+    if(!ap||!R||R.recap)return;
     try{
       const result=R,recipient=result.deferred?activePerson?.i:undefined;
       const issued=await IB.withIssuanceDB(pool,ledger=>{

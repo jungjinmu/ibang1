@@ -100,6 +100,10 @@ Apply `20261211000600_private_ai_budget.sql` after the private daily quota migra
 
 The private test page defaults to the one-request budget mode. It selects complete bundles for minimum-event rules that could qualify and leaves other rules pending. Choose **전체 진단 모드** for existing v3/v4 coverage testing. The budget request has a distinct run ID, at most 18 checks, a conservative request-size check with framing allowance, and no automatic retries. Test charges are recorded in `ibang_budget_ai_runs`. A reservation with blank usage has an unknown cost. Test runs are excluded from the production contribution report.
 
+## Recap writing pilot (v6)
+
+The private test page defaults to caption-writing for the new certificate catalog. A confirmed run sends fixed award IDs and whitelisted numeric facts, with no names, dates, message excerpts, or room IDs. The existing private test-link authorization, file-consent flag, v5 budget ledger, duplicate-run guard, and configured budget model apply. Model output is short Korean text, validated before decorating the locally issued cards. Shared links use the browser-derived caption. Redeploy the Edge Function to enable v6 on an existing private setup. No SQL migration or public model call is required.
+
 ## Ad placements and production measurement
 
 Apply `20261211000700_analysis_economics.sql` on staging, deploy `analysis-start` with gateway JWT verification disabled, and enable `ECONOMICS_METRICS_ENABLED=true` when ready to collect production start counts. The endpoint accepts only a random request ID from the GitHub Pages origin. Each ID counts once, the intake is rate-limited, and the start receipts are service-readable. A start is a valid production upload entering statistics analysis. The receipt includes no chat fields, names, room keys, or issuance IDs. Demo rooms, private AI sessions and preview builds skip the endpoint.

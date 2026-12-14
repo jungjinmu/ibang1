@@ -275,6 +275,21 @@ async function runPlan(plan,key,{request=fetch,onProgress=()=>{},shouldStop=()=>
  await Promise.all(Array.from({length:Math.min(3,total)},worker));
  return stats();
 }
-const api={validKey,readLink,createLink,redact,makePlan,checkAccess,supportedVersion,submit,runPlan,MAX_CALLS,MAX_PER_RULE};
+function recapPlan(entries,privateFile){
+ return {version:6,runId:crypto.randomUUID(),consent:true,synthetic:!privateFile,
+  ...(privateFile?{privateTest:true,participantConsent:true}:{}),awards:entries.map(({award,facts})=>({award,facts}))};
+}
+async function submitRecap(body,key,request=fetch){
+ if(!validKey(key)||body.version!==6||!body.awards.length)throw Error('전송할 결산 후보가 없습니다.');
+ const response=await request(origin+'/functions/v1/ai-pilot',{method:'POST',headers:{apikey:key.apikey,Authorization:'Bearer '+key.apikey,
+  'x-ai-test-token':key.linkToken,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(35000)});
+ let data;try{data=await response.json();}catch{throw Error('AI 응답 오류 ('+response.status+')');}
+ if(!response.ok)throw Error('AI 결산 요청 실패 ('+response.status+'): '+String(data.error||'unknown').slice(0,80));
+ const ids=new Set(body.awards.map(e=>e.award));
+ if(data.version!==6||!Array.isArray(data.jokes)||data.jokes.length!==ids.size||
+  data.jokes.some(e=>!e||!ids.delete(e.award)||typeof e.joke!=='string'))throw Error('유효하지 않은 AI 문구 응답');
+ return data;
+}
+const api={validKey,readLink,createLink,redact,makePlan,checkAccess,supportedVersion,submit,runPlan,recapPlan,submitRecap,MAX_CALLS,MAX_PER_RULE};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.PrivateAI=api;
 })(typeof self!=='undefined'?self:globalThis);

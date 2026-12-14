@@ -497,7 +497,7 @@ document.addEventListener('click', function (e) {
   } else {
     if (!IB.certLink) return;
     // 짧은 주소: IB.shortenLink(긴 주소)가 있으면 1.5초까지 기다렸다가 짧은 주소로, 아니면 긴 주소로
-    var long = IB.certLink(o), wait = IB.shortenLink ? Promise.race([IB.shortenLink(long).catch(function () { return long; }), new Promise(function (r) { setTimeout(function () { r(long); }, 1500); })]) : Promise.resolve(long);
+    var long = IB.certLink(o), wait = IB.shortenLink && !IB.isRecapCard?.(o) ? Promise.race([IB.shortenLink(long).catch(function () { return long; }), new Promise(function (r) { setTimeout(function () { r(long); }, 1500); })]) : Promise.resolve(long);
     wait.then(function (url) { return IB.shareLink(url, o.title); })
       .then(function (r) { if (r === 'copied') IB.toast('링크를 복사했어요'); })
       .catch(function () { IB.toast('링크를 만들 수 없어요'); });

@@ -4,6 +4,17 @@
    인증서 항목 이름·설명·발급 기준과 수치 라벨은 번역 시트에서 채워서 여기에 넣어 주세요. */
 window.IB_CONTENT = {
   en: {
+    "대화 참여 인증서": "Chat Participation Certificate",
+    "두 글자 속기사상": "Two-Character Stenographer",
+    "올해의 밈": "Meme of the Year",
+    "증거자료 과다제출상": "Evidence Overload Award",
+    "정산의 정산상": "Settlement of Settlements",
+    "말이 씨가 됐습니다상": "Called It Award",
+    "잠깐 들렀습니다상": "Just Dropping By Award",
+    "그 얘기가 왜 여기서 나와상": "Plot Twist Award",
+    "말은 그렇게 했지만상": "Well, That Was the Plan Award",
+    "한 정거장 더 갑니다상": "One More Stop Award",
+    "단톡 최고 영업일상": "Busiest Chat Day Award",
     // 발급 기관 (초안)
     '국립칭호수여원': 'National Title Office', '대화징계위원회': 'Chat Disciplinary Committee', '채팅질병관리청': 'Chat Disease Control Agency',
     '국립채팅언어원': 'National Chat Language Institute', 'ㅋㅋ학회': 'Society of LOL Studies', '대화문화진흥원': 'Chat Culture Foundation',
@@ -36,6 +47,17 @@ window.IB_CONTENT = {
     '영어를 가장 많이 쓴 사람': 'Most English', '가장 많이 태그된 사람': 'Most tagged', '가장 활발했던 달': 'Busiest month', '가장 활발했던 날': 'Busiest day'
   },
   ja: {
+    "대화 참여 인증서": "チャット参加証",
+    "두 글자 속기사상": "二文字速記賞",
+    "올해의 밈": "今年のミーム賞",
+    "증거자료 과다제출상": "証拠写真出しすぎ賞",
+    "정산의 정산상": "精算の精算賞",
+    "말이 씨가 됐습니다상": "言ったとおり賞",
+    "잠깐 들렀습니다상": "ちょっと寄っただけ賞",
+    "그 얘기가 왜 여기서 나와상": "その話どこから賞",
+    "말은 그렇게 했지만상": "そう言ったけど賞",
+    "한 정거장 더 갑니다상": "もう一駅賞",
+    "단톡 최고 영업일상": "グループ繁忙日賞",
     '국립칭호수여원': '国立称号授与院', '대화징계위원회': '会話懲戒委員会', '채팅질병관리청': 'チャット疾病管理庁',
     '국립채팅언어원': '国立チャット言語院', 'ㅋㅋ학회': 'www学会', '대화문화진흥원': '会話文化振興院',
     '이모티콘표준원': '絵文字標準院', '답장속도측정소': '返信速度測定所', '읽씹피해자연대': '既読スルー被害者連盟',
