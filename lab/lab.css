@@ -27,37 +27,18 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .sw{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px;margin-left:3px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .lab-edge{flex:none;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:24px;padding:0 8px;border:1.5px dashed rgba(39,39,39,.3);border-radius:999px;background:transparent;font:inherit;font-size:12px;font-weight:800;color:#272727;cursor:pointer}
 .lab-edge[aria-pressed="true"]{border-style:solid;border-color:#004BFA;color:#004BFA;background:rgba(0,75,250,.06)}
-/* 수학 모양 창 · 4a · 4b 레이어 */
-.tc-gen>.lab-shape,.tc-gen>.lab-layer{position:absolute;inset:0}
-.lab-layer>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-/* 배경 레이어: 낮은 알파, 기울이면 살짝 반대로 움직임 */
-.tc-gen>.lab-bg{opacity:.2;transform:translate(calc((var(--tu,.5) - .5) * -14px),calc((var(--tv,.5) - .5) * -14px));transition:opacity .3s}
-.tk-live .tc-gen>.lab-bg{opacity:.28}
-/* 반사: 빛이 닿는 곳에서만, 기울기만큼, 색이 살짝 돌아감 */
-.tc-gen>.lab-refl{opacity:calc(var(--ta,0) * .6);filter:saturate(1.7) brightness(1.35) hue-rotate(calc((var(--tu,.5) - .5) * 140deg));transform:translate(calc((var(--tu,.5) - .5) * -14px),calc((var(--tv,.5) - .5) * -14px))}
-.tc-gen>svg.lab-refl,.tc-gen>.lab-shape.lab-refl{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%)}
-.tc-gen>.lab-layer.lab-refl>svg{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 22%,transparent 50%)}
-.lab-layer.lab-refl svg{filter:invert(1)}
-
+.tc-gen>.lab-shape{position:absolute;inset:0}
 .tc-gen>.lab-line{position:absolute;inset:0;width:100%;height:100%}
-.lab-layer>.lab-shape{position:absolute;inset:0}
-.tc-gen>.lab-spot{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 24%,transparent 52%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.6) 24%,transparent 52%);filter:saturate(1.8) brightness(1.08) hue-rotate(calc((var(--tu,.5) - .5) * 140deg))}
-/* 카드 전체 인쇄 레이어 (4a · 4b) */
-.tc-print>.lab-layer,.tc-print>.lab-shape,.tc-print>.lab-line{position:absolute;inset:0}
-.tc-print .lab-p{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tc-print>.lab-bg{opacity:.13;transform:translate(calc((var(--tu,.5) - .5) * -22px),calc((var(--tv,.5) - .5) * -22px)) scale(1.04);transition:opacity .3s}
-.tk-live .tc-print>.lab-bg{opacity:.18}
-.tc-print>.lab-refl{opacity:calc(var(--ta,0) * .55);transform:translate(calc((var(--tu,.5) - .5) * -22px),calc((var(--tv,.5) - .5) * -22px)) scale(1.04)}
-.tc-print>.lab-spot{-webkit-mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.55) 22%,transparent 46%);mask:radial-gradient(circle at calc(var(--tu,.5) * 100%) calc(var(--tv,.5) * 100%),#000 0,rgba(0,0,0,.55) 22%,transparent 46%);filter:saturate(2) brightness(1.15) hue-rotate(calc((var(--tu,.5) - .5) * 160deg))}
 .lab-shape>.tc-grain{position:absolute;inset:0}
 .lab-frame{position:absolute;inset:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(39,39,39,.22);pointer-events:none}
 .lab-frame.on-dark{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 .lab-item figcaption s{color:#A9A39A;font-size:11px}
 .lab-pack{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#F86227;color:#fff;font-size:13px;font-weight:800;text-decoration:none}
 .lab-pack:focus-visible{outline:3px solid #004BFA;outline-offset:2px}
-/* 2번: 크게 잘린 기관 로고 — 평소 은은한 같은 색, 기울이면 로고 안에서만 광택 띠가 미끄러짐 */
+/* 잘린 기관 로고: 평소 은은한 같은 색, 기울이면 로고 안에서만 광택 띠가 미끄러짐 */
 .tc-gen>.lab-logo-tone,.tc-gen>.lab-logo-foil{position:absolute;inset:0;pointer-events:none}
 .tc-gen>.lab-logo-tone{opacity:.16;mix-blend-mode:multiply}
+.tc-gen>.lab-shape~.lab-logo-tone{opacity:.1;mix-blend-mode:normal}
 .tc-gen>.lab-logo-foil{opacity:calc(.08 + var(--ta,0) * .8);
   background:linear-gradient(118deg,transparent 30%,rgba(110,200,255,.8) 41%,rgba(255,130,215,.8) 50%,rgba(255,228,110,.8) 59%,transparent 70%) calc(var(--tu,.5) * 260% - 80%) 0/240% 100% no-repeat;
   filter:hue-rotate(calc((var(--tv,.5) - .5) * 160deg))}
