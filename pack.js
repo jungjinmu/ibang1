@@ -216,7 +216,8 @@
     movePeople(true);
     stack.innerHTML = ''; cards = list.map(cloneOf); total = cards.length;
     cards.forEach(function (w) { stack.appendChild(w); });
-    drawFace(personName() || data(list[list.length - 1]).name || '', total);
+    var last = data(list[list.length - 1]);
+    drawFace((last.detail?.scene ? last.room : personName() || last.name) || '', total);
     measure(); layout('sealed'); restack(false, true);
     // The closing fade fills forwards on the same element reused on replay.
     info.getAnimations().forEach(function (animation) { animation.cancel(); });

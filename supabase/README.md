@@ -135,3 +135,7 @@ Run `node unit-economics.js report.json` with the sums for that period. Supply p
 ```
 
 Compare actual contribution, break-even AI spend, and projected contribution at the planned spend. Use measured earnings and server usage before deciding on a public AI rollout.
+
+### Set A scene recap
+
+Apply `20261215000100_scene_recap_quota.sql` and deploy `scene-recap` with `--no-verify-jwt`. Its separate reservation stores the run ID, UTC date, and maximum calls reserved. Set `SCENE_RECAP_DAILY_CALLS` to the daily call allocation and set `SCENE_RECAP_ENABLED=true` when ready to accept consented KakaoTalk CSVs. `SCENE_RECAP_ORIGIN` defaults to the GitHub Pages origin and `SCENE_RECAP_MODEL` defaults to the A/B run model, `gpt-6-luna`. A pack can reserve up to five nomination calls and one writing call. Requests to the model use `store:false`. OpenAI's data retention policies still apply. The Edge Function never writes chat, aliases, nominations, or citations to the database.

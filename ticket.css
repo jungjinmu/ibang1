@@ -245,6 +245,7 @@
 .ti-quotes blockquote{font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere}
 .ti-quote-event{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
 .ti-quote-event span,.ti-quote-event time{font-size:12px;color:var(--ti-sub)}
+.ti-scene-date{display:flex;flex-wrap:wrap;gap:4px 9px}
 .recap-viz{margin:16px 0 0;padding:16px 18px;border-radius:16px}
 .recap-viz figcaption{margin-bottom:12px;font-size:15px;font-weight:900}
 .recap-meter+.recap-meter{margin-top:10px}

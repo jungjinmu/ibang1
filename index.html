@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261211-pal1">
-<link rel="stylesheet" href="ticket.css?v=20261214-quotes1">
+<link rel="stylesheet" href="ticket.css?v=20261215-scenes1">
 <style>
 body{background:#004BFA;color:#fff;overflow-x:clip}
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
@@ -165,6 +165,9 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 .order select{min-height:40px;border:2px solid #272727;border-radius:10px;background:#fff;font:inherit;padding:0 8px}
 .order small{flex-basis:100%;font-weight:400;color:#5B574E;font-size:12px}
 .up-go{padding-top:20px;padding-bottom:4px}
+.scene-opt{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;font-size:14px;line-height:1.4;cursor:pointer}
+.scene-opt input{margin-top:3px;accent-color:#004BFA}
+.scene-opt small{display:block;margin-top:4px;font-size:12px}
 .go-btn{width:100%;min-height:64px;background:#F86227;color:#272727;border:2.5px solid #272727;border-radius:16px;box-shadow:5px 5px 0 #272727;font:inherit;font-weight:900;font-size:20px;cursor:pointer;transition:transform .12s,box-shadow .12s}
 .go-btn:not(:disabled):hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #272727}
 .go-btn:not(:disabled):active{transform:translate(3px,3px);box-shadow:2px 2px 0 #272727}
@@ -218,7 +221,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 <dialog id="pick" aria-labelledby="pickT">
   <div class="up">
     <header class="up-hd"><h2 id="pickT">내 대화 올리기</h2><button class="up-x" type="button" id="pickClose" aria-label="닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
-    <p class="up-lead">기기 안에서만 분석</p>
+    <p class="up-lead">기본 분석은 내 기기에서</p>
 
     <!-- 1. 앱 고르기 (값은 숨긴 #uploadFormat에 그대로 들어감) -->
     <section class="up-step"><div class="up-n">1</div><div class="up-b">
@@ -261,6 +264,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
       <button type="button" class="up-clear" id="threadCancel">취소</button>
     </div>
     <div class="up-go">
+      <label class="scene-opt"><input type="checkbox" id="sceneWriter"><span><b>AI로 장면과 수여 문구 쓰기</b><small>카카오톡 CSV 전용 · 참여자 모두 동의한 경우에만 선택해 주세요. 이름과 연락처를 가린 대화가 OpenAI로 전송됩니다.</small></span></label>
       <button type="button" id="uploadGo" class="go-btn" disabled>인증서 심사 시작 →</button>
       <p id="uploadStatus" class="up-status" role="status" aria-live="polite"></p>
     </div>
@@ -277,8 +281,9 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261211-pools1"></script>
 <script src="data.js?v=20261211-11a"></script>
-<script src="lab-artwork.js?v=1"></script>
-<script src="ticket.js?v=20261214-quotes1"></script>
+<script src="lab-artwork.js?v=2"></script>
+<script src="quote-handoff.js?v=2"></script>
+<script src="ticket.js?v=20261215-scenes1"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
@@ -350,6 +355,10 @@ document.getElementById('uploadOpen').addEventListener('click',()=>{document.get
 document.getElementById('uploadGo').addEventListener('click',()=>{
   const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
+  const sceneFile=document.getElementById('sceneWriter').checked?files[0]:null;
+  if(sceneFile&&(files.length!==1||!/\.csv$/i.test(sceneFile.name)||sceneFile.size>1_280_000)){
+    status.textContent='AI 장면 작성은 1.28 MB 이하 카카오톡 CSV 한 개로 이용할 수 있어요.';return;
+  }
   btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;status.textContent='대화 정리 중…';
   let worker,threads=null;
   /* 인스타그램 ZIP: 방을 고르고, 고른 방이 실패하면 ZIP을 다시 올리지 않고 목록으로 돌아감 */
@@ -366,7 +375,9 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       if(data.threads){threads=data.threads;await ask();return;}
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
-      worker.terminate();location.href='stats.html?room=upload&v=20261214-recap1';
+      worker.terminate();
+      const token=sceneFile?await IBQuoteHandoff.send(sceneFile,'file').catch(()=>''):'';
+      location.href='stats.html?room=upload&v=20261215-scenes1'+(sceneFile?'&writer=scene':'')+(token?'#f='+token:'');
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});

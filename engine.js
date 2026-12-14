@@ -1016,6 +1016,16 @@
       look:look(p.name,{s:{id:'C00',type:'인증서'}})}:null;
     return {...p,automatic,rep:automatic[0]||null,list:automatic.slice(1),fallback};
   }
+  function issueScenePack(result,TD,db,cards){
+    const look=makeLook(result.fp+'|set-a',TD,db);
+    return cards.flatMap((card,index)=>{
+      const spec=root.Recap?.catalog[card.award];
+      if(!spec||!card.recipients?.length)return [];
+      const main={s:{...spec,name:card.title,copy:card.citation,shareCopy:'대화 장면을 바탕으로 이 상을 수여합니다.'},
+        it:{kind:'story'},stats:[['대화 날짜',card.dates.join(' · ')]]};
+      return [{main,issuer:spec.issuers,scene:true,quote:card.quote,name:card.recipients.join(' · '),look:look(String(index),main)}];
+    });
+  }
   function issue(){throw Error('기관별 신청을 이용해 주세요.');}
   function snapshot(result,cards){
     const {chat,c,fp,people,shared,battle,evals,pending,isDuo,deferred,recap}=result;
@@ -1219,6 +1229,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, runRecap, snapshot, issue, issuePerson, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, runRecap, snapshot, issue, issuePerson, issueScenePack, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

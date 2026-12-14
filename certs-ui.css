@@ -133,6 +133,7 @@ body.pk-on main.wrap,body.pk-on #battle,body.pk-on .wrap:has(#shared),body.pk-on
 
 .pk{position:relative;width:min(1180px,calc(100% - 2*max(4vw,16px)));margin:0 auto;padding:18px 0 40px}
 .pk[hidden]{display:none}
+#people[hidden]{display:none}
 .pk-people{min-height:58px;display:flex;justify-content:center;padding:0 110px;transition:opacity .3s}
 .pk-people .people{position:static;z-index:auto;margin:0;padding:6px 0;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;justify-content:center;flex-wrap:wrap}
 .pk-opening .pk-people,.pk-review .pk-people,.pk-closing .pk-people{opacity:0;pointer-events:none}

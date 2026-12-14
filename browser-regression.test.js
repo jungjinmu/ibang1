@@ -7,14 +7,27 @@ const {chromium}=require('playwright');
 const {sparseZIP}=require('./zip.test');
 const {version}=require('./version.json');
 
-function serve(){
+function serve(sceneRequests){
  const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json'};
  return http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/ibang/test-scene-recap'&&req.method==='POST'){
+   const body=[];
+   for await(const chunk of req)body.push(chunk);
+   sceneRequests.push(JSON.parse(Buffer.concat(body).toString('utf8')));
+   res.writeHead(200,{'content-type':'application/json'});
+   res.end(JSON.stringify({cards:[
+    {award:'C01',title:'두 글자 속기사상',recipients:['P1','P2'],citation:'질문은 한 줄. 답은 두 글자.',quote:'ㅇㅋ',dates:['2026-07-01']},
+    {award:'C02',title:'올해의 밈',recipients:['P2'],citation:'혼자서 회의록을 접수했습니다.',quote:'',dates:['2026-07-01']}
+   ]}));
+   return;
+  }
   const asset=path.resolve(__dirname,url.pathname.replace(/^\/ibang\//,''));
   if(!url.pathname.startsWith('/ibang/')||!asset.startsWith(__dirname+'/')){res.writeHead(404);res.end();return;}
   try{
-   const payload=await fs.readFile(asset);
+   let payload=await fs.readFile(asset);
+   if(url.pathname==='/ibang/analysis-worker.js')payload=payload.toString().replace(
+    'https://cbmilwqzeugfhniqnpxv.supabase.co/functions/v1/scene-recap','/ibang/test-scene-recap');
    res.writeHead(200,{'content-type':mime[path.extname(asset).slice(1)]||'application/octet-stream'});res.end(payload);
   }catch{res.writeHead(404);res.end();}
  });
@@ -298,8 +311,56 @@ async function verifyRecapWriter(browser,base){
   console.log('Private numeric-only recap writer and local caption fallback passed at 390px');
  }finally{await page.close();}
 }
+async function verifyScenePack(browser,base,sceneRequests,width){
+ const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'allow',reducedMotion:'reduce'});
+ const before=sceneRequests.length;
+ await page.route('https://**',route=>route.abort());
+ try{
+  await page.goto(base+'index.html?lang=ko');
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.locator('[data-open]:visible').first().click();
+  await page.locator('[data-app="kakao"]').click();
+  await page.locator('#uploadFiles').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from([
+   'Date,User,Message','2026-07-01 13:00:00,Fixture Chat A,통화 괜찮아?',
+   '2026-07-01 13:00:11,Fixture Chat B,ㅇㅋ','2026-07-01 13:00:20,Fixture Chat A,010-0000-1234'
+  ].join('\n'))});
+  await page.locator('#sceneWriter').check();
+  await page.locator('#uploadGo').click();
+  await page.waitForURL('**/stats.html?room=upload*writer=scene*');
+  await page.waitForFunction(()=>!document.getElementById('go').disabled);
+  assert.equal(sceneRequests.length,before+1);
+  const sent=sceneRequests.at(-1);
+  assert.equal(sent.consented,true);
+  assert.doesNotMatch(JSON.stringify(sent),/Fixture Chat A|Fixture Chat B|010-0000-1234/);
+  assert.deepEqual(sent.packet.messages.map(row=>row[2]),['P1','P2','P1']);
+  await page.locator('#go').click();
+  await page.locator('#skip').click();
+  await page.waitForURL('**/certs.html?room=upload*');
+  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
+  await page.locator('.pk-info blockquote').filter({hasText:'ㅇㅋ'}).waitFor();
+  const info=page.locator('.pk-info');
+  assert.match(await info.textContent(),/Fixture Chat A · Fixture Chat B/);
+  assert.match(await info.textContent(),/질문은 한 줄\. 답은 두 글자\./);
+  assert.match(await info.locator('.ti-scene-date').textContent(),/2026-07-01/);
+  const privateCheck=await page.evaluate(async()=>{
+   const card=Object.values(IB._t).find(o=>o.detail?.scene&&o.rid==='C01');
+   const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
+   const {snapshot}=await ChatStorage.read(ChatStorage.id());
+   return {shared,snapshot,math:card.art.includes('lab-shape'),cropped:card.print};
+  });
+  assert.equal(privateCheck.shared.name,'수상자');
+  assert.doesNotMatch(JSON.stringify(privateCheck),/질문은 한 줄|답은 두 글자|ㅇㅋ/);
+  assert.equal(privateCheck.math,true);
+  assert.equal(privateCheck.cropped,undefined);
+  await page.goto(base+'lab/index.html?mode=3');
+  assert.equal(await page.getByRole('button',{name:'수학 모양',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#grid .lab-shape').count(),12);
+  assert.equal(await page.locator('#grid .lab-watermark').count(),12);
+  console.log('Set A opt-in, full-room scene cards, link privacy and restored Lab modes passed at '+width+'px');
+ }finally{await page.close();}
+}
 async function main(){
- const server=serve();
+ const sceneRequests=[],server=serve(sceneRequests);
  const fixtures=await fs.mkdtemp(path.join(os.tmpdir(),'ibang-browser-archives-'));
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  let browser;
@@ -309,6 +370,8 @@ async function main(){
   await verify(browser,base,1280,instagramFixture(fixtures,5*1024**3));
   await verify(browser,base,390,instagramFixture(fixtures,300*1024**2,true));
   await verifyRecapWriter(browser,base);
+  await verifyScenePack(browser,base,sceneRequests,1280);
+  await verifyScenePack(browser,base,sceneRequests,390);
  }finally{
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));

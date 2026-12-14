@@ -2,31 +2,36 @@ importScripts('share-inbox.js?v=1');
 
 const scope=self.registration.scope;
 const target=new URL('share-target',scope);
-const quoteTransfers=new Map();
-const quoteSources={put:'stats.html',get:'certs.html'};
+const transfers=new Map();
 
 self.addEventListener('message',event=>{
- const {type,token,quotes}=event.data||{};
- const operation=type==='put-recap-quotes'?'put':type==='get-recap-quotes'?'get':null;
+ const {type,token,kind,value}=event.data||{};
+ const operation=type==='put-recap-value'?'put':type==='get-recap-value'?'get':null;
  const port=event.ports[0];
- if(!operation||!port)return;
- const source=new URL(event.source?.url||scope),allowed=new URL(quoteSources[operation],scope);
- if(source.origin!==allowed.origin||source.pathname!==allowed.pathname||
-    source.searchParams.get('room')!=='upload'||typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)){
+ if(!operation||!port||(kind!=='file'&&kind!=='quotes'))return;
+ const source=new URL(event.source?.url||scope),base=new URL(scope);
+ const uploadPage=kind==='file'&&operation==='put';
+ const paths=uploadPage?[base.pathname,new URL('index.html',scope).pathname]:
+   [new URL(kind==='file'||operation==='put'?'stats.html':'certs.html',scope).pathname];
+ if(source.origin!==base.origin||!paths.includes(source.pathname)||
+    (!uploadPage&&source.searchParams.get('room')!=='upload')||typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)){
   port.postMessage(null);return;
  }
  if(operation==='get'){
-  const transfer=quoteTransfers.get(token);
-  if(transfer)transfer.clear();
-  port.postMessage(transfer?.quotes||null);
+  const transfer=transfers.get(token);
+  if(transfer?.kind!==kind){port.postMessage(null);return;}
+  transfer.clear();
+  port.postMessage(transfer.value);
   return;
  }
- if(!quotes||typeof quotes!=='object'||quoteTransfers.has(token)){port.postMessage(null);return;}
+ if(!value||typeof value!=='object'||transfers.has(token)||(kind==='file'&&(!(value instanceof File)||value.size>1_280_000))){
+  port.postMessage(null);return;
+ }
  // Hold this worker only until the next page consumes the transfer or the short deadline expires.
  event.waitUntil(new Promise(resolve=>{
-  const clear=()=>{clearTimeout(timer);quoteTransfers.delete(token);resolve();};
+  const clear=()=>{clearTimeout(timer);transfers.delete(token);resolve();};
   const timer=setTimeout(clear,20000);
-  quoteTransfers.set(token,{quotes,clear});
+  transfers.set(token,{kind,value,clear});
  }));
  port.postMessage(true);
 });
