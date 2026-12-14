@@ -322,5 +322,5 @@ function instagramPreview(input){
   const state=!messagesAll?'empty':!messages?'old':year.size<2||messages<2?'solo':'ok';
   return {title:name,people:year.size,messages,peopleAll:all.size,messagesAll,state,last:last===null?'':new Date(BASE+last*60000).toISOString().slice(0,10)};
 }
-const api={parse,instagramPreview,kakaoHead,kakaoFileName,kakaoRoomName};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
+const api={parse,instagramPreview,kakaoHead,kakaoFileName,kakaoRoomName,csv};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
 })(typeof self!=='undefined'?self:this);

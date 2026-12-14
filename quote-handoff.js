@@ -1,4 +1,4 @@
-/* One-time transfer across the stats-to-certificate navigation. */
+/* One-time, browser-memory transfers between the upload, stats and certificate pages. */
 (function () {
   'use strict';
   async function request(message) {
@@ -24,16 +24,16 @@
     });
   }
   window.IBQuoteHandoff = {
-    async send(quotes) {
-      if (!quotes || !Object.keys(quotes).length) return '';
+    async send(value, kind = 'quotes') {
+      if (!value || (kind === 'quotes' && !Object.keys(value).length)) return '';
       const token = crypto.randomUUID();
-      return await request({type:'put-recap-quotes',token,quotes}) ? token : '';
+      return await request({type:'put-recap-value',token,kind,value}) ? token : '';
     },
-    async receive() {
-      const match = /^#q=([a-f0-9-]{36})$/.exec(location.hash);
-      if (!match) return null;
+    async receive(kind = 'quotes') {
+      const match = /^#([qf])=([a-f0-9-]{36})$/.exec(location.hash);
+      if (match?.[1] !== (kind === 'file' ? 'f' : 'q')) return null;
       history.replaceState(history.state,'',location.pathname+location.search);
-      return request({type:'get-recap-quotes',token:match[1]});
+      return request({type:'get-recap-value',token:match[2],kind});
     }
   };
 })();

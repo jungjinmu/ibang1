@@ -95,6 +95,7 @@
   IB.isRecapCard = function (o) { return /^C(?:0\d|10)$/.test(o && o.rid || ''); };
   IB.certLink = function (o) {
     if (IB.isRecapCard(o)) o = Object.assign({}, o, {name:'수상자',room:'',copy:o.shareCopy||o.copy});
+    if (o.detail?.scene) o = Object.assign({}, o, {stats:[],detail:null});
     var L = o.look || {}, d = o.detail, spec = window.SPEC && o.rid && SPEC[o.rid];
     var ii = ISS().indexOf(o.issuer), fi = finIdx(L.finish), art = /(\d+)조 제(\d+)항/.exec(L.article || '');
     var p = [2, o.rid || '', ii >= 0 ? ii : o.issuer, o.name, o.room || '', (o.stats || []).map(function (x) { return [x[0], x[1]]; }),

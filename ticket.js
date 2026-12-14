@@ -335,8 +335,9 @@
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
       (o.copy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') + '<p class="ti-copy">' + esc(o.copy) + '</p>' : '') +
       (recap ? quoteSection(d.quotes) : '') +
-      (recap ? recap(o.rid, stats) : (VIZ[type] || bigNum)(o)) +
-      (stats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + stats.map(function (s) { return '<div><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
+      (d.scene ? '' : recap ? recap(o.rid, stats) : (VIZ[type] || bigNum)(o)) +
+      (d.scene ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') :
+        stats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + stats.map(function (s) { return '<div><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
       (d.crit ? '<blockquote class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</blockquote>' : '') +
       (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
       (d.est ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
