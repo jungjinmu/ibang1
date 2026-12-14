@@ -1,6 +1,7 @@
 /* Evidence-based public certificates. Message content stays in the local scan. */
 (function(root){
   'use strict';
+  const sceneAwards=typeof module!=='undefined'&&module.exports?require('./scene-awards'):root.SceneAwards;
   const entries=[
     ['C00','대화 참여 인증서','인증서','단톡방 인사처','기록된 메시지 1개 이상'],
     ['C01','두 글자 속기사상','인증서','국립채팅언어원','지정 초성 단독 메시지 10개 이상, 서로 다른 3일 이상에 발신'],
@@ -12,7 +13,10 @@
     ['C07','그 얘기가 왜 여기서 나와상','인증서','국립채팅언어원','취침·기상 시각을 함께 말한 뒤 5분·12메시지 안에 다른 참여자가 기술 용어로 반응'],
     ['C08','말은 그렇게 했지만상','인증서','대화취향조사원','퀴즈 제안에서 다른 참여자의 추측을 거쳐 제안자가 답을 공개하거나, 게임 제안과 시작 재확인 사이에 다른 안건이 등장'],
     ['C09','한 정거장 더 갑니다상','인증서','디지털기록관리청','정류장·역을 지나쳤다는 언급과 5분·14메시지 안에 같은 사람이 남긴 이동 결과'],
-    ['C10','단톡 최고 영업일상','표창장','디지털기록관리청','방의 일별 메시지가 최고인 날, 2명 이상이 합계 20개 이상 발신']
+    ['C10','단톡 최고 영업일상','표창장','디지털기록관리청','방의 일별 메시지가 최고인 날, 2명 이상이 합계 20개 이상 발신'],
+    ['C11','순간이동 출석상','인증서','단톡방 인사처','도착 기록 뒤 위치 확인과 서로를 찾았다는 기록'],
+    ['C12','조식 안건 심의상','인증서','대화취향조사원','같은 날 조식을 선호한다는 말과 조식을 제외하자는 말'],
+    ['C13','첫 과목은 밥상','인증서','대화취향조사원','시험 자료를 보낸 사람이 같은 날 식사 후 공부를 제안']
   ];
   const catalog=Object.freeze(Object.fromEntries(entries.map(([id,name,type,issuers,crit])=>
     [id,Object.freeze({id,name,type,issuers,crit})])));
@@ -53,7 +57,7 @@
     }
     return refs.flatMap(ref=>{
       if(ref==null)return [];
-      if(ref.kind==='text')return [{text:ref.text}];
+      if(ref.kind==='text')return [ref.role?{role:ref.role,text:ref.text,at:ref.at}:{text:ref.text}];
       if(ref.kind==='enter'||ref.kind==='leave'){
         const time=new Date(((ref.second%86400+86400)%86400)*1000).toISOString().slice(11,19);
         return [{event:ref.kind,at:time}];
@@ -182,7 +186,7 @@
       for(const [i,uses] of meme.people){
         if(uses>=2)add(hit('C02',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',uses],
           ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
-          '한 번 쓰고 끝내기엔 아까웠습니다. '+n(meme.people.size)+'명이 같은 표현을 이어 썼습니다.'),[{kind:'text',text:meme.word}]);
+          n(meme.people.size)+'명이 돌려 쓴 표현입니다. 이 정도면 단톡방 사전에 올려도 되겠습니다.'),[{kind:'text',text:meme.word}]);
       }
     }
     function scenes(seeds,visit){
@@ -236,13 +240,35 @@
       const duration=event.second-start;
       if(duration<=0||duration>600)continue;
       add(hit('C06',event.a,.99-duration/10000,[['관측 날짜',formatDate(start/60)],['기록상 체류',duration+'초']],
-        n(duration)+'초 만에 출석과 퇴장 기록을 모두 남겼습니다. 아주 짧은 방문이었습니다.',i),
+        '체류 '+n(duration)+'초. 출석부에는 입장과 퇴장 도장을 둘 다 남겼습니다.',i),
         [{kind:'enter',second:start},{kind:'leave',second:event.second}]);
+    }
+    for(const scene of sceneAwards?.fromChat(chat,{deadline,now})||[]){
+      const previous=hits.get(scene.award+'/'+scene.target);
+      if(previous?.s.sceneType&&previous.score>=scene.score)continue;
+      const aggregate=previous&&['C01','C04'].includes(scene.award)?previous.stats:[];
+      const candidate=hit(scene.award,scene.target,scene.score,[...scene.stats,...aggregate],scene.copy,scene.sequence);
+      candidate.s={...candidate.s,crit:scene.criterion,sceneType:scene.sceneType,steps:scene.steps,sceneRank:scene.rank};
+      hits.set(scene.award+'/'+scene.target,bind(candidate,scene.quotes.map(quote=>({...quote,kind:'text'}))));
     }
     return output(true,hits);
   }
   function choose(evals,person){
-    return evals.filter(e=>e.target===person).sort((a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id)).slice(0,LIMIT);
+    const sorted=evals.filter(e=>e.target===person).sort((a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id));
+    const chosen=sorted.slice(0,LIMIT);
+    if(chosen.length===LIMIT&&chosen.every(e=>e.s.sceneType)){
+      const recurring=sorted.find(e=>!e.s.sceneType&&['C01','C02','C03','C04'].includes(e.s.id));
+      if(recurring)chosen[LIMIT-1]=recurring;
+    }
+    return chosen;
+  }
+  function highlights(evals) {
+    const titles=new Set();
+    return evals.filter(e=>e.s.sceneType).sort((a,b)=>a.s.sceneRank-b.s.sceneRank).filter(e=>{
+      if(titles.has(e.s.id)||titles.size===5)return false;
+      titles.add(e.s.id);
+      return true;
+    });
   }
   const factKinds=Object.freeze({'초성 단독 응답':'count','사용일':'days','같은 표현이 나온 횟수':'count','사용한 사람':'people',
     '본인 사용':'own_count','확인된 사진':'count','확인된 정산 알림':'count','그 사이 메시지':'between',
@@ -274,6 +300,6 @@
       if(e){e.s={...e.s,shareCopy:e.s.shareCopy||e.s.copy,copy:entry.joke.trim()};}
     }
   }
-  const api={catalog,analyze,choose,writerPlan,applyDrafts};
+  const api={catalog,analyze,choose,highlights,writerPlan,applyDrafts};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Recap=api;
 })(typeof self!=='undefined'?self:globalThis);

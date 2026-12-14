@@ -198,15 +198,18 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261215-scenes1"></script>
-<script src="recap.js?v=3"></script>
+<script src="engine.js?v=20261215-scenes2"></script>
+<script src="scene-seeds.js?v=1"></script>
+<script src="scene-selector.js?v=1"></script>
+<script src="scene-awards.js?v=1"></script>
+<script src="recap.js?v=4"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261212-issuance1"></script>
-<script src="recap-viz.js?v=1"></script>
+<script src="recap-viz.js?v=2"></script>
 <script src="lab-artwork.js?v=2"></script>
-<script src="ticket.js?v=20261215-scenes1"></script>
+<script src="ticket.js?v=20261215-scenes2"></script>
 <script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261215-scenes1"></script>
+<script src="capture.js?v=20261215-scenes2"></script>
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
@@ -217,11 +220,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room(), seedAdd: { group: 0, duo: 0 }, person: 0, debug: false };
   let db,pool='test';
-  let R = null, activePerson=null, selectionPending=false, privateQuotes=null, sceneDeck=[];
+  let R = null, activePerson=null, selectionPending=false, privateQuotes=null, sceneDeck=[], localHighlights=[];
   const ser = (n) => '제 2026-' + String(n).padStart(7, '0') + '호';
   async function exec() {
     let chat;
-    sceneDeck=[];
+    sceneDeck=[];localHighlights=[];
     if(st.room==='upload'){
       const row=await IB.readSession();
       if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-14a','통계에서 심사 다시 시작');return false;}
@@ -278,7 +281,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map((p) => p.msgs) }); }
       B.hidden = false;
     } else B.hidden = true;
-    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일</small></button>').join('');
+    const highlightButton=R.highlights?.length>1?'<button type="button" data-highlights aria-pressed="'+Boolean(localHighlights.length)+'">올해의 대화 장면<small>'+R.highlights.length+'장</small></button>':'';
+    document.getElementById('people').innerHTML = highlightButton+R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일</small></button>').join('');
   }
   // TODO(design): distinguish automatic documents from room-wide issuer applications.
   // Keep all issued documents inline; person selector changes personal documents only.
@@ -293,10 +297,14 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const rid=m?m.s.id:x.rid||'';
     const quoteKey=rid+'/'+(m?.target??activePerson?.i);
     if(privateQuotes?.[quoteKey]?.length)detail.quotes=privateQuotes[quoteKey];
+    if(m?.s.sceneType){detail.sceneType=m.s.sceneType;detail.steps=m.s.steps;}
     if(x.scene){
       detail.scene=true;
-      detail.crit='';
-      detail.quotes=x.quote?[{text:x.quote}]:[];
+      detail.crit=x.evidence?.criterion||'내보낸 대화에서 선택한 장면';
+      detail.sceneType=x.evidence?.sceneType;
+      detail.steps=x.evidence?.steps;
+      const quotes=x.evidence?.quotes||[];
+      detail.quotes=x.quote&&!quotes.some(q=>q.text.includes(x.quote))?[{text:x.quote},...quotes]:quotes;
     }
     // 상세보기 그래프용: 같은 항목의 방 안 모든 사람 기록, 발급 기준, 단위 (계산 없이 이미 있는 판정 결과만 씀)
     if(m&&typeof m.target==='number'&&m.it&&m.it.kind!=='story'){
@@ -373,7 +381,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   function renderAll() {
     syncUrl();renderTop();
     document.getElementById('people').hidden=Boolean(sceneDeck.length);
-    if(sceneDeck.length){
+    const deck=sceneDeck.length?sceneDeck:localHighlights;
+    if(deck.length){
+      visibleDocs=[];
       document.querySelector('header h1').textContent='인증서 발급 완료';
       for(const id of ['awards','diagnoses','personalExtras','list','shared']) {
         const row=document.getElementById(id);
@@ -381,9 +391,9 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       }
       const row=document.getElementById('rep');
       row.closest('section').hidden=false;
-      document.getElementById('repLbl').textContent='올해의 대화 장면 · '+sceneDeck.length+'장';
+      document.getElementById('repLbl').textContent='올해의 대화 장면 · '+deck.length+'장';
       document.getElementById('repWhy').textContent='';
-      row.innerHTML=sceneDeck.map(card=>inlineTicket(card,card.name)).join('');
+      row.innerHTML=deck.map(card=>inlineTicket(card,card.name)).join('');
       return;
     }
     document.getElementById('shared').closest('section').hidden=false;
@@ -411,6 +421,19 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const index=Number(button.dataset.i),result=R,scope=pool;
     selectionPending=true;
     try{
+      if(button.hasAttribute('data-highlights')){
+        const issued=await IB.withIssuanceDB(scope,ledger=>{
+          if(result!==R)return null;
+          const cards=E.issueHighlights(result,TD,ledger);
+          if(!IB.saveDB(ledger,scope))throw Error('발급 기록을 저장할 수 없습니다.');
+          db=ledger;
+          return cards;
+        });
+        if(!issued||result!==R)return;
+        localHighlights=issued;activePerson=null;st.person=null;
+        renderAll();
+        return;
+      }
       if(result.deferred){
         const issued=await IB.withIssuanceDB(scope,ledger=>{
           if(result!==R)return null;
@@ -422,8 +445,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
         if(!issued||result!==R)return;
         activePerson=issued;
       }
-      st.person=index;selectedIssuer=null;
-      renderTop();renderPerson();renderShared();renderDebug();
+      st.person=index;selectedIssuer=null;localHighlights=[];
+      renderAll();
     }catch(e){toast(e.message);}finally{selectionPending=false;}
   });
   function docFrom(x,name){const e=x.main;return {name,title:e.s.name,type:e.s.type,issuer:x.issuer,stats:e.stats,copy:e.s.copy,serial:x.look.serial};}

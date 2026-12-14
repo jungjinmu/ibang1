@@ -355,17 +355,16 @@ document.getElementById('uploadOpen').addEventListener('click',()=>{document.get
 document.getElementById('uploadGo').addEventListener('click',()=>{
   const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
-  const sceneFile=document.getElementById('sceneWriter').checked?files[0]:null;
-  if(sceneFile&&(files.length!==1||!/\.csv$/i.test(sceneFile.name)||sceneFile.size>1_280_000)){
-    status.textContent='AI 장면 작성은 1.28 MB 이하 카카오톡 CSV 한 개로 이용할 수 있어요.';return;
-  }
-  btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;status.textContent='대화 정리 중…';
+  const requestedAI=document.getElementById('sceneWriter').checked;
+  const sceneFile=requestedAI&&files.length===1&&/\.csv$/i.test(files[0].name)&&files[0].size<=1_280_000?files[0]:null;
+  btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;
+  status.textContent=requestedAI&&!sceneFile?'이 파일은 기기 안에서 장면을 찾을게요.':'대화 정리 중…';
   let worker,threads=null;
   /* 인스타그램 ZIP: 방을 고르고, 고른 방이 실패하면 ZIP을 다시 올리지 않고 목록으로 돌아감 */
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261214-recap1');
+    worker=new Worker('parse-worker.js?v=20261215-scenes2');
     worker.onmessage=async ({data})=>{
       if(data.error&&data.failedThread&&threads){
         const t=threads.find(x=>x.id===data.failedThread);if(t)Object.assign(t,{state:'failed',error:data.error});
@@ -377,7 +376,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
       worker.terminate();
       const token=sceneFile?await IBQuoteHandoff.send(sceneFile,'file').catch(()=>''):'';
-      location.href='stats.html?room=upload&v=20261215-scenes1'+(sceneFile?'&writer=scene':'')+(token?'#f='+token:'');
+      location.href='stats.html?room=upload&v=20261215-scenes2'+(sceneFile?'&writer=scene':'')+(token?'#f='+token:'');
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});

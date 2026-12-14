@@ -51,7 +51,9 @@ function finalize(rows,name){
     if(!map.has(n)){map.set(n,people.length);people.push(n);}
     const photoMatch=clean(r.text).trim().match(/^사진(?:\s*(\d+)장)?$|^(?:(\d+)\s+photos?|photo|画像|写真|image omitted)$/i);
     const photoCount=type==='photo'?(Number.isInteger(r.photoCount)?r.photoCount:photoMatch?Number(photoMatch[1]||photoMatch[2]||1):0):undefined;
-    msgs.push({a:map.get(n),t:r.t,type,...(type==='text'?{text:clean(r.text)}:{}),...(type==='photo'?{photoCount}:{})});
+    const attachment=type==='photo'&&/^File:/i.test(r.text)?clean(r.text).slice(0,512):null;
+    msgs.push({a:map.get(n),t:r.t,type,...(Number.isInteger(r.second)?{second:r.second}:{}),
+      ...(type==='text'?{text:clean(r.text)}:{}),...(type==='photo'?{photoCount}:{}),...(attachment?{attachment}:{})});
   }
   if(msgs.length<2||people.length<2)throw Error('2026년 대화 메시지와 참여자 2명 이상이 필요합니다. 파일 형식과 날짜를 확인해 주세요.');
   const events=membership.filter(e=>map.has(e.name)).map(({name,kind,second})=>({a:map.get(name),kind,second}));

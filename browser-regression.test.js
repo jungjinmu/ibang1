@@ -322,7 +322,8 @@ async function verifyScenePack(browser,base,sceneRequests,width){
   await page.locator('[data-app="kakao"]').click();
   await page.locator('#uploadFiles').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from([
    'Date,User,Message','2026-07-01 13:00:00,Fixture Chat A,통화 괜찮아?',
-   '2026-07-01 13:00:11,Fixture Chat B,ㅇㅋ','2026-07-01 13:00:20,Fixture Chat A,010-0000-1234'
+   '2026-07-01 13:00:11,Fixture Chat B,ㅇㅋ','2026-07-01 13:00:20,Fixture Chat A,010-0000-1234',
+   '2026-07-01 13:00:21,Fixture Chat A,ㅇㅋ 두 글자면 충분한 거였네'
   ].join('\n'))});
   await page.locator('#sceneWriter').check();
   await page.locator('#uploadGo').click();
@@ -332,16 +333,22 @@ async function verifyScenePack(browser,base,sceneRequests,width){
   const sent=sceneRequests.at(-1);
   assert.equal(sent.consented,true);
   assert.doesNotMatch(JSON.stringify(sent),/Fixture Chat A|Fixture Chat B|010-0000-1234/);
-  assert.deepEqual(sent.packet.messages.map(row=>row[2]),['P1','P2','P1']);
+  assert.deepEqual(sent.packet.messages.map(row=>row[2]),['P1','P2','P1','P1']);
   await page.locator('#go').click();
   await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
-  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
-  await page.locator('.pk-info blockquote').filter({hasText:'ㅇㅋ'}).waitFor();
-  const info=page.locator('.pk-info');
-  assert.match(await info.textContent(),/Fixture Chat A · Fixture Chat B/);
-  assert.match(await info.textContent(),/질문은 한 줄\. 답은 두 글자\./);
-  assert.match(await info.locator('.ti-scene-date').textContent(),/2026-07-01/);
+  for(let i=0;i<2;i++){
+   if(i)await page.locator('#pkReplay').click();
+   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
+   const info=page.locator('.pk-info');
+   await info.locator('[data-recap-chart="C01"]').getByText('두 글자 결재 과정').waitFor();
+   assert.match(await info.textContent(),/Fixture Chat A · Fixture Chat B/);
+   assert.match(await info.textContent(),/질문은 한 줄\. 답은 두 글자\./);
+   assert.match(await info.textContent(),/2026-07-01/);
+   assert.match(await info.locator('[data-snap-hide] blockquote').allTextContents().then(values=>values.join(' ')),/두 글자면 충분한 거였네/);
+   await page.locator('#pkSkip').click();
+   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
+  }
   const privateCheck=await page.evaluate(async()=>{
    const card=Object.values(IB._t).find(o=>o.detail?.scene&&o.rid==='C01');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
@@ -349,7 +356,7 @@ async function verifyScenePack(browser,base,sceneRequests,width){
    return {shared,snapshot,math:card.art.includes('lab-shape'),cropped:card.print};
   });
   assert.equal(privateCheck.shared.name,'수상자');
-  assert.doesNotMatch(JSON.stringify(privateCheck),/질문은 한 줄|답은 두 글자|ㅇㅋ/);
+  assert.doesNotMatch(JSON.stringify(privateCheck),/질문은 한 줄|답은 두 글자|ㅇㅋ|충분한 거였네/);
   assert.equal(privateCheck.math,true);
   assert.equal(privateCheck.cropped,undefined);
   await page.goto(base+'lab/index.html?mode=3');
@@ -357,6 +364,46 @@ async function verifyScenePack(browser,base,sceneRequests,width){
   assert.equal(await page.locator('#grid .lab-shape').count(),12);
   assert.equal(await page.locator('#grid .lab-watermark').count(),12);
   console.log('Set A opt-in, full-room scene cards, link privacy and restored Lab modes passed at '+width+'px');
+ }finally{await page.close();}
+}
+async function verifyLargeLocalScenes(browser,base,sceneRequests){
+ const page=await browser.newPage({viewport:{width:390,height:850},locale:'ko-KR',serviceWorkers:'allow',reducedMotion:'reduce'});
+ const before=sceneRequests.length;
+ await page.route('https://**',route=>route.abort());
+ try{
+  await page.goto(base+'index.html?lang=ko');
+  await page.evaluate(()=>navigator.serviceWorker.ready);
+  await page.locator('[data-open]:visible').first().click();
+  await page.locator('[data-app="kakao"]').click();
+  await page.locator('#uploadFiles').setInputFiles({name:'large.csv',mimeType:'text/csv',buffer:Buffer.from([
+   'Date,User,Message','2026-07-01 13:00:00,Fixture A,도착했어!',
+   '2026-07-01 13:00:05,Fixture B,어딘데?','2026-07-01 13:00:11,Fixture A,골목 입구',
+   '2026-07-01 13:00:29,Fixture B,드디어 너 찾았다',
+   '2026-07-01 15:00:00,Fixture A,택시비 3만원이었어',
+   '2026-07-01 15:00:05,Fixture B,보내줄게',
+   '2026-07-01 15:00:10,Fixture A,송금 말고 간식 사 줘',
+   '2026-07-02 13:00:00,Fixture A,'+'x'.repeat(1_280_000)
+  ].join('\n'))});
+  await page.locator('#sceneWriter').check();
+  await page.locator('#uploadGo').click();
+  await page.waitForURL('**/stats.html?room=upload*');
+  assert.equal(new URL(page.url()).searchParams.get('writer'),null);
+  await page.locator('#go').click();
+  await page.locator('#skip').click();
+  await page.waitForURL('**/certs.html?room=upload*');
+  await page.locator('#people button[data-highlights]').click();
+  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
+  const chart=page.locator('.pk-info [data-recap-chart="C11"]');
+  await chart.getByText('도착부터 발견까지').waitFor();
+  assert.deepEqual(await chart.locator('blockquote').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
+  await page.locator('#pkNext').click();
+  await page.locator('.pk-info [data-recap-chart="C04"]').getByText('송금 협상 기록').waitFor();
+  await page.locator('#pkSkip').click();
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
+  await page.locator('#people button').filter({hasText:'Fixture B'}).click();
+  await page.locator('#repLbl').getByText(/Fixture B/).waitFor();
+  assert.equal(sceneRequests.length,before);
+  console.log('Oversized AI selection fell back to a local highlight pack with role-based charts at 390px');
  }finally{await page.close();}
 }
 async function main(){
@@ -372,6 +419,7 @@ async function main(){
   await verifyRecapWriter(browser,base);
   await verifyScenePack(browser,base,sceneRequests,1280);
   await verifyScenePack(browser,base,sceneRequests,390);
+  await verifyLargeLocalScenes(browser,base,sceneRequests);
  }finally{
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));

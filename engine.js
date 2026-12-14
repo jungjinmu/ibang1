@@ -1021,18 +1021,26 @@
     return cards.flatMap((card,index)=>{
       const spec=root.Recap?.catalog[card.award];
       if(!spec||!card.recipients?.length)return [];
+      const evidence=card.evidence;
       const main={s:{...spec,name:card.title,copy:card.citation,shareCopy:'대화 장면을 바탕으로 이 상을 수여합니다.'},
-        it:{kind:'story'},stats:[['대화 날짜',card.dates.join(' · ')]]};
-      return [{main,issuer:spec.issuers,scene:true,quote:card.quote,name:card.recipients.join(' · '),look:look(String(index),main)}];
+        it:{kind:'story'},stats:evidence?.stats||[['대화 날짜',card.dates.join(' · ')]]};
+      return [{main,issuer:spec.issuers,scene:true,quote:card.quote,evidence,name:card.recipients.join(' · '),look:look(String(index),main)}];
+    });
+  }
+  function issueHighlights(result,TD,db){
+    const look=makeLook(result.fp,TD,db);
+    return result.highlights.map(main=>{
+      const name=result.people[main.target].name;
+      return {main,issuer:main.s.issuers,name,look:look(name,main)};
     });
   }
   function issue(){throw Error('기관별 신청을 이용해 주세요.');}
   function snapshot(result,cards){
-    const {chat,c,fp,people,shared,battle,evals,pending,isDuo,deferred,recap}=result;
+    const {chat,c,fp,people,shared,battle,evals,pending,isDuo,deferred,recap,highlights}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
       version:SNAPSHOT_VERSION,cards:cards.map(({excerpt,word,domain,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
-      c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo,deferred,recap}
+      c:{room:{total:c.room.total}},fp,people,shared,battle:cleanBattle,evals,pending,isDuo,deferred,recap,highlights}
     }));
   }
 
@@ -1049,12 +1057,14 @@
     stage(4);
     const look=makeLook(fp,TD,db);
     const shared=recap.choose(evals,'room').map(main=>({main,issuer:main.s.issuers,look:look('room',main)}));
+    const highlights=recap.highlights(evals);
     const battle=isDuo&&M.every(m=>m.msgs>=ELIGIBILITY.messages&&m.days.size>=ELIGIBILITY.days)?verdict(M,c,chat):null;
     stage(5);
     const quotes=quoteFor?Object.fromEntries(people.flatMap(p=>p.evals.length
       ?p.evals.map(e=>[e.s.id+'/'+p.i,quoteFor(e)])
-      :p.msgs?[['C00/'+p.i,quoteFor(null,p.i)]]:[]).concat(shared.map(({main})=>[main.s.id+'/room',quoteFor(main)]))):undefined;
-    return {chat,c,fp,people,shared,battle,evals,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true,...(quotes?{quotes}:{})};
+      :p.msgs?[['C00/'+p.i,quoteFor(null,p.i)]]:[]).concat(highlights.map(e=>[e.s.id+'/'+e.target,quoteFor(e)]),
+        shared.map(({main})=>[main.s.id+'/room',quoteFor(main)]))):undefined;
+    return {chat,c,fp,people,shared,battle,evals,highlights,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true,...(quotes?{quotes}:{})};
   }
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);
@@ -1229,6 +1239,6 @@
     return { rounds: R, sa, sb, ra, rb, combo, winner: sa === sb ? null : sa > sb ? 0 : 1 };
   }
 
-  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, runRecap, snapshot, issue, issuePerson, issueScenePack, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
+  const api = { ROOMS, gen, compute, statsCards, statCandidates, splitCandidates, aiCandidates, AI_V2_RULES, AI_MIN_EVENTS, aiCountUnit, aiRulePlan, aiRulePlans, aiRulePage, aiRuleEval, spacingCounts, weekdayPattern, monthComparisons, spamCounts, run, runRecap, snapshot, issue, issuePerson, issueScenePack, issueHighlights, issuerOptions, applyIssuer, issuedApplications, QUOTAS, trait, theme, I, fmt, dateLabel, W, ELIGIBILITY, SNAPSHOT_VERSION };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -1,4 +1,5 @@
-self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261215-scenes1','recap.js?v=3','ai-pilot.js?v=20261211-14a');
+self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261215-scenes2',
+  'scene-seeds.js?v=1','scene-selector.js?v=1','scene-awards.js?v=1','recap.js?v=4','ai-pilot.js?v=20261211-14a');
 
 async function requestAB(file){
   importScripts('supabase/functions/scene-recap/flow.js?v=1','parse.js?v=20261215-scenes1');
@@ -12,7 +13,8 @@ async function requestAB(file){
   });
   if(!response.ok)return [];
   const result=await response.json();
-  return result.cards.map(card=>({...card,recipients:card.recipients.map(alias=>prepared.names[Number(alias.slice(1))-1]).filter(Boolean)}))
+  return SceneAwards.enrichAI(result.cards,prepared.packet.messages)
+    .map(card=>({...card,recipients:card.recipients.map(alias=>prepared.names[Number(alias.slice(1))-1]).filter(Boolean)}))
     .filter(card=>card.recipients.length);
 }
 self.onmessage=async({data})=>{
