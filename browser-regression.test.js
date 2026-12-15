@@ -45,6 +45,10 @@ function instagramFixture(directory,prefix,preferredHTML=false){
   if(!(i%2)&&i%40<8)m.content='ㄱㄱ';
   if(i%40>=8&&i%40<12)m.content='구름콕';
  }
+ // A local scene: Fixture A announces focus mode, then comes back nine minutes later.
+ const focusAt=start+5*86400000+41*60000;
+ data.messages.push({sender_name:'Fixture A',timestamp_ms:focusAt,content:'나 공부하러 간다 폰 끈다'},
+  {sender_name:'Fixture A',timestamp_ms:focusAt+9*60000,content:'근데 이거 봤어?'});
  data.participants.push({name:'Fixture C'});
  data.messages.splice(7,0,{sender_name:'Fixture C',timestamp_ms:start+7*60000,content:'Synthetic appearance'});
  const notice='<div class="_a6-g"><h2 class="_a6-h">Synthetic export notice</h2></div>';
@@ -147,8 +151,9 @@ async function verify(browser,base,width,archive){
   assert.equal(session.snapshot.result.deferred,true);
   assert.ok(session.snapshot.result.people.every(p=>p.automatic.length===0));
   assert.equal(session.snapshot.result.recap,true);
-  assert.ok(session.snapshot.result.evals.some(e=>e.s.id==='C01'&&e.pass));
-  assert.ok(session.snapshot.result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
+  const focusId=session.snapshot.result.evals.find(e=>e.s.family==='resolution'&&e.pass)?.s.id;
+  assert.ok(focusId);
+  assert.ok(session.snapshot.result.evals.every(e=>/^C\d{2,3}$/.test(e.s.id)));
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
   assert.doesNotMatch(JSON.stringify(session),/Synthetic private fixture|구름콕|"quotes"/);
   await page.locator('#go').click();
@@ -211,18 +216,19 @@ async function verify(browser,base,width,archive){
   assert.equal(meme.sharedHasSameArt,true);
   await page.locator('#pkSkip').click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
-  const shortWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id==='C01')).name;
+  const shortWinner=session.snapshot.result.people.find(person=>person.evals.some(card=>card.s.id===focusId)).name;
   if(shortWinner!==memeWinner){
    await page.locator('#people button').filter({hasText:shortWinner}).click();
    await page.locator('.pk-name').filter({hasText:shortWinner}).waitFor();
   }
-  const storyLink=await page.evaluate(name=>{
-   const card=Object.values(IB._t).find(c=>c.name===name&&c.rid==='C01');
+  const storyLink=await page.evaluate(([name,id])=>{
+   const card=Object.values(IB._t).find(c=>c.name===name&&c.rid===id);
    return IB.readCertLink(new URL(IB.certLink(card)).hash);
-  },shortWinner);
+  },[shortWinner,focusId]);
   assert.equal(storyLink.name,'수상자');
   assert.equal(storyLink.room,'');
-  assert.match(storyLink.detail.crit,/초성 단독/);
+  assert.match(storyLink.detail.crit,/결심을 말한/);
+  assert.doesNotMatch(JSON.stringify(storyLink),/공부하러 간다|이거 봤어/);
   assert.notEqual(shortWinner,memeWinner);
   if(await page.locator('#pkSkip').isVisible()){
    await page.locator('#pkSkip').click();
@@ -304,19 +310,14 @@ async function verifyRecapWriter(browser,base){
   await page.locator('#sample').selectOption('group');
   await page.locator('#loadSample').click();
   await page.locator('#coverage').getByText(/집계만/).waitFor();
+  // The numeric-only writer accepts the retired count certificates (C01–C10 aggregates) only.
+  // With those retired, the sample has nothing to send and the page says so instead of calling the server.
+  await page.locator('#status').getByText('문구를 쓸 발급 근거가 없습니다.').waitFor();
   await page.locator('#approve').check();
-  await page.locator('#send').click();
-  await page.locator('#status').getByText(/^결산 문구 \d+개 완료/).waitFor();
-  assert.equal(sent,1);
-  await page.locator('#finish').click();
-  await page.waitForURL('**/certs.html?room=upload*');
-  const snapshot=await page.evaluate(async()=>(await ChatStorage.read(ChatStorage.id())).snapshot);
-  const drafted=snapshot.result.people.flatMap(p=>p.evals).find(e=>e.s.shareCopy);
-  assert.ok(drafted);
-  assert.equal(drafted.s.copy,'올해의 공식 웃음 기록으로 남았습니다.');
-  assert.notEqual(drafted.s.shareCopy,drafted.s.copy);
+  assert.equal(await page.locator('#send').isDisabled(),true);
+  assert.equal(sent,0);
   assert.deepEqual(errors,[]);
-  console.log('Private numeric-only recap writer and local caption fallback passed at 390px');
+  console.log('Private numeric-only recap writer stays idle without count certificates at 390px');
  }finally{await page.close();}
 }
 async function verifyScenePack(browser,base,sceneRequests,width){

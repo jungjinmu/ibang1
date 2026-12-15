@@ -132,7 +132,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261215-ads1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
-<script src="capture.js?v=20261211-16a"></script>
+<script src="capture.js?v=20261216-bank1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
 <script src="stats-monetization.js?v=3"></script>
 <script>
@@ -183,7 +183,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
-        worker=new Worker('analysis-worker.js?v=20261215-personal2');
+        worker=new Worker('analysis-worker.js?v=20261216-bank1');
         worker.onerror=()=>{
           if(!finished){abort(Error('심사 Worker 오류'));return;}
           sceneWaiting=false;worker.terminate();ready();

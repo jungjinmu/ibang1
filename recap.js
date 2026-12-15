@@ -2,6 +2,9 @@
 (function(root){
   'use strict';
   const sceneAwards=typeof module!=='undefined'&&module.exports?require('./scene-awards'):root.SceneAwards;
+  const sceneBank=typeof module!=='undefined'&&module.exports?require('./scene-bank'):root.SceneBank;
+  /* 장면 사전의 그림 캡션(역할 이름)을 기존 장면과 같은 자리에서 쓰도록 합침 */
+  if(sceneBank&&sceneAwards)Object.assign(sceneAwards.labels,sceneBank.labels);
   const entries=[
     ['C00','대화 참여 인증서','인증서','단톡방 인사처','기록된 메시지 1개 이상'],
     ['C01','두 글자 속기사상','인증서','국립채팅언어원','지정 초성 단독 메시지 10개 이상, 서로 다른 3일 이상에 발신'],
@@ -21,6 +24,7 @@
     ['C16','기념일 환불 창구상','인증서','단톡금융감독원','기념일을 언급한 사람이 같은 날 교환권·상품권의 만료·미사용·환불을 언급'],
     ['C17','단톡 사전 등재상','인증서','ㅋㅋ학회','같은 표현을 2명 이상이 서로 다른 3일 이상에 총 5회 이상 보냈고 수상자가 2회 이상 사용']
   ];
+  if(sceneBank)entries.push(...sceneBank.entries);
   const catalog=Object.freeze(Object.fromEntries(entries.map(([id,name,type,issuers,crit])=>
     [id,Object.freeze({id,name,type,issuers,crit})])));
   const digits=new Intl.NumberFormat('ko-KR');
@@ -118,7 +122,8 @@
       windows.set(candidate,rows||refs.map(ref=>Number.isInteger(ref)?ref:ref?.index).filter(Number.isInteger));
       return candidate;
     };
-    const staticHits=staticCandidates(chat,expired,bind);
+    /* 숫자만 세는 '너는 이런 사람' 문서(사진 수 · 초성 수 · 정산 알림 수)는 발급하지 않음 */
+    const staticHits=new Map();
     const output=(complete,hits)=>({complete,evals:[...hits.values()],windowFor:candidate=>windows.get(candidate)||[],...(evidence?{
       quoteFor:(candidate,rows)=>quoteRows(chat,candidate?evidence.get(candidate):rows),
       citationFor:candidate=>privateCopy.get(candidate),
@@ -158,12 +163,6 @@
         if(code>=0xac00&&code<=0xd7a3)syllables.set(code,(syllables.get(code)||0)+1);
       }
     }
-    people.forEach((p,i)=>{
-      if(p.short>=10&&p.days.size>=3)add(hit('C01',i,.73,[['초성 단독 응답',p.short],['사용일',p.days.size+'일']],
-        n(p.short)+'번의 의사표시를 두 글자에 담았습니다. 회의록 분량이 줄었습니다.'),[p.shortIndex]);
-      if(p.payments)add(hit('C04',i,.79,[['확인된 정산 알림',p.payments],['첫 등록 날짜',formatDate(p.firstPayment)]],
-        '연말까지 기다리지 않고 정산 알림 '+n(p.payments)+'건을 접수했습니다.'),[{kind:'payment',index:p.paymentIndex}]);
-    });
     const memes=new Map();
     let checked=0;
     for(const [word,r] of lexical){
@@ -248,6 +247,15 @@
       if(scene.citation)privateCopy?.set(candidate,scene.citation);
       hits.set(scene.award+'/'+scene.target,bind(candidate,scene.quotes.map(quote=>({...quote,kind:'text'})),scene.rows));
     }
+    /* 장면 사전: 방의 실제 대화에서 찾은 구체적인 장면들 */
+    for(const b of sceneBank?.find(chat,{deadline,now})||[]){
+      const key=b.id+'/'+b.target,previous=hits.get(key);
+      if(previous&&previous.score>=b.score)continue;
+      const candidate=hit(b.id,b.target,b.score,b.stats,b.copy,b.sequence);
+      candidate.s={...candidate.s,name:b.title,category:b.category,sceneType:b.sceneType,steps:b.steps,family:b.family,kind:b.kind};
+      privateCopy?.set(candidate,b.cite);
+      hits.set(key,bind(candidate,b.quotes.map(quote=>({...quote,kind:'text'})),b.rows));
+    }
     return output(true,hits);
   }
   function choose(evals,person){
@@ -269,16 +277,18 @@
     const options=Array.from({length:peopleCount},()=>[]);
     const order=(a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id)||a.target-b.target;
     for(const candidate of evals.slice().sort(order))options[candidate.target]?.push(candidate);
-    const assigned=options.map(()=>[]),types=new Set(),rows=new Set();
+    const assigned=options.map(()=>[]),types=new Set(),rows=new Set(),used=new Map();
+    const caps=sceneBank?.caps,over=c=>caps&&((c.s.family&&(used.get('f:'+c.s.family)||0)>=caps.family)||(c.s.kind&&caps.kind[c.s.kind]!=null&&(used.get('k:'+c.s.kind)||0)>=caps.kind[c.s.kind]));
     const recipients=options.map((pool,i)=>({pool,i})).filter(({pool})=>pool.length)
       .sort((a,b)=>a.pool.length-b.pool.length||order(a.pool[0],b.pool[0]));
-    const available=candidate=>!types.has(candidate.s.id)&&!windowFor(candidate).some(id=>rows.has(id));
+    const available=candidate=>!types.has(candidate.s.id)&&!over(candidate)&&!windowFor(candidate).some(id=>rows.has(id));
     for(let round=0;round<LIMIT;round++){
       for(const {pool,i} of recipients){
         const candidate=pool.find(available);
         if(!candidate)continue;
         assigned[i].push(candidate);
         types.add(candidate.s.id);
+        for(const k of ['f:'+candidate.s.family,'k:'+candidate.s.kind])if(!k.endsWith(':undefined'))used.set(k,(used.get(k)||0)+1);
         for(const id of windowFor(candidate))rows.add(id);
       }
     }
