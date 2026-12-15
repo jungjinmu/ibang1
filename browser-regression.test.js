@@ -153,7 +153,6 @@ async function verify(browser,base,width,archive){
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
   assert.doesNotMatch(JSON.stringify(session),/Synthetic private fixture|구름콕|"quotes"/);
   await page.locator('#go').click();
-  await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button').first().waitFor();
   assert.equal(new URL(page.url()).hash,'');
@@ -335,7 +334,6 @@ async function verifyScenePack(browser,base,sceneRequests,width){
   assert.doesNotMatch(JSON.stringify(sent),/Fixture Chat A|Fixture Chat B|010-0000-1234/);
   assert.deepEqual(sent.packet.messages.map(row=>row[2]),['P1','P2','P1','P1']);
   await page.locator('#go').click();
-  await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('[data-ai-pack]').click();
   for(let i=0;i<2;i++){
@@ -393,7 +391,6 @@ async function verifyLargeLocalScenes(browser,base,sceneRequests){
   await page.waitForURL('**/stats.html?room=upload*');
   assert.equal(new URL(page.url()).searchParams.get('writer'),'scene');
   await page.locator('#go').click();
-  await page.locator('#skip').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button[data-highlights]').click();
   await page.getByRole('button',{name:'팩 열기',exact:true}).click();
