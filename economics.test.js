@@ -12,7 +12,10 @@ async function browserPlacements(){
  const context={
   URL,crypto,document:{createElement:element,head:{append:s=>scripts.push(s)},visibilityState:'visible'},
   sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
-  fetch:async (_url,{body})=>{receipts.push(JSON.parse(body));return {ok:true};},
+  fetch:async (_url,{body,headers})=>{
+   assert.equal(headers.apikey,'sb_publishable_fixture');
+   receipts.push(JSON.parse(body));return {ok:true};
+  },
   IntersectionObserver:class{
    constructor(cb){onEntries=cb;}
    observe(slot){observed.push(slot);}
@@ -22,7 +25,7 @@ async function browserPlacements(){
  context.self=context;
  vm.runInNewContext(fs.readFileSync(__dirname+'/stats-monetization.js','utf8'),context);
  const ads=context.IBStatsMonetization,settings={adsenseClient:'ca-pub-1234567890123456',
-  statsCardUnits:['11','12','13'],bottomBannerUnit:'22',measureStarts:true};
+  statsCardUnits:['11','12','13'],bottomBannerUnit:'22',metricsPublicKey:'sb_publishable_fixture',measureStarts:true};
  const test=ads.create(settings,false),live=ads.create(settings,true);
  const card=element(),anotherCard=element(),third=element(),banner=element();
  test.placements([card,anotherCard,third],banner);
@@ -72,6 +75,11 @@ async function metricsFunction(){
  const id=crypto.randomUUID(),send=(payload,origin='https://thisbang.com')=>handler(new Request('https://example.invalid',{
   method:'POST',headers:{origin},body:JSON.stringify(payload)
  }));
+ const preflight=await handler(new Request('https://example.invalid',{
+  method:'OPTIONS',headers:{origin:'https://thisbang.com','access-control-request-headers':'apikey,content-type'}
+ }));
+ assert.equal(preflight.status,204);
+ assert.match(preflight.headers.get('access-control-allow-headers'),/\bapikey\b/);
  assert.equal((await send({id})).status,503);
  enabled=true;
  assert.equal((await send({id},'https://preview.invalid')).status,403);

@@ -60,7 +60,7 @@ function create(config,live){
   };
  }
  async function recordStart(session){
-  if(!live||config?.measureStarts!==true||!session)return;
+  if(!live||config?.measureStarts!==true||!config.metricsPublicKey||!session)return;
   // A separate random ID deduplicates delivery across reloads. The analysis
   // session ID is used only as a local sessionStorage key and is never sent.
   const key='ibang-analysis-start:'+session;
@@ -72,7 +72,7 @@ function create(config,live){
    const id=previous||root.crypto.randomUUID();
    root.sessionStorage.setItem(key,id);
    const response=await root.fetch(metricsEndpoint,{method:'POST',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),credentials:'omit',
+    headers:{'Content-Type':'application/json',apikey:config.metricsPublicKey},body:JSON.stringify({id}),credentials:'omit',
     referrerPolicy:'no-referrer',keepalive:true});
    if(response.ok)root.sessionStorage.setItem(key,'sent');
   }catch{}finally{inFlight.delete(key);}

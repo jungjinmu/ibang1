@@ -106,7 +106,7 @@ The private test page defaults to caption-writing for the new certificate catalo
 
 ## Ad placements and production measurement
 
-Apply `20261211000700_analysis_economics.sql` followed by `20261215000200_analysis_ads_reporting.sql`. Deploy `analysis-start` for anonymous write-only receipts from `https://thisbang.com` and set `ECONOMICS_METRICS_ENABLED=true`. The rate-limited endpoint accepts a random ID, counts it once, and stores reporting dates. Demo rooms, private tests, cached result views, and other hosts are excluded. Receipt details and the daily upload-count view are service-readable only.
+Apply `20261211000700_analysis_economics.sql` followed by `20261215000200_analysis_ads_reporting.sql`. Deploy `analysis-start` with JWT verification enabled and set `ECONOMICS_METRICS_ENABLED=true`. The site calls the endpoint using the project's public `apikey`. The rate-limited endpoint accepts a random ID from `https://thisbang.com`, counts it once, and stores reporting dates. Demo rooms, private tests, cached result views, and other hosts are excluded. Receipt details and the daily upload-count view are service-readable only.
 
 AdSense Auto ads stay off. The configured manual units are iBang | Stats Card 1, iBang | Stats Card 2, and iBang | Stats Bottom Banner. Each gets a single ad request per page visit when visible. AdSense site approval determines whether real ads are served.
 
@@ -125,8 +125,7 @@ Run `node unit-economics.js report.json` with the sums for that period. Supply p
   "productionAnalyses": 1000,
   "placements": [
     {"placement": "stats cards", "paidImpressions": 3400, "publisherNetUsd": "6.65"},
-    {"placement": "bottom banner", "paidImpressions": 800, "publisherNetUsd": "1.30"},
-    {"placement": "transition", "paidImpressions": 800, "publisherNetUsd": "2.05"}
+    {"placement": "bottom banner", "paidImpressions": 800, "publisherNetUsd": "1.30"}
   ],
   "productionAiUsd": "0",
   "otherVariableUsd": "1.50",
