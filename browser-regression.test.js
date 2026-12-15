@@ -144,7 +144,9 @@ async function verify(browser,base,width,archive){
   assert.ok(focusId);
   assert.ok(session.snapshot.result.evals.every(e=>/^C\d{2,3}$/.test(e.s.id)));
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
-  assert.doesNotMatch(JSON.stringify(session),/Synthetic private fixture|구름콕|"quotes"/);
+  // The saved analysis has no chat text; the few quoted lines live only in this device's session (same expiry).
+  assert.doesNotMatch(JSON.stringify(session.snapshot),/Synthetic private fixture|구름콕|"quotes"/);
+  assert.ok(session.local&&typeof session.local.quotes==='object');
   // The opening card shows the first messages as a chat on this page only; the saved snapshot keeps none of them.
   assert.ok(await page.locator('#track .op-chat .ibc-b').count()>0);
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
@@ -314,6 +316,13 @@ async function verifyScenePack(browser,base,width){
    await page.locator('#pkSkip').click();
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
+  // Reloading keeps the quotes: they are stored with this device's analysis session, not handed over once.
+  await page.reload();
+  await page.locator('#people button').filter({hasText:'Fixture Chat B'}).click();
+  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
+  await page.locator('.pk-info .ti-quotes .ibc-b').filter({hasText:'두 글자면 충분한 거였네'}).waitFor();
+  await page.locator('#pkSkip').click();
+  await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   const privateCheck=await page.evaluate(async()=>{
    const card=Object.values(IB._t).find(o=>o.rid==='C01'&&o.name==='Fixture Chat B');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
