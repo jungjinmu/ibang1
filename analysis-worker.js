@@ -1,5 +1,5 @@
-self.window=self;importScripts('storage.js?v=20261216-local2','data.js?v=20261211-11a','engine.js?v=20261216-chat1',
-  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=5','scene-bank.js?v=2','recap.js?v=9');
+self.window=self;importScripts('storage.js?v=20261216-local2','data.js?v=20261211-11a','engine.js?v=20261216-ctx1',
+  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=5','scene-bank.js?v=3','recap.js?v=9');
 
 self.onmessage=async({data})=>{
   try{

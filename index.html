@@ -357,7 +357,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261215-scenes2');
+    worker=new Worker('parse-worker.js?v=20261216-bot1');
     worker.onmessage=async ({data})=>{
       if(data.error&&data.failedThread&&threads){
         const t=threads.find(x=>x.id===data.failedThread);if(t)Object.assign(t,{state:'failed',error:data.error});

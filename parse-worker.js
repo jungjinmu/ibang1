@@ -1,4 +1,4 @@
-importScripts('parse.js?v=20261215-scenes2','zip.js?v=20261211-ig2');
+importScripts('parse.js?v=20261216-bot1','zip.js?v=20261211-ig2');
 const MAX_TOTAL=128*1024*1024,MAX_PREVIEW=128*1024*1024,MAX_PREVIEW_THREAD=24*1024*1024;
 let archive=null;
 function decode(bytes){

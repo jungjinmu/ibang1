@@ -23,7 +23,7 @@
   const TOPICS = [
     ['chicken', '치킨', 'food', '치킨|치맥|교촌|굽네|푸라닭|bhc|BHC'], ['pizza', '피자', 'food', '피자'], ['tteok', '떡볶이', 'food', '떡볶|엽떡|엽기떡'],
     ['mala', '마라탕', 'food', '마라탕|마라샹궈|꿔바로우'], ['ramen', '라면', 'food', '라면|라멘'], ['meat', '고기', 'food', '삼겹살|소고기|갈비|고깃집|목살|고기\\s*(?:먹|굽|집)'],
-    ['gopchang', '곱창', 'food', '곱창|막창|대창'], ['sushi', '초밥', 'food', '초밥|스시|오마카세|횟집|회\\s*(?:먹|뜨|한\\s*접시)'], ['burger', '햄버거', 'food', '햄버거|버거킹|맥도날드|맥날|맘스터치|롯데리아|쉐이크쉑'],
+    ['gopchang', '곱창', 'food', '곱창|막창|대창'], ['sushi', '초밥', 'food', '초밥|스시|오마카세|횟집|(?<![가-힣])회\\s*(?:먹|뜨|한\\s*접시)'], ['burger', '햄버거', 'food', '햄버거|버거킹|맥도날드|맥날|맘스터치|롯데리아|쉐이크쉑'],
     ['chinese', '중국집', 'food', '짜장면|짜장|짬뽕|탕수육|중국집'], ['gukbap', '국밥', 'food', '국밥|순대국|해장국|감자탕'], ['jokbal', '족발', 'food', '족발|보쌈'],
     ['pasta', '파스타', 'food', '파스타|스파게티'], ['dessert', '디저트', 'food', '케이크|케익|마카롱|디저트|베이커리|빵집|크로플|붕어빵|탕후루|빙수'], ['cafe', '카페', 'food', '카페|커피|스벅|스타벅스|라떼|아아\\s*(?:마시|한\\s*잔)'],
     ['bubble', '버블티', 'food', '버블티|공차|흑당'], ['latenight', '야식', 'food', '야식'], ['delivery', '배달', 'food', '배민|쿠팡이츠|요기요|배달\\s*(?:시키|시켜|먹|ㄱ)'],
@@ -31,12 +31,12 @@
     ['brunch', '브런치', 'food', '브런치'], ['dak', '닭갈비', 'food', '찜닭|닭갈비|닭발'], ['dumpling', '만두', 'food', '만두'], ['noodle', '냉면', 'food', '냉면|밀면|칼국수|우동'],
     ['curry', '카레', 'food', '카레|커리'], ['icecream', '아이스크림', 'food', '아이스크림|배라|베라|배스킨'],
     ['soju', '소주', 'drink', '소주|쏘주|참이슬|처음처럼'], ['beer', '맥주', 'drink', '맥주|생맥'], ['wine', '와인', 'drink', '와인'], ['highball', '하이볼', 'drink', '하이볼|위스키|칵테일'],
-    ['makgeolli', '막걸리', 'drink', '막걸리|파전'], ['drink', '술', 'drink', '술\\s*(?:먹|마시|한\\s*잔|약속|자리|각|ㄱ)|한\\s*잔\\s*(?:하|해|ㄱ|콜)|술집|포차|이자카야'],
+    ['makgeolli', '막걸리', 'drink', '막걸리|파전'], ['drink', '술', 'drink', '(?<![가-힣])술\\s*(?:먹|마시|한\\s*잔|약속|자리|각|ㄱ)|한\\s*잔\\s*(?:하|해|ㄱ|콜)|술집|포차|이자카야'],
     ['jeju', '제주도', 'travel', '제주'], ['busan', '부산', 'travel', '부산|해운대|광안리'], ['gangneung', '강릉', 'travel', '강릉|속초|양양'], ['yeosu', '여수', 'travel', '여수|통영|남해'],
     ['gyeongju', '경주', 'travel', '경주|전주|안동'], ['japan', '일본', 'travel', '일본|도쿄|오사카|후쿠오카|교토|삿포로|오키나와'],
     ['overseas', '해외여행', 'travel', '해외\\s*여행|유럽|태국|방콕|다낭|베트남|대만|홍콩|발리|괌|싱가포르|뉴욕|파리'], ['beach', '바다', 'travel', '바다|해수욕'],
     ['camping', '캠핑', 'travel', '캠핑|글램핑|차박'], ['pension', '펜션', 'travel', '펜션|에어비앤비|숙소\\s*(?:잡|예약)'], ['hocance', '호캉스', 'travel', '호캉스|호텔'], ['trip', '여행', 'travel', '여행'],
-    ['lol', '롤', 'game', '롤\\s*(?:ㄱ|하|한\\s*판|각|켜)|칼바람|협곡|듀오\\s*(?:ㄱ|하)'], ['pubg', '배그', 'game', '배그|배틀그라운드'], ['valorant', '발로란트', 'game', '발로란트|발로\\s*(?:ㄱ|하|한)'],
+    ['lol', '롤', 'game', '(?<![가-힣])롤\\s*(?:ㄱ|하|한\\s*판|각|켜)|칼바람|협곡|듀오\\s*(?:ㄱ|하)'], ['pubg', '배그', 'game', '배그|배틀그라운드'], ['valorant', '발로란트', 'game', '발로란트|발로\\s*(?:ㄱ|하|한)'],
     ['overwatch', '오버워치', 'game', '오버워치|옵치'], ['maple', '메이플', 'game', '메이플'], ['minecraft', '마인크래프트', 'game', '마인크래프트|마크\\s*(?:ㄱ|하|서버)'],
     ['boardgame', '보드게임', 'game', '보드게임|보드\\s*카페|할리갈리|루미큐브|마피아\\s*게임'], ['pcbang', '피시방', 'game', '피시방|피방|pc방|PC방'], ['game', '게임', 'game', '게임\\s*(?:ㄱ|하자|할래|한\\s*판)|한\\s*판\\s*(?:ㄱ|하자|할래)|스팀'],
     ['karaoke', '노래방', 'play', '노래방|코노|코인\\s*노래'], ['escape', '방탈출', 'play', '방탈출'], ['movie', '영화', 'play', '영화|CGV|cgv|메가박스|롯데시네마'],
@@ -44,12 +44,12 @@
     ['bowling', '볼링', 'play', '볼링|당구|포켓볼|다트'], ['picnic', '한강 피크닉', 'play', '피크닉|한강|돗자리|소풍'], ['netflix', '넷플릭스', 'play', '넷플|넷플릭스|정주행|왓챠|티빙'],
     ['photo', '인생네컷', 'play', '인생네컷|네컷|포토이즘'],
     ['gym', '헬스', 'sport', '헬스|웨이트|하체\\s*(?:하|날)|운동\\s*(?:가|하|ㄱ)'], ['running', '러닝', 'sport', '러닝|달리기|조깅|마라톤'], ['swim', '수영', 'sport', '수영'],
-    ['hiking', '등산', 'sport', '등산|북한산|관악산|산\\s*(?:가자|타자)'], ['climbing', '클라이밍', 'sport', '클라이밍|볼더링'], ['pilates', '필라테스', 'sport', '필라테스|요가'],
+    ['hiking', '등산', 'sport', '등산|북한산|관악산|(?<![가-힣])산\\s*(?:가자|타자)'], ['climbing', '클라이밍', 'sport', '클라이밍|볼더링'], ['pilates', '필라테스', 'sport', '필라테스|요가'],
     ['soccer', '풋살', 'sport', '축구|풋살'], ['basketball', '농구', 'sport', '농구'], ['tennis', '테니스', 'sport', '테니스|배드민턴|탁구'], ['bike', '자전거', 'sport', '자전거|따릉이'],
     ['exam', '시험공부', 'study', '시험\\s*공부|중간고사|기말고사|시험\\s*(?:기간|준비)'], ['library', '도서관', 'study', '도서관|스카|스터디\\s*카페|독서실'],
     ['studygroup', '스터디', 'study', '스터디|모각공|모각코|공부\\s*(?:하자|ㄱ|할래|같이)'], ['assignment', '과제', 'study', '과제|레포트|팀플'], ['cert', '자격증', 'study', '토익|토플|오픽|자격증'],
     ['meetup', '모임', 'meet', '모임|정모|번개'], ['reunion', '동창회', 'meet', '동창회|동문회'], ['yearend', '연말 파티', 'meet', '송년회|연말\\s*파티|크리스마스\\s*파티|신년회'],
-    ['bdayparty', '생일 파티', 'meet', '생일\\s*파티|생파'], ['housewarm', '집들이', 'meet', '집들이'], ['meal', '밥 약속', 'meet', '밥\\s*(?:먹자|한\\s*번|약속)|점심\\s*(?:먹자|같이)|저녁\\s*(?:먹자|같이)'],
+    ['bdayparty', '생일 파티', 'meet', '생일\\s*파티|생파'], ['housewarm', '집들이', 'meet', '집들이'], ['meal', '밥 약속', 'meet', '(?<![가-힣])밥\\s*(?:먹자|한\\s*번|약속)|점심\\s*(?:먹자|같이)|저녁\\s*(?:먹자|같이)'],
     ['shopping', '쇼핑', 'shop', '쇼핑|아울렛|백화점|더현대'], ['oliveyoung', '올리브영', 'shop', '올리브영|올영'], ['daiso', '다이소', 'shop', '다이소|이케아'], ['market', '시장 구경', 'shop', '플리마켓|시장\\s*(?:구경|가자)']
   ].map(([key, label, group, pattern]) => ({ key, label, group, pattern }));
   const TOPIC_RE = new RegExp(TOPICS.map(t => '(' + t.pattern.replace(/\((?!\?)/g, '(?:') + ')').join('|'), 'u');
@@ -79,18 +79,25 @@
     promise: /(?:다음에\s*(?:밥|술|한\s*번|한번|꼭)|담에\s*(?:밥|술|한\s*번|한번|꼭)|언제\s*(?:밥|한\s*번|한번)|조만간\s*(?:보|만나|밥|한\s*번)|나중에\s*밥)/u,
     lastTime: /(?:(?:진짜|이게|이번이|오늘이|이번\s*판이)\s*마지막|마지막\s*(?:판|잔|한\s*판|한\s*잔|으로))/u,
     oneMore: /(?:한\s*판\s*더|한\s*잔\s*더|하나\s*더|진짜\s*마지막|마지막\s*(?:판|잔|한\s*판))/u,
-    owe: /(?:갚을게|갚는다|빌려\s*줘|꿔\s*줘|입금할게|보내\s*줄게|내가\s*쏠게|다음에\s*살게|내가\s*살게)/u,
-    chase: /(?:언제\s*(?:갚|줘|보내|사|쏴)|돈\s*(?:줘|갚아|안\s*줬)|입금\s*(?:언제|안\s*했)|쏜다며|산다며|산다매|쏜다매|갚는다며)/u,
     typo: /^(?:\*\S.{0,14}|\S.{0,14}\*|오타\s*ㅋ*|오타였|\S{1,8}\s*\*)$/u,
     firstLine: /\S/u
   };
+  /* 말빚: 약속 종류마다 그 약속을 그대로 다시 꺼내는 말만 추심으로 인정 */
+  const OWE = [
+    { say: /(?<![가-힣])(?:내가\s*(?:쏠게|쏜다|살게|산다|사\s*줄게|낼게)|다음에\s*(?:내가\s*)?(?:살게|쏠게|낼게))/u,
+      chase: /(?:쏜다며|쏜다매|쏜다면서|산다며|산다매|산다면서|사\s*준다며|낸다며|언제\s*(?:쏴|쏠\s*거|사\s*줘|사\s*줄|살\s*거|낼\s*거))/u },
+    { say: /(?<![가-힣])(?:갚을게|갚는다|갚아\s*줄게|입금할게|송금할게|이체할게|(?:돈|만\s*원|천\s*원|\d+\s*원|계좌|더치|N빵|엔빵|정산).{0,12}보낼게|(?:돈|만\s*원|천\s*원|\d+\s*원|계좌|더치|N빵|엔빵|정산).{0,12}보내\s*줄게)/u,
+      chase: /(?:언제\s*(?:갚|입금|송금|이체|정산)|돈\s*(?:언제|줘|갚아|안\s*(?:줬|보냈|갚))|입금\s*(?:언제|안\s*했|아직)|갚는다며|갚는다매|보낸다며|입금한다며|정산\s*(?:언제|안\s*했|아직))/u }
+  ];
+  /* 장문에 대한 무성의한 답 */
+  const LOW = /^(?:ㅇ+|ㅇㅋ|ㅇㅎ|ㅇㅈ|ㄹㅇ|ㄴ+|ㄷㄷ|ㅁㅊ|응+|웅+|엉|어+|음+|흠+|헐|헉|오+|아+|와|ㅋ{1,4}|ㅎ{1,4}|ㅠ+|ㅜ+|넵|네|넹|굿|ok|okay|그래|\?+|\.+|…|ㅗ)[.!?~ㅋㅎ]*$/iu;
   const RESOLVE = [
-    { kind: 'diet', say: /(?:다이어트\s*(?:시작|한다|해야|중)|살\s*빼(?:야|자|려|는\s*중)|야식\s*끊|오늘부터\s*(?:굶|안\s*먹)|식단\s*(?:시작|해야|한다))/u, breach: t => /(?:먹|시켰|시킴|주문|배달|땡|맛있)/u.test(t) && topicOf(t)?.group === 'food', min: 60, max: 7 * 1440 },
-    { kind: 'drink', say: /(?:금주|술\s*끊|술\s*안\s*마|당분간\s*술|술\s*줄이)/u, breach: t => /(?:마시|먹|한\s*잔|ㄱㄱ|콜|가자)/u.test(t) && topicOf(t)?.group === 'drink', min: 60, max: 14 * 1440 },
-    { kind: 'game', say: /(?:게임\s*(?:끊|접|삭제|안\s*해)|롤\s*(?:끊|접|삭제)|겜\s*(?:접|끊))/u, breach: t => /(?:하자|ㄱ|한\s*판|들어와|접속|돌리|할래)/u.test(t) && topicOf(t)?.group === 'game', min: 60, max: 14 * 1440 },
+    { kind: 'diet', say: /(?<![가-힣])(?:다이어트\s*(?:시작|한다|해야|중)|살\s*빼(?:야|자|려|는\s*중)|야식\s*끊|오늘부터\s*(?:굶|안\s*먹)|식단\s*(?:시작|해야|한다))/u, breach: t => /(?:먹|시켰|시킴|주문|배달|땡|맛있)/u.test(t) && topicOf(t)?.group === 'food', min: 60, max: 7 * 1440 },
+    { kind: 'drink', say: /(?<![가-힣])(?:금주\s*(?:선언|한다|할게|할거|해야|하자|중|시작|도전|들어|모드|\d+일)|술\s*(?:끊|안\s*마시|줄이)|당분간\s*술)/u, breach: t => /(?:마시|먹|한\s*잔|ㄱㄱ|콜|가자)/u.test(t) && topicOf(t)?.group === 'drink', min: 60, max: 14 * 1440 },
+    { kind: 'game', say: /(?<![가-힣])(?:게임\s*(?:끊|접|삭제|안\s*해)|롤\s*(?:끊|접|삭제)|겜\s*(?:접|끊))/u, breach: t => /(?:하자|ㄱ|한\s*판|들어와|접속|돌리|할래)/u.test(t) && topicOf(t)?.group === 'game', min: 60, max: 14 * 1440 },
     { kind: 'sleep', say: /(?:일찍\s*잘|이제\s*(?:자야|잔다|잘게|잠)|자러\s*(?:간|감|갈게|가야)|먼저\s*잘게|굿\s*나잇|굿나잇|굿밤|잘\s*자\s*~*!*$|ㅂㅂ\s*잘|나\s*잔다|잔다\s*~*$)/u, breach: () => true, min: 20, max: 240, night: true },
-    { kind: 'focus', say: /(?:공부하러\s*(?:간|감|갈게)|과제하러|폰\s*(?:끈|끌게|꺼\s*둘|꺼둘|압수)|집중\s*모드|도서관\s*(?:간다|감|갈게)|일하러\s*(?:간다|감|갈게))/u, breach: () => true, min: 5, max: 180 },
-    { kind: 'money', say: /(?:돈\s*아껴|절약|무지출|이번\s*달\s*(?:거지|아껴|진짜\s*아)|소비\s*줄|지름\s*금지|통장\s*지키)/u, breach: t => /(?:샀|질렀|결제|주문했|시켰|구매|지름)/u.test(t), min: 60, max: 5 * 1440 }
+    { kind: 'focus', say: /(?<![가-힣])(?:공부하러\s*(?:간|감|갈게)|과제하러|폰\s*(?:끈|끌게|꺼\s*둘|꺼둘|압수)|집중\s*모드|도서관\s*(?:간다|감|갈게)|일하러\s*(?:간다|감|갈게))/u, breach: () => true, min: 5, max: 180 },
+    { kind: 'money', say: /(?<![가-힣])(?:돈\s*아껴|절약|무지출|이번\s*달\s*(?:거지|아껴|진짜\s*아)|소비\s*줄|지름\s*금지|통장\s*지키)/u, breach: t => /(?:샀|질렀|결제|주문했|시켰|구매|지름)/u.test(t), min: 60, max: 5 * 1440 }
   ];
   const COMPLAINTS = [
     ['hungry', /배\s*고파|배고프|배고픔|배고팡/u], ['sleepy', /졸려|졸리|잠\s*와|잠온다/u], ['tired', /피곤|지친다|힘들다|힘드네|힘들어/u],
@@ -203,7 +210,7 @@
     plea: { type: '인증서', issuer: '읽씹피해자연대', name: '답변 대기 민원 접수증', score: .86, crit: '질문 뒤 10분 이상 답이 없자 같은 사람이 답을 재촉한 기록',
       label: ['질문과 재촉', { setup: '질문', payoff: '재촉' }], titles: ['답변 대기 민원 접수증', '질문 방치 피해 확인서', '대답 좀 해 인증서'],
       copy: ['질문을 올리고 {gap} 기다리다 재촉에 나섰습니다. 민원이 접수됐습니다.', '{gap} 동안 답이 없던 질문에 대한 공식 민원입니다.'], cite: ['{Q1}. {gap} 뒤 {Q2}.', '질문: {Q1}\n{gap} 뒤: {Q2}'] },
-    long_short: { type: '인증서', issuer: '국립채팅언어원', name: '장문 대비 단답 확인서', score: .84, crit: '120자 이상 메시지에 다른 참여자가 3자 이하로 처음 답한 기록',
+    long_short: { type: '인증서', issuer: '국립채팅언어원', name: '장문 대비 단답 확인서', score: .84, crit: '직접 쓴 120자 이상 메시지에 바로 다음 참여자가 10분 안에 ㅇㅇ · ㅋ 같은 한두 글자로 답한 기록',
       label: ['장문과 단답', { setup: '장문', reply: '단답' }], titles: ['장문 대비 단답 확인서', '{n}자 원고 {k}자 심사평 인증서', '요약의 신 임명장'],
       copy: ['{n}자짜리 메시지에 {k}자로 답했습니다. 압축률 {pct}%.', '긴 글을 {k}자로 정리했습니다. 심사는 빨랐습니다.'], cite: ['{n}자: {Q1}\n답: {Q2}', '{Q1}… 에 대한 답은 {Q2}.'] },
     typo: { type: '인증서', issuer: '국립채팅언어원', name: '오타 정정 공고', score: .74, crit: '메시지 뒤 2분 안에 같은 사람이 * 표시로 고친 기록',
@@ -476,13 +483,13 @@
       if (RX.saidBefore.test(t)) {
         for (let k = i - 1; k >= 0 && k >= i - 6; k--) if (msgs[k].a !== a && TX[k] && RX.question.test(TX[k])) { emit('said_before', '', msgs[k].a, .87, [k, i], ['setup', 'payoff'], sceneStats(k, i), { gap: span(t0 - timeOf(msgs[k])) }); break; }
       }
-      // 장문 → 단답
-      if (Array.from(t).length >= 120) {
-        for (let k = i + 1; k < N && timeOf(msgs[k]) - t0 <= 30; k++) {
-          if (msgs[k].a === a) continue; if (!TX[k]) break;
-          const short = Array.from(TX[k].replace(/\s/g, '')).length;
-          if (short <= 3) { const n = Array.from(t).length; emit('long_short', '', msgs[k].a, .83 + Math.min(.08, n / 4000), [i, k], ['setup', 'reply'], [['원문 길이', n + '자'], ['답장 길이', short + '자'], ['대화 날짜', dateLabel(dayOf(m))]], { n, k: short, pct: Math.max(1, Math.round(short / n * 1000) / 10) }); }
-          break;
+      // 장문 → 단답: 직접 쓴 긴 말(붙여 넣은 가사 · 공지 · 링크 제외)에 바로 다음 사람이 무성의하게 답한 장면
+      if (Array.from(t).length >= 120 && !/https?:\/\//i.test(t)) {
+        const lines = t.split(/\n+/).filter(Boolean), pasted = lines.length >= 4 && Array.from(t).length / lines.length < 24;
+        const k = i + 1;
+        if (!pasted && k < N && msgs[k].a !== a && TX[k] && timeOf(msgs[k]) - t0 <= 10 && LOW.test(TX[k].replace(/\s/g, ''))) {
+          const n = Array.from(t).length, short = Array.from(TX[k].replace(/\s/g, '')).length;
+          emit('long_short', '', msgs[k].a, .83 + Math.min(.08, n / 4000), [i, k], ['setup', 'reply'], [['원문 길이', n + '자'], ['답장 길이', short + '자'], ['대화 날짜', dateLabel(dayOf(m))]], { n, k: short, pct: Math.max(1, Math.round(short / n * 1000) / 10) });
         }
       }
       // 오타 정정
@@ -507,7 +514,8 @@
       // 마지막의 마지막
       if (RX.lastTime.test(t)) for (let k = i + 1; k < N && timeOf(msgs[k]) - t0 <= 180; k++) if (msgs[k].a === a && TX[k] && RX.oneMore.test(TX[k]) && timeOf(msgs[k]) - t0 >= 3) { emit('last_time', '', a, .85, [i, k], ['setup', 'payoff'], sceneStats(i, k), { gap: span(between(i, k)) }); break; }
       // 말빚 추심
-      if (RX.owe.test(t)) for (let k = i + 1; k < N && timeOf(msgs[k]) - t0 <= 43200; k++) if (msgs[k].a !== a && TX[k] && RX.chase.test(TX[k]) && timeOf(msgs[k]) - t0 >= 60) { emit('debt', '', a, .85 + Math.min(.08, (timeOf(msgs[k]) - t0) / 300000), [i, k], ['setup', 'payoff'], sceneStats(i, k), { gap: span(between(i, k)), d: dayOf(msgs[k]) - dayOf(m) }); break; }
+      { const O = OWE.find(o => o.say.test(t));
+        if (O) for (let k = i + 1; k < N && timeOf(msgs[k]) - t0 <= 43200; k++) if (msgs[k].a !== a && TX[k] && O.chase.test(TX[k]) && timeOf(msgs[k]) - t0 >= 60) { emit('debt', '', a, .85 + Math.min(.08, (timeOf(msgs[k]) - t0) / 300000), [i, k], ['setup', 'payoff'], sceneStats(i, k), { gap: span(between(i, k)), d: dayOf(msgs[k]) - dayOf(m) }); break; } }
       // 거의 다 왔어
       if (RX.omw.test(t)) {
         for (let k = i + 1; k < N && timeOf(msgs[k]) - t0 <= 240; k++) if (msgs[k].a === a && TX[k] && RX.arrive.test(TX[k]) && !RX.omw.test(TX[k])) {
