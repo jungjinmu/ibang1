@@ -93,7 +93,7 @@
   var ISS = function () { return window.TD && TD.issuerMark ? Object.keys(TD.issuerMark) : []; };
   var finIdx = function (name) { var F = (window.TD && TD.finishes) || []; for (var i = 0; i < F.length; i++) if (F[i][0] === name) return i; return -1; };
   var r2 = function (v) { return v == null || !isFinite(v) ? null : Math.round(v * 100) / 100; };
-  IB.isRecapCard = function (o) { return /^C(?:0\d|1[0-7])$/.test(o && o.rid || ''); };
+  IB.isRecapCard = function (o) { return /^C\d{2,3}$/.test(o && o.rid || ''); };
   IB.certLink = function (o) {
     if (IB.isRecapCard(o)) o = Object.assign({}, o, {name:'수상자',room:'',copy:o.shareCopy||o.copy});
     if (o.detail?.scene) o = Object.assign({}, o, {stats:[],detail:null});

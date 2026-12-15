@@ -128,9 +128,11 @@
     return '<div class="lab-shape" style="background:' + fill + ';' + shapeMaskCss(sh) + '"><i class="tc-grain"></i></div>' +
     (light ? '<svg class="lab-line" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="' + (sh.par || 'none') + '" aria-hidden="true"><g fill="none" stroke="' + (light === 'dark' ? 'rgba(255,255,255,.4)' : 'rgba(39,39,39,.28)') + '" stroke-width="1.2"' + (sh.tf ? ' transform="' + sh.tf + '"' : '') + '>' + (sh.inner || '<path d="' + sh.path + '"/>') + '</g></svg>' : ''); };
 
+  /* 밤 장면(새벽 원고 · 굿나잇 후 복귀)은 어두운 종이 쪽으로 */
+  var NIGHT = /^C(?:77|100)$/;
   function finishAndPaper(r, type, rid) {
     var fin = finishFor(r, type);
-    return {fin: fin, paper: paperFor(r, type, fin.L, rid === 'C07')};
+    return {fin: fin, paper: paperFor(r, type, fin.L, rid === 'C07' || NIGHT.test(rid || ''))};
   }
   function styleShape(sh, look, fin, paper) {
     return SHAPE(sh, IB.finishFill(look), Math.abs(lum(paper.bg) - fin.L) < 0.35 && (paper.dark ? 'dark' : true));

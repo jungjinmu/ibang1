@@ -221,7 +221,7 @@
   };
   function displayedTitle(o) { return o.detail?.privateTitle || o.title || ''; }
   IB.ticket = function (o) {
-    if (o.art == null && IB.labArtwork && /^C(?:0\d|1[0-7])$/.test(o.rid || '')) {
+    if (o.art == null && IB.labArtwork && /^C\d{2,3}$/.test(o.rid || '')) {
       o = Object.assign({}, o, IB.labArtwork.badge(o));
     }
     var look = o.look || {}, dc = DOCS[o.type] || DOCS['인증서'], type = DOCS[o.type] ? o.type : '인증서';
@@ -332,7 +332,7 @@
   }
   IB.ticketInfo = function (o, opt) {
     opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
-    var recap = /^C(?:0\d|1[0-7])$/.test(o.rid || '') && IB.recapChart;
+    var recap = /^C\d{2,3}$/.test(o.rid || '') && IB.recapChart;
     var stats = recap ? (o.stats || []) : (o.stats || []).slice(0, 4);
     var moreStats = recap && IB.recapStatRows ? IB.recapStatRows(stats, d) : stats;
     return '<div class="ti ti-' + SHAPE[type] + (recap ? ' ti-recap' : '') + '" style="--ink:' + INK[type] + '">' +

@@ -1,5 +1,5 @@
 self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261215-personal2',
-  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=3','recap.js?v=6','ai-pilot.js?v=20261211-14a');
+  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=3','scene-bank.js?v=1','recap.js?v=7','ai-pilot.js?v=20261211-14a');
 
 async function requestPersonalDrafts(chat,plan){
   importScripts('supabase/functions/scene-recap/flow.js?v=3');

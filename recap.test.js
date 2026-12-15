@@ -60,13 +60,13 @@ assert.ok(result.recap);
 assert.equal(result.people.find(p=>p.name==='Synthetic C').msgs,1);
 assert.deepEqual(chat.membership,[{a:0,kind:'enter',second:43210},{a:0,kind:'leave',second:43271}]);
 const award=(id,name)=>result.evals.find(e=>e.s.id===id&&(name==null||chat.people[e.target]===name));
-for(const id of ['C01','C02','C03','C04','C05','C06','C08','C09','C11','C12','C13','C14','C15','C17'])assert.ok(award(id),id);
+for(const id of ['C02','C05','C06','C08','C09','C11','C12','C13','C14','C15','C17'])assert.ok(award(id),id);
+// Count-only 'you are this' documents are retired.
+for(const id of ['C01','C03','C04'])assert.equal(award(id),undefined,id);
 assert.equal(award('C10'),undefined);
 assert.deepEqual(result.shared,[]);
 assert.deepEqual(award('C06','Synthetic C').stats.at(-1),['기록상 체류','61초']);
-assert.deepEqual(award('C04','Synthetic A').stats[0],['확인된 정산 알림',1]);
-assert.deepEqual(award('C03','Synthetic B').stats[0],['확인된 사진',12]);
-for(const name of ['Synthetic A','Synthetic B'])assert.ok(award('C01',name)&&award('C17',name));
+for(const name of ['Synthetic A','Synthetic B'])assert.ok(award('C17',name));
 const memeFacts=Object.fromEntries(award('C17','Synthetic A').stats);
 assert.equal(memeFacts['사용일'],'3일');
 assert.equal(memeFacts['첫 사용일'],'1월 1일');
@@ -78,7 +78,6 @@ const evidence=Recap.analyze(chat,{withQuotes:true});
 for(const card of evidence.evals)assert.ok(evidence.quoteFor(card).length,card.s.id);
 const quote=id=>evidence.quoteFor(evidence.evals.find(e=>e.s.id===id));
 assert.deepEqual(evidence.quoteFor(evidence.evals.find(e=>e.s.id==='C17')),[{text:'구름콕'}]);
-assert.deepEqual(quote('C03'),[{event:'photo',count:4}]);
 assert.deepEqual(quote('C06'),[{event:'enter',at:'12:00:10'},{event:'leave',at:'12:01:11'}]);
 assert.deepEqual(evidence.quoteFor(evidence.evals.find(e=>e.s.sceneType==='technical_analogy')).map(x=>x.text),
   ['1시에 자서 9시에 일어났어','수면 평행이동']);
@@ -88,7 +87,7 @@ assert.deepEqual(quote('C11').map(x=>[x.role,x.text]),[
 ]);
 assert.deepEqual(quote('C13').map(x=>x.text),['File: 기말고사자료-SYNTHETIC.pdf','밥부터 먹고 공부하자']);
 for(const person of result.people)assert.ok(person.evals.length<=5);
-assert.ok(result.evals.every(e=>/^C\d{2}$/.test(e.s.id)));
+assert.ok(result.evals.every(e=>/^C\d{2,3}$/.test(e.s.id)));
 assert.equal(Engine.issuerOptions(result,db,0).length,0);
 assert.throws(()=>Engine.applyIssuer(result,TD,db,'국립채팅언어원',0));
 
@@ -167,4 +166,20 @@ assert.equal(e.s.copy,copy);
 Recap.applyDrafts(result,plan,[{award:candidate.award,joke:'올해 대화의 전설로 기록되었습니다.'}]);
 assert.equal(e.s.copy,'올해 대화의 전설로 기록되었습니다.');
 assert.equal(e.s.shareCopy,copy);
+// Scene bank: specific scenes quoted from the room, found on the device.
+const bankChat={room:{name:'장면'},people:['가','나','다'],msgs:[
+ {a:0,t:1200,type:'text',text:'이번 주말에 치킨 먹자'},{a:1,t:1201,type:'text',text:'콜'},{a:2,t:1500,type:'text',text:'미안 나 이번 주는 못 갈 듯'},
+ {a:1,t:1380+22*60,type:'text',text:'나 이제 잘게 굿나잇'},{a:0,t:1380+22*60+1,type:'text',text:'잘자'},{a:1,t:1380+22*60+48,type:'text',text:'근데 아까 그 영상 봤어?'},
+ {a:0,t:30*1440+600,type:'text',text:'치킨 먹자 진짜 이번엔'}
+]};
+const bank=Engine.runRecap(bankChat,TD,{serials:{},counter:0},{withQuotes:true});
+const bankAward=fam=>bank.evals.find(e=>e.s.family===fam);
+assert.equal(bank.chat.people[bankAward('plan_cancel').target],'다');
+assert.match(bankAward('plan_cancel').s.name,/치킨/);
+assert.equal(bank.chat.people[bankAward('resolution').target],'나');
+assert.equal(bank.chat.people[bankAward('plan_again').target],'가');
+assert.ok(Object.values(bank.quotes).some(rows=>rows.some(x=>x.text==='근데 아까 그 영상 봤어?')));
+assert.match(Object.values(bank.citations).join('\n'),/못 갈 듯/);
+for(const e of bank.evals)assert.doesNotMatch([e.s.name,e.s.copy,JSON.stringify(e.stats)].join(' '),/[「」]|못 갈 듯|영상 봤어/);
+assert.doesNotMatch(JSON.stringify(Engine.snapshot(bank,[])),/못 갈 듯|영상 봤어|이번엔/);
 console.log('Exclusive personal assignments, validated Luna titles, stable issuance, deadlines and text-free storage passed');
