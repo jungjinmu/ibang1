@@ -1,7 +1,68 @@
 'use strict';
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const {stripTypeScriptTypes}=require('node:module');
 const AB=require('./supabase/functions/scene-recap/flow');
 const Parser=require('./parse');
+
+async function personalEndpoint(){
+ const calls=[];
+ const env={SCENE_RECAP_ENABLED:'true',SCENE_RECAP_DAILY_CALLS:'20',SUPABASE_URL:'https://quota.invalid',
+  SUPABASE_SERVICE_ROLE_KEY:'fixture',OPENAI_API_KEY:'fixture'};
+ const draft={id:1,title:'말풍선 압축 기술상',citation:'통화 허락을 초성 두 개로 처리했습니다.'};
+ let handler;
+ const source=fs.readFileSync(__dirname+'/supabase/functions/scene-recap/index.ts','utf8').replace(/^import .*;$/m,'');
+ vm.runInNewContext(stripTypeScriptTypes(source),{
+  IbangAB:AB,Deno:{env:{get:key=>env[key]},serve:fn=>{handler=fn;}},
+  Response,AbortSignal,TextDecoder,
+  fetch:async(url,options)=>{
+   const body=JSON.parse(options.body);
+   calls.push([url,body]);
+   if(url.startsWith(env.SUPABASE_URL))return Response.json('reserved');
+   return Response.json({status:'completed',output:[{type:'message',content:[{type:'output_text',
+    text:JSON.stringify({drafts:[draft,{...draft,id:99}]})}]}]});
+  }
+ });
+ const payload={consented:true,run:crypto.randomUUID(),personal:[{id:1,recipient:'P2',category:'두 글자 속기사상',
+  stats:[['응답','2자']],exchange:[['P1','통화 가능해?'],['P2','ㅇㅋ']]}]};
+ const send=(origin,body)=>handler(new Request('https://scene.invalid',{
+  method:'POST',headers:{Origin:origin},body:JSON.stringify(body)
+ }));
+ assert.equal((await send('https://third-party.invalid',payload)).status,403);
+ assert.equal((await send('https://thisbang.com',{...payload,consented:false})).status,400);
+ assert.deepEqual(calls,[]);
+ const response=await send('https://thisbang.com',payload);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('access-control-allow-origin'),'https://thisbang.com');
+ assert.deepEqual(await response.json(),{drafts:[draft]});
+ assert.equal(calls.length,2);
+ assert.equal(calls[0][1].p_calls,1);
+ assert.equal(calls[1][1].model,'gpt-6-luna');
+ assert.equal(calls[1][1].store,false);
+ assert.equal(calls[1][1].text.format.name,'personal');
+}
+
+async function personalQuota(){
+ const {PGlite}=require('@electric-sql/pglite'),db=new PGlite();
+ try {
+  await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
+  for(const name of ['20261215000100_scene_recap_quota.sql','20261215000300_scene_recap_personal_quota.sql']){
+   await db.exec(fs.readFileSync(__dirname+'/supabase/migrations/'+name,'utf8'));
+  }
+  const reserve=async(id,calls,limit=3)=>(await db.query('select public.ibang_reserve_scene_recap($1,$2,$3) as result',
+   [id,calls,limit])).rows[0].result;
+  const run=crypto.randomUUID();
+  await db.exec('set role anon');
+  await assert.rejects(reserve(run,1),{code:'42501'});
+  await db.exec('set role service_role');
+  assert.equal(await reserve(run,1),'reserved');
+  assert.equal(await reserve(run,1),'duplicate');
+  assert.equal(await reserve(crypto.randomUUID(),2),'reserved');
+  assert.equal(await reserve(crypto.randomUUID(),1),'limited');
+  assert.equal(await reserve(crypto.randomUUID(),1,21),'limited');
+ }finally{await db.close();}
+}
 
 async function main(){
  const prepared=AB.prepare(Parser.csv([
@@ -47,6 +108,8 @@ async function main(){
  const batches2=AB.chunks(many);
  assert.ok(batches2.length>1);
  assert.deepEqual(batches2[0].slice(-8),batches2[1].slice(0,8));
- console.log('Set A masks CSV locally, covers overlapping rows and validates recipients, quotes and dates');
+ await personalEndpoint();
+ if(process.argv.includes('--sql'))await personalQuota();
+ console.log('Set A quote validation and one-call personal titles passed');
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});

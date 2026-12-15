@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261211-pal1">
-<link rel="stylesheet" href="ticket.css?v=20261215-scenes1">
+<link rel="stylesheet" href="ticket.css?v=20261215-personal2">
 <link rel="stylesheet" href="battle.css?v=20261211-pal1">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
@@ -52,7 +52,7 @@ main.wrap>section{margin-block:24px}
 @media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}.iss-t{display:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
-<script src="i18n.js?v=20261215-scenes1"></script>
+<script src="i18n.js?v=20261215-personal2"></script>
 </head>
 <body>
 
@@ -124,7 +124,7 @@ main.wrap>section{margin-block:24px}
   <!-- TODO(design): preserve the room awards / selected person / issuer grid hierarchy. -->
   <section aria-label="채팅방 공통 표창장"><h2 id="awardLbl">표창장 · 채팅방 공통</h2><div class="shared" id="awards"></div></section>
   <nav class="people" id="people" aria-label="참여자 선택"></nav>
-  <section aria-label="개인 인증서"><h2 id="repLbl">인증서</h2><div class="shared" id="rep" tabindex="0" role="region" aria-label="인증서 3장, 가로로 스크롤"></div><div class="why" id="repWhy"></div></section>
+  <section aria-label="개인 인증서"><h2 id="repLbl">인증서</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section aria-label="개인 진단서"><h2 id="diagnosisLbl">진단서</h2><div class="shared" id="diagnoses"></div></section>
   <section id="otherPersonal" aria-label="추가 개인 문서" hidden><h2>기타 발급 문서</h2><div class="shared" id="personalExtras"></div></section>
   <section aria-label="기관별 신청"><h2 id="listLbl">기관별 신청</h2><div id="list" class="issuer-grid"></div><p id="issuerResult" role="status"></p><div class="shared" id="issuerIssued"></div></section>
@@ -198,18 +198,18 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261215-personal1"></script>
+<script src="engine.js?v=20261215-personal2"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
-<script src="scene-awards.js?v=2"></script>
-<script src="recap.js?v=5"></script>
+<script src="scene-awards.js?v=3"></script>
+<script src="recap.js?v=6"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261215-ads1"></script>
-<script src="recap-viz.js?v=3"></script>
+<script src="recap-viz.js?v=4"></script>
 <script src="lab-artwork.js?v=2"></script>
-<script src="ticket.js?v=20261215-personal1"></script>
+<script src="ticket.js?v=20261215-personal2"></script>
 <script src="battle.js?v=20261211-legal1"></script>
-<script src="capture.js?v=20261215-personal1"></script>
+<script src="capture.js?v=20261215-personal2"></script>
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
@@ -220,12 +220,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
   const st = { room: IB.room(), seedAdd: { group: 0, duo: 0 }, person: 0, debug: false };
   let db,pool='test';
-  let R = null, activePerson=null, selectionPending=false, privateQuotes=null, privateCitations=null;
-  let sceneDeck=[], localHighlights=[], showAI=false;
+  let R = null, activePerson=null, selectionPending=false, privateQuotes=null, privateCitations=null, privateDrafts={};
   const ser = (n) => '제 2026-' + String(n).padStart(7, '0') + '호';
   async function exec() {
     let chat;
-    sceneDeck=[];localHighlights=[];showAI=false;
+    privateDrafts={};
     if(st.room==='upload'){
       const row=await IB.readSession();
       if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-14a','통계에서 심사 다시 시작');return false;}
@@ -235,13 +234,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       const incoming=await pendingRecapQuotes;
       privateQuotes=incoming?.quotes||incoming;
       privateCitations=incoming?.citations;
-      if(incoming?.scenes?.length){
-        await IB.withIssuanceDB(pool,ledger=>{
-          sceneDeck=E.issueScenePack(R,TD,ledger,incoming.scenes);
-          if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없습니다.');
-          db=ledger;
-        });
-      }
+      privateDrafts=incoming?.drafts||{};
     }else{
       pool='test';const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);
       await IB.withIssuanceDB(pool,ledger=>{
@@ -261,7 +254,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   }
   function ticket(look, type, issuer, title, name, stats, copy, rid, detail, shareCopy) {
     const room = R && R.chat && R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
-    return IB.ticket({ look, type, issuer, title, name, room, rid, copy, detail, shareCopy, stats: (stats || []).map((s) => [s[0], E.fmt(s[1])]) });
+    return IB.ticket({ look, type, issuer, title, name, room, rid, copy, detail, shareCopy,
+      titleFirst:R.recap, stats: (stats || []).map((s) => [s[0], E.fmt(s[1])]) });
   }
   function strengthBar(e) {
     if (!e || !e.parts) return '';
@@ -284,9 +278,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map((p) => p.msgs) }); }
       B.hidden = false;
     } else B.hidden = true;
-    const highlightButton=R.highlights?.length>1?'<button type="button" data-highlights aria-pressed="'+Boolean(localHighlights.length)+'">올해의 대화 장면<small>'+R.highlights.length+'장</small></button>':'';
-    const aiButton=sceneDeck.length?'<button type="button" data-ai-pack aria-pressed="'+showAI+'">AI가 고른 장면<small>'+sceneDeck.length+'장</small></button>':'';
-    document.getElementById('people').innerHTML = highlightButton+aiButton+R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일</small></button>').join('');
+    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일</small></button>').join('');
   }
   // TODO(design): distinguish automatic documents from room-wide issuer applications.
   // Keep all issued documents inline; person selector changes personal documents only.
@@ -300,18 +292,11 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const detail={crit:m?.s.category?m.s.category+' · '+criterion:criterion,score:m&&Number.isFinite(m.score)?m.score:null,parts:m?m.parts:null,stats:doc.stats.map(([k,v])=>[k,E.fmt(v)]),est:m?.it?.est||''};
     const rid=m?m.s.id:x.rid||'';
     const quoteKey=rid+'/'+(m?.target??activePerson?.i);
+    const draft=privateDrafts[quoteKey];
+    if(draft?.title||rid==='C00')detail.privateTitle=draft?.title||name+'의 대화 참여 인증서';
     if(privateQuotes?.[quoteKey]?.length)detail.quotes=privateQuotes[quoteKey];
-    if(privateCitations?.[quoteKey])detail.privateCopy=privateCitations[quoteKey];
+    if(draft?.citation||privateCitations?.[quoteKey])detail.privateCopy=draft?.citation||privateCitations[quoteKey];
     if(m?.s.sceneType){detail.sceneType=m.s.sceneType;detail.steps=m.s.steps;}
-    if(x.scene){
-      detail.scene=true;
-      detail.privateCopy=x.citation;
-      detail.crit=x.evidence?.criterion||'내보낸 대화에서 선택한 장면';
-      detail.sceneType=x.evidence?.sceneType;
-      detail.steps=x.evidence?.steps;
-      const quotes=x.evidence?.quotes||[];
-      detail.quotes=x.quote&&!quotes.some(q=>q.text.includes(x.quote))?[{text:x.quote},...quotes]:quotes;
-    }
     // 상세보기 그래프용: 같은 항목의 방 안 모든 사람 기록, 발급 기준, 단위 (계산 없이 이미 있는 판정 결과만 씀)
     if(m&&typeof m.target==='number'&&m.it&&m.it.kind!=='story'){
       const lower=m.it.kind==='min',same=(R.evals||[]).filter(e=>e.s&&e.s.id===m.s.id&&typeof e.target==='number'&&Number.isFinite(Number(e.v)));
@@ -387,23 +372,8 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   function renderAll() {
     syncUrl();renderTop();
     document.getElementById('people').hidden=false;
-    const deck=showAI?sceneDeck:localHighlights;
-    if(deck.length){
-      visibleDocs=[];
-      document.querySelector('header h1').textContent='인증서 발급 완료';
-      for(const id of ['awards','diagnoses','personalExtras','list','shared']) {
-        const row=document.getElementById(id);
-        row.replaceChildren();row.closest('section').hidden=true;
-      }
-      const row=document.getElementById('rep');
-      row.closest('section').hidden=false;
-      document.getElementById('repLbl').textContent=(showAI?'AI가 고른 장면':'올해의 대화 장면')+' · '+deck.length+'장';
-      document.getElementById('repWhy').textContent='';
-      row.innerHTML=deck.map(card=>inlineTicket(card,card.name)).join('');
-      return;
-    }
-    document.getElementById('shared').closest('section').hidden=false;
-    renderPerson();renderShared();renderDebug();
+    document.getElementById('shared').closest('section').hidden=R.recap;
+    renderPerson();if(!R.recap)renderShared();renderDebug();
   }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
@@ -427,24 +397,6 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     const index=Number(button.dataset.i),result=R,scope=pool;
     selectionPending=true;
     try{
-      if(button.hasAttribute('data-ai-pack')){
-        showAI=true;localHighlights=[];activePerson=null;st.person=null;
-        renderAll();
-        return;
-      }
-      if(button.hasAttribute('data-highlights')){
-        const issued=await IB.withIssuanceDB(scope,ledger=>{
-          if(result!==R)return null;
-          const cards=E.issueHighlights(result,TD,ledger);
-          if(!IB.saveDB(ledger,scope))throw Error('발급 기록을 저장할 수 없습니다.');
-          db=ledger;
-          return cards;
-        });
-        if(!issued||result!==R)return;
-        localHighlights=issued;showAI=false;activePerson=null;st.person=null;
-        renderAll();
-        return;
-      }
       if(result.deferred){
         const issued=await IB.withIssuanceDB(scope,ledger=>{
           if(result!==R)return null;
@@ -456,7 +408,7 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
         if(!issued||result!==R)return;
         activePerson=issued;
       }
-      st.person=index;selectedIssuer=null;localHighlights=[];showAI=false;
+      st.person=index;selectedIssuer=null;
       renderAll();
     }catch(e){toast(e.message);}finally{selectionPending=false;}
   });

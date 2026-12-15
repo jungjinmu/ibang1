@@ -190,7 +190,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
-<script src="i18n.js?v=20261211-pal2"></script>
+<script src="i18n.js?v=20261215-personal2"></script>
 </head>
 <body>
 <section class="hero">
@@ -264,7 +264,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
       <button type="button" class="up-clear" id="threadCancel">취소</button>
     </div>
     <div class="up-go">
-      <label class="scene-opt"><input type="checkbox" id="sceneWriter"><span><b>AI로 수여 문구 다듬기</b><small>카카오톡 CSV 전용 · 참여자 모두 동의한 경우에만 선택해 주세요. 기기에서 고른 일부 장면의 이름과 연락처를 가려 OpenAI로 보냅니다.</small></span></label>
+      <label class="scene-opt"><input type="checkbox" id="sceneWriter"><span><b>AI로 인증서 이름과 수여 문구 쓰기</b><small>카카오톡 CSV 전용 · 참여자 모두 동의한 경우에만 선택해 주세요. 기기에서 고른 일부 장면의 이름과 연락처를 가려 OpenAI로 보냅니다.</small></span></label>
       <button type="button" id="uploadGo" class="go-btn" disabled>인증서 심사 시작 →</button>
       <p id="uploadStatus" class="up-status" role="status" aria-live="polite"></p>
     </div>
@@ -376,7 +376,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
       worker.terminate();
       const token=sceneConsent?await IBQuoteHandoff.send({session:IB.sessionId()},'consent').catch(()=>''):'';
-      location.href='stats.html?room=upload&v=20261215-personal1'+(sceneConsent?'&writer=scene':'')+(token?'#s='+token:'');
+      location.href='stats.html?room=upload&v=20261215-personal2'+(sceneConsent?'&writer=scene':'')+(token?'#s='+token:'');
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});

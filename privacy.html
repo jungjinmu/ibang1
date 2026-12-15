@@ -91,7 +91,7 @@ th{background:#E6E1D3;font-weight:800}
   <h3>대화 파일</h3>
   <p>새 결산 카드 공유에는 사람 이름과 방 이름이 들어가지 않습니다. 별칭과 발급에 필요한 집계 결과를 링크의 # 뒤에 담아 받는 사람의 브라우저에서 읽습니다.</p>
   <p>기본 분석에서는 카카오톡·인스타그램 DM·왓츠앱·라인 대화 파일을 사용자의 브라우저에서 읽고 처리합니다. 분석 결과는 사용자의 기기(브라우저 저장소)에 저장됩니다.</p>
-  <p>카카오톡 CSV에서 AI 장면 작성을 선택하면 브라우저가 먼저 대화 장면을 고르고, 참여자 표시 이름을 별칭으로 바꾸며 전화번호·이메일·링크 패턴을 가립니다. 선택한 장면의 대화와 날짜만 서비스의 처리 서버를 거쳐 OpenAI로 전송됩니다. 이 처리는 회원 이름이나 연락처 패턴 외의 개인정보를 모두 제거하지는 않습니다. 서비스는 전송한 대화와 생성 문구를 저장하지 않으며 생성 문구는 현재 탭에 표시합니다.</p>
+  <p>카카오톡 CSV에서 AI 인증서 작성을 선택하면 브라우저가 먼저 수상자와 장면을 고르고, 참여자 표시 이름을 별칭으로 바꾸며 전화번호·이메일·링크 패턴을 가립니다. 선택한 대화 일부와 인증서 분류, 이름 대신 사용하는 별칭, 수상 근거 통계가 서비스의 처리 서버를 거쳐 OpenAI로 전송됩니다. 대화 문장에는 별칭 처리로 가릴 수 없는 개인정보가 남을 수 있습니다. 서비스는 전송한 대화와 생성된 제목·수여 문구를 저장하지 않으며 생성 결과는 현재 탭에 표시합니다.</p>
   <h3>운영자 서버에 저장되는 정보</h3>
   <div class="tbl"><table>
     <thead><tr><th>항목</th><th>언제</th><th>내용</th></tr></thead>
@@ -123,7 +123,7 @@ th{background:#E6E1D3;font-weight:800}
     <tbody>
       <tr><td>GitHub, Inc.</td><td>미국</td><td>IP 주소, 접속 기록</td><td>웹사이트 호스팅(GitHub Pages)</td><td>업체 정책에 따름</td></tr>
       <tr><td>Supabase, Inc.</td><td>미국 법인<!-- TODO: Supabase 대시보드(Project Settings → General)의 리전 국가로 바꾸기 --></td><td>암호화된 공유 링크, 분석 횟수, IP 주소·접속 기록, AI 작성 시 별칭 처리된 대화</td><td>공유 링크 저장, 요청 제한, 분석 횟수 집계, AI 요청 전달</td><td>AI 요청 본문은 전달 중에만 처리합니다.</td></tr>
-      <tr><td>OpenAI</td><td>미국</td><td>AI 장면 작성에 동의한 경우의 별칭 처리된 대화와 날짜</td><td>장면 선정, 수여 문구 작성</td><td><a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI API 데이터 처리 정책</a>에 따릅니다.</td></tr>
+      <tr><td>OpenAI</td><td>미국</td><td>AI 인증서 작성에 동의한 경우에 보낸 일부 대화, 별칭, 인증서 분류와 수상 근거 통계</td><td>인증서 제목과 수여 문구 작성</td><td><a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI API 데이터 처리 정책</a>에 따릅니다.</td></tr>
       <tr><td>Google LLC</td><td>미국</td><td>IP 주소, 브라우저 정보, 광고 관련 쿠키와 상호작용 기록</td><td>글꼴 제공 및 통계 페이지 광고 게재·측정</td><td><a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google 정책</a>에 따름</td></tr>
     </tbody>
   </table></div>

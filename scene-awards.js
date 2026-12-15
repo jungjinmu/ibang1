@@ -117,7 +117,7 @@
       const cue=preferredLines[scene.kind]?.[key];
       const source=(cue&&sources.find(row=>cue.test(row[3])))||(key==='payoff'||key==='reaction'?sources.at(-1):sources[0]);
       const text=Array.from(source[3].trim());
-      return text.length?[{role:key,text:text.length>140?text.slice(0,140).join('')+'…':text.join(''),at:source[1].slice(5,16)}]:[];
+      return text.length?[{role:key,text:text.length>140?text.slice(0,140).join('')+'…':text.join(''),at:source[1].slice(5,19)}]:[];
     });
     return {stats,steps,quotes};
   }

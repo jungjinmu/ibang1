@@ -1045,36 +1045,36 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=16;
+  const SNAPSHOT_VERSION=17;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
     const fp=fnv('ibang-salt|'+chat.msgs.slice(0,50).map(m=>m.a+'@'+m.t).join(',')).toString(16);
     const {evals,quoteFor,citationFor,windowFor}=recap.analyze(chat,{deadline,withQuotes});
     stage(3);
+    const {assigned,rows:claimed}=recap.assignRoom(evals,chat.people.length,windowFor);
     const people=chat.people.map((name,i)=>({name,i,msgs:M[i].msgs,days:M[i].days.size,eligible:M[i].msgs>0,
-      evals:recap.choose(evals,i),rep:null,list:[],automatic:[],fallback:null}));
+      evals:assigned[i],rep:null,list:[],automatic:[],fallback:null}));
     stage(4);
-    const look=makeLook(fp,TD,db);
-    const shared=recap.choose(evals,'room').map(main=>({main,issuer:main.s.issuers,look:look('room',main)}));
-    const highlights=recap.highlights(evals);
-    const selected=[...new Set([...highlights,...people.flatMap(p=>p.evals)])];
     const battle=isDuo&&M.every(m=>m.msgs>=ELIGIBILITY.messages&&m.days.size>=ELIGIBILITY.days)?verdict(M,c,chat):null;
     stage(5);
-    const quotes=quoteFor?Object.fromEntries(people.flatMap(p=>p.evals.length
-      ?p.evals.map(e=>[e.s.id+'/'+p.i,quoteFor(e)])
-      :p.msgs?[['C00/'+p.i,quoteFor(null,p.i)]]:[]).concat(highlights.map(e=>[e.s.id+'/'+e.target,quoteFor(e)]),
-        shared.map(({main})=>[main.s.id+'/room',quoteFor(main)]))):undefined;
-    const citations=citationFor?Object.fromEntries(selected.flatMap(e=>{
+    const result={chat,c,fp,people,shared:[],battle,evals,highlights:[],pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true};
+    if(!quoteFor)return result;
+    const fallbackRows=new Map(people.filter(p=>p.msgs&&!p.evals.length).map(p=>[p.i,[]]));
+    for(let id=0;id<chat.msgs.length;id++){
+      const row=chat.msgs[id],source=fallbackRows.get(row.a);
+      if(source&&!source.length&&row.type==='text'&&row.text.trim()&&!claimed.has(id))source.push(id);
+    }
+    const quotes={},citations={};
+    const scenePlan=people.flatMap(p=>p.evals.length?p.evals.map(e=>{
+      const key=e.s.id+'/'+p.i;
+      quotes[key]=quoteFor(e);
       const copy=citationFor(e);
-      return copy?[[e.s.id+'/'+e.target,copy]]:[];
-    })):undefined;
-    const scenePlan=windowFor?selected.flatMap(e=>{
-      const rows=windowFor(e);
-      return rows?[{award:e.s.id,target:e.target,rows}]:[];
-    }):undefined;
-    return {chat,c,fp,people,shared,battle,evals,highlights,pending:{AI:[],DATA:[]},isDuo,deferred:true,recap:true,
-      ...(quotes?{quotes,citations,scenePlan}:{})};
+      if(copy)citations[key]=copy;
+      return {key,category:e.s.name,stats:e.stats,rows:windowFor(e)};
+    }):p.msgs?[{key:'C00/'+p.i,category:'대화 참여 인증서',stats:[['메시지',p.msgs],['활동일',p.days+'일']],rows:[]}]:[]);
+    for(const [person,rows] of fallbackRows)quotes['C00/'+person]=quoteFor(null,rows);
+    return {...result,quotes,citations,scenePlan};
   }
   function run(chat, SPEC, TD, db, options = {}) {
     const stage=options.stage||(()=>{}); stage(1);

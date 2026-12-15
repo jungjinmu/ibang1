@@ -96,13 +96,13 @@ const visit=Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C'));
 assert.equal(visit.automatic[0].main.s.id,'C06');
 const serial=visit.automatic[0].look.serial;
 assert.equal(Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C')).automatic[0].look.serial,serial);
-const highlights=Engine.issueHighlights(result,TD,db);
-assert.ok(highlights.length>1&&highlights.length<=5);
-assert.equal(new Set(highlights.map(c=>c.main.s.id)).size,highlights.length);
-for(const card of highlights){
-  const personal=Engine.issuePerson(result,TD,db,card.main.target).automatic.find(c=>c.main===card.main);
-  if(personal)assert.equal(card.look.serial,personal.look.serial);
-}
+assert.deepEqual(result.highlights,[]);
+const assigned=result.people.flatMap(person=>person.evals);
+assert.equal(new Set(assigned.map(card=>card.s.id)).size,assigned.length);
+const scarce={s:{id:'C01'},target:1,score:.86,sequence:2};
+const flexible=[{s:{id:'C01'},target:0,score:.99,sequence:0},{s:{id:'C03'},target:0,score:.90,sequence:1},
+ {s:{id:'C04'},target:0,score:.88,sequence:2}];
+assert.deepEqual(Recap.assignRoom([...flexible,scarce],2,card=>[card.sequence]).assigned,[[flexible[1]],[scarce]]);
 const fallback=Engine.runRecap({room:{name:'빈 근거'},people:['가','나'],msgs:[
  {a:0,t:0,type:'text',text:'안녕'},{a:1,t:1,type:'text',text:'안녕'}
 ]},TD,{counter:0,serials:{}});
@@ -113,10 +113,13 @@ assert.match(JSON.stringify(snap),/"recap":true/);
 assert.doesNotMatch(JSON.stringify(snap),/비밀 시험 문장|구름콕|정답은 호떡|12,000원|기말고사자료-SYNTHETIC|드디어 너 찾았다/);
 const live=Engine.runRecap(chat,TD,{serials:{},counter:0},{computed,withQuotes:true});
 assert.ok(Object.values(live.quotes).some(rows=>rows.some(x=>x.text==='구름콕')));
-for(const card of live.highlights)assert.ok(live.quotes[card.s.id+'/'+card.target].some(quote=>quote.role));
+assert.equal(live.scenePlan.every(card=>live.quotes[card.key]),true);
+const claimed=live.scenePlan.flatMap(card=>card.rows);
+assert.equal(new Set(claimed).size,claimed.length);
 assert.match(Object.values(live.citations).join('\n'),/골목|찾았다/);
 assert.doesNotMatch(JSON.stringify(Engine.snapshot(live,[])),/구름콕|"quotes"|드디어 너 찾았다|"scenePlan"|"citations"/);
-const outbound=SceneAwards.writingPacket(chat,live.scenePlan,AB.prepare);
+const outbound=SceneAwards.writingPacket(chat,[{award:'C11',target:chat.people.indexOf('Synthetic B'),
+ rows:evidence.windowFor(evidence.evals.find(e=>e.s.id==='C11'&&chat.people[e.target]==='Synthetic B'))}],AB.prepare);
 assert.ok(outbound.packet.messages.length<chat.msgs.length);
 assert.equal(AB.chunks(outbound.packet.messages).length,1);
 assert.doesNotMatch(JSON.stringify(outbound.packet),/Synthetic A|Synthetic B|Synthetic C|비밀 시험 문장/);
@@ -124,6 +127,16 @@ const finder=chat.people.indexOf('Synthetic B');
 const matched=SceneAwards.assignDrafts([{award:'C06',quote:'드디어 너 찾았다',dates:['2026-01-05'],recipients:['P'+(finder+1)],citation:'확인된 문구'}],outbound);
 assert.equal(matched['C11/'+finder],'확인된 문구');
 assert.equal(Object.keys(matched).length,1);
+const mask=AB.maskPersonal(['Synthetic A','Synthetic B'],'Fixture Room');
+assert.equal(mask('Synthetic B, Fixture Room, 010-0000-1234'),'P2, [room], [phone]');
+const personal=[{id:1,recipient:'P1',category:'밈 인증',stats:[['메시지','3']],exchange:[['P1','이미 보낸 문장']]},
+ {id:2,recipient:'P2',category:'사진 인증',stats:[],exchange:[]}];
+assert.ok(AB.validPersonal(personal));
+assert.equal(AB.validPersonal([...personal,personal[0]]),false);
+const draft={id:1,title:'회의록 압축 장인상',citation:'말풍선 대신 압축 파일을 제출했습니다.'};
+assert.deepEqual(AB.personalDrafts(personal,{drafts:[
+ {...draft,id:999},{...draft,title:'이미 보낸 문장'},draft,{...draft,id:2,title:'회의록 압축 장인상!'}
+]}),[draft]);
 assert.deepEqual(Recap.analyze(chat,{deadline:1,now:()=>1}).evals,[]);
 
 const paired={room:{name:'관측'},people:['가','나'],msgs:[
@@ -154,4 +167,4 @@ assert.equal(e.s.copy,copy);
 Recap.applyDrafts(result,plan,[{award:candidate.award,joke:'올해 대화의 전설로 기록되었습니다.'}]);
 assert.equal(e.s.copy,'올해 대화의 전설로 기록되었습니다.');
 assert.equal(e.s.shareCopy,copy);
-console.log('Evidence catalog, distinct roles, shared titles, stable local issuance, deadline and text-free storage passed');
+console.log('Exclusive personal assignments, validated Luna titles, stable issuance, deadlines and text-free storage passed');

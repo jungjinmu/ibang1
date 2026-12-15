@@ -47,6 +47,7 @@
     var clone = el.cloneNode(true);
     clone.style.setProperty('transform', 'none', 'important'); clone.style.zoom = '1'; clone.style.setProperty('filter', getComputedStyle(el).filter); clone.style.margin = '0'; clone.style.width = w + 'px';
     clone.querySelectorAll('[data-snap-hide], .tk-more-btn, .flip-btn, .save').forEach(function (x) { x.remove(); });
+    clone.querySelectorAll('[data-snap-text]').forEach(function (x) { x.textContent = x.dataset.snapText; });
     clone.querySelectorAll('.tkx').forEach(function (x) { x.style.transform = 'none'; x.style.zoom = '1'; });
     var host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-99999px;top:0;width:' + w + 'px';
