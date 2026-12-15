@@ -145,7 +145,7 @@
     '발급 기준': ['Bar', '発行基準'], '끊긴 기간': ['Break', '途切れた期間'],
     '수여 사유': ['Why you earned it', '授与理由'], '통계자료': ['Supporting statistics', '統計資料'], '판단기준': ['Award criteria', '判定基準'],
     '대화 속 근거': ['From the chat', '会話からの証拠'], '내보내기 기록': ['Export record', '書き出し記録'],
-    '실제 대화 인용': ['Quoted messages', '会話の引用'], '대화 기록': ['Chat record', '会話の記録'],
+    '실제 대화 인용': ['Quoted messages', '会話の引用'], '실제 대화': ['From the chat', '実際の会話'], '기록실': ['Record room', '記録室'], '그때 그 인증서 기준으로 본 이 방의 최고 기록': ['Room records by the old certificate rules', '旧証書基準で見たこの部屋の記録'], '대화 기록': ['Chat record', '会話の記録'],
     '대화 날짜': ['Conversation date', '会話の日付'],
     '사진 첨부': ['Photo attachment', '写真の添付'], '미디어 첨부': ['Media attachment', 'メディアの添付'],
     '기준': ['Minimum', '基準'], '대화 참여 기록': ['Participation record', '会話への参加記録'],

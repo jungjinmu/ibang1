@@ -117,7 +117,7 @@
       const cue=preferredLines[scene.kind]?.[key];
       const source=(cue&&sources.find(row=>cue.test(row[3])))||(key==='payoff'||key==='reaction'?sources.at(-1):sources[0]);
       const text=Array.from(source[3].trim());
-      return text.length?[{role:key,text:text.length>140?text.slice(0,140).join('')+'…':text.join(''),at:source[1].slice(5,19)}]:[];
+      return text.length?[{role:key,p:source[2],text:text.length>140?text.slice(0,140).join('')+'…':text.join(''),at:source[1].slice(5,19)}]:[];
     });
     return {stats,steps,quotes};
   }
@@ -154,7 +154,7 @@
         const slot=award+'/'+target;
         const score=.86+.13*scene.score/55-(role===targetRole?0:.025);
         if(found.get(slot)?.score>=score)continue;
-        facts??=factsFor(scene,index);
+        if(!facts){facts=factsFor(scene,index);facts.quotes=facts.quotes.map(({p,...q})=>({...q,who:chat.people[Number(String(p).slice(1))-1]||''}));}
         found.set(slot,{award,target,score,sequence:scene.rowIds[0],rank:i+1,criterion,copy:copy[key%copy.length],
           sceneType:scene.kind,citation:localCitation(scene.kind,facts.quotes,role),rows:scene.rowIds,...facts});
       }

@@ -41,6 +41,26 @@ window.IB = Object.assign(window.IB || {}, {
     const locks=globalThis.navigator?.locks;
     return locks?locks.request('ibang-issuance-'+scope,run):run();
   },
+  /* 대화 인용을 채팅 화면처럼: rows = [{who, text | media | event, at, role}] · opt.me = 오른쪽에 둘 사람, opt.roles = 역할 이름.
+     기기 안에서만 그리고, 저장 이미지에서는 data-snap-hide로 빠짐 */
+  chat: function (rows, opt) {
+    opt = opt || {}; var e = IB.esc, out = '', prevWho = null, prevDay = null;
+    var hue = function (n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return h % 360; };
+    var ev = { enter: '입장', leave: '퇴장', photo: '사진', media: '미디어' };
+    (rows || []).forEach(function (r) {
+      var m = /^(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(r.at || ''), day = m ? m[1] + '-' + m[2] : null, time = m ? m[3] + ':' + m[4] : (/^\d{2}:\d{2}/.test(r.at || '') ? r.at.slice(0, 5) : '');
+      if (day && day !== prevDay && !opt.noDays) { out += '<p class="ibc-day">' + (+m[1]) + '월 ' + (+m[2]) + '일</p>'; prevWho = null; }
+      if (day) prevDay = day;
+      if (r.event && !r.text) { out += '<p class="ibc-ev">' + e((r.who ? r.who + ' · ' : '') + (ev[r.event] || '기록')) + (r.count ? ' × ' + e(r.count) : '') + (time ? ' · ' + time : '') + '</p>'; prevWho = null; return; }
+      var who = r.who || '', me = opt.me && who === opt.me, cont = who === prevWho, role = opt.roles && r.role && opt.roles[r.role];
+      out += '<div class="ibc-row ' + (me ? 'ibc-r' : 'ibc-l') + (cont ? ' ibc-cont' : '') + '">' +
+        (me ? '' : '<span class="ibc-av" aria-hidden="true" style="--h:' + hue(who) + '">' + e(Array.from(who)[0] || '?') + '</span>') +
+        '<div class="ibc-col">' + (!me && !cont && who ? '<b class="ibc-name">' + e(who) + '</b>' : '') + (role ? '<span class="ibc-role">' + e(role) + '</span>' : '') +
+        '<div class="ibc-line"><p class="ibc-b' + (r.text ? '' : ' ibc-media') + '">' + e(r.text || r.media || '미디어') + '</p>' + (time ? '<time>' + time + '</time>' : '') + '</div></div></div>';
+      prevWho = who;
+    });
+    return '<div class="ibc' + (opt.compact ? ' ibc-compact' : '') + '">' + out + '</div>';
+  },
   room: function () {
     var r = new URLSearchParams(location.search).get('room');
     return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';

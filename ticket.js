@@ -315,8 +315,13 @@
     }).join('') + '</div><p class="ti-line">' + T('단위') + ': ' + esc(d.unit || '건') + '</p></div>';
   }
   var VIZ = { '표창장': podium, '칭호': share, '인증서': pass, '질병': monitor, '고발서': lineup };
-  function quoteSection(rows,sceneType) {
+  function quoteSection(rows,sceneType,me) {
     if (!rows || !rows.length) return '';
+    /* 대화방처럼 보여 주기 (기기 안에서만, 저장 이미지에서는 빠짐) */
+    if (IB.chat && rows.some(function (r) { return r.who; })) {
+      var roleNames = window.SceneAwards?.labels[sceneType]?.[1];
+      return '<section class="ti-quotes ti-chat" data-snap-hide><h3 class="recap-label">' + T('실제 대화') + '</h3>' + IB.chat(rows, { me: me, roles: roleNames }) + '</section>';
+    }
     var events = {enter:'입장',leave:'퇴장',photo:'사진 첨부',media:'미디어 첨부'};
     var roles = window.SceneAwards?.labels[sceneType]?.[1];
     return '<section class="ti-quotes" data-snap-hide><h3 class="recap-label">' + T('실제 대화 인용') + '</h3>' +
@@ -344,7 +349,7 @@
       (recap ? recap(o.rid, stats, d) : '') +
       (o.copy || d.privateCopy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') +
         '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
-      (recap ? quoteSection(d.quotes,d.sceneType) : (VIZ[type] || bigNum)(o)) +
+      (recap ? quoteSection(d.quotes,d.sceneType,o.name) : (VIZ[type] || bigNum)(o)) +
       (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') :
         moreStats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + moreStats.map(function (s) { return '<div' + (recap && /날짜$|^(첫|마지막) 사용일$/.test(s[0]) ? ' class="ti-stat-date"' : '') + '><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
       (d.crit ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +

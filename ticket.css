@@ -309,3 +309,6 @@
 .tc-brand b svg{width:32px;height:32px}
 .tc-logo{flex:none;display:grid;place-items:center;width:52px;height:52px}
 .tc-logo .ib-logo{width:40px;height:40px}
+
+/* 실제 대화: 채팅 화면 형태 (IB.chat, common.css) */
+.ti-chat .ibc{margin-top:8px}
