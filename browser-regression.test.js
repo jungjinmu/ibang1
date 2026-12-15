@@ -145,6 +145,9 @@ async function verify(browser,base,width,archive){
   assert.ok(session.snapshot.result.evals.every(e=>/^C\d{2,3}$/.test(e.s.id)));
   assert.equal(await page.evaluate(()=>localStorage.getItem('ibang-issuance-live')),null);
   assert.doesNotMatch(JSON.stringify(session),/Synthetic private fixture|구름콕|"quotes"/);
+  // The opening card shows the first messages as a chat on this page only; the saved snapshot keeps none of them.
+  assert.ok(await page.locator('#track .op-chat .ibc-b').count()>0);
+  assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
   await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button').first().waitFor();
@@ -197,8 +200,9 @@ async function verify(browser,base,width,archive){
    return {quotes:card.detail.quotes,markup:IB.ticketInfo(card),shared,art:card.art,print:card.print,
     sharedHasSameArt:IB.labArtwork.badge(shared).art===card.art};
   },memeWinner);
-  assert.deepEqual(meme.quotes,[{text:'구름콕'}]);
-  assert.match(meme.markup,/<blockquote>구름콕<\/blockquote>/);
+  assert.deepEqual(meme.quotes.map(({who,text})=>({who,text})),[{who:memeWinner,text:'구름콕'}]);
+  assert.match(meme.markup,/class="ibc-b">구름콕<\/p>/);
+  assert.match(meme.markup,/class="ti-quotes ti-chat" data-snap-hide/);
   assert.doesNotMatch(JSON.stringify(meme.shared),/구름콕|"quotes"/);
   assert.match(meme.art,/lab-shape/);
   assert.equal(meme.print,undefined);
@@ -305,8 +309,8 @@ async function verifyScenePack(browser,base,width){
    assert.equal(await info.locator('.ti-title').textContent(),'두 글자 속기사상');
    assert.ok(await info.locator('.recap-scene-metrics').isVisible());
    assert.match(await info.textContent(),/2026-07-01/);
-   assert.match(await info.locator('.ti-quotes blockquote').allTextContents().then(values=>values.join(' ')),/두 글자면 충분한 거였네/);
-   assert.equal(await info.locator('.recap-viz blockquote').count(),0);
+   assert.match(await info.locator('.ti-quotes .ibc-b').allTextContents().then(values=>values.join(' ')),/두 글자면 충분한 거였네/);
+   assert.equal(await info.locator('.ti-quotes .ibc-name').filter({hasText:'Fixture Chat A'}).count()>0,true);
    await page.locator('#pkSkip').click();
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
@@ -362,7 +366,7 @@ async function verifyLargeLocalScenes(browser,base){
    await page.locator('#pkNext').click();
   }
   await chart.getByText('도착부터 발견까지').waitFor();
-  assert.deepEqual(await page.locator('.pk-info .ti-quotes blockquote').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
+  assert.deepEqual(await page.locator('.pk-info .ti-quotes .ibc-b').allTextContents(),['도착했어!','어딘데?','드디어 너 찾았다']);
   assert.match(await page.locator('.pk-info .ti-copy').textContent(),/어딘데\?.*드디어 너 찾았다/);
   await page.locator('#pkSkip').click();
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));

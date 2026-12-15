@@ -281,7 +281,7 @@
       TX[i] = t;
       if (t.length <= 300) TOP[i] = topicOf(t);
     }
-    const q = (i, role) => ({ role, text: excerpt(TX[i] || '', 140), at: stampOf(msgs[i]) });
+    const q = (i, role) => ({ role, who: chat.people[msgs[i].a] || '', text: excerpt(TX[i] || '', 140), at: stampOf(msgs[i]) });
     const between = (a, b) => timeOf(msgs[b]) - timeOf(msgs[a]);
     const people = new Set();
     function emit(fam, variant, target, score, rows, roles, stats, vars) {

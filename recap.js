@@ -61,15 +61,17 @@
     }
     return refs.flatMap(ref=>{
       if(ref==null)return [];
-      if(ref.kind==='text')return [ref.role?{role:ref.role,text:ref.text,at:ref.at}:{text:ref.text}];
+      if(ref.kind==='text')return [{...(ref.role?{role:ref.role}:{}),...(ref.who?{who:ref.who}:{}),text:ref.text,...(ref.at?{at:ref.at}:{})}];
       if(ref.kind==='enter'||ref.kind==='leave'){
         const time=new Date(((ref.second%86400+86400)%86400)*1000).toISOString().slice(11,19);
-        return [{event:ref.kind,at:time}];
+        return [{event:ref.kind,at:time,...(ref.who?{who:ref.who}:{})}];
       }
       const m=chat.msgs[Number.isInteger(ref)?ref:ref.index];
       if(!m)return [];
-      if(m.type==='text')return m.text.trim()?[{text:excerpt(m.text)}]:[];
-      return [{event:m.type==='photo'?'photo':'media',count:m.photoCount||undefined}];
+      const who=chat.people[m.a]||'',d=new Date(Date.UTC(2026,0,1)+m.t*60000+(m.second||0)*1000),p2=v=>String(v).padStart(2,'0');
+      const at=p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds());
+      if(m.type==='text')return m.text.trim()?[{who,text:excerpt(m.text),at}]:[];
+      return [{who,event:m.type==='photo'?'photo':'media',count:m.photoCount||undefined,at}];
     });
   }
 
@@ -208,7 +210,7 @@
       if(duration<=0||duration>600)continue;
       add(hit('C06',event.a,.99-duration/10000,[['관측 날짜',formatDate(start/60)],['기록상 체류',duration+'초']],
         '체류 '+n(duration)+'초. 출석부에는 입장과 퇴장 도장을 둘 다 남겼습니다.',i),
-        [{kind:'enter',second:start},{kind:'leave',second:event.second}]);
+        [{kind:'enter',second:start,who:chat.people[event.a]},{kind:'leave',second:event.second,who:chat.people[event.a]}]);
     }
     for(const scene of sceneAwards?.fromChat(chat,{deadline,now})||[]){
       const previous=hits.get(scene.award+'/'+scene.target);

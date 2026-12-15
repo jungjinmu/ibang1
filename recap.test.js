@@ -77,11 +77,13 @@ assert.equal(Object.fromEntries(award('C11').stats)['장면 경과'],'24초');
 const evidence=Recap.analyze(chat,{withQuotes:true});
 for(const card of evidence.evals)assert.ok(evidence.quoteFor(card).length,card.s.id);
 const quote=id=>evidence.quoteFor(evidence.evals.find(e=>e.s.id===id));
-assert.deepEqual(evidence.quoteFor(evidence.evals.find(e=>e.s.id==='C17')),[{text:'구름콕'}]);
-assert.deepEqual(quote('C06'),[{event:'enter',at:'12:00:10'},{event:'leave',at:'12:01:11'}]);
+// Local quotes carry the speaker and time so the panel can show them as a chat.
+assert.deepEqual(evidence.quoteFor(evidence.evals.find(e=>e.s.id==='C17')).map(({who,text})=>({who,text})),[{who:chat.people[evidence.evals.find(e=>e.s.id==='C17').target],text:'구름콕'}]);
+assert.deepEqual(quote('C06'),[{event:'enter',at:'12:00:10',who:'Synthetic C'},{event:'leave',at:'12:01:11',who:'Synthetic C'}]);
 assert.deepEqual(evidence.quoteFor(evidence.evals.find(e=>e.s.sceneType==='technical_analogy')).map(x=>x.text),
   ['1시에 자서 9시에 일어났어','수면 평행이동']);
 assert.deepEqual(quote('C08').map(x=>x.text),['나 지금 뭐 먹게?','붕어빵인가?','정답은 호떡']);
+assert.ok(quote('C11').every(x=>/^Synthetic [AB]$/.test(x.who)));
 assert.deepEqual(quote('C11').map(x=>[x.role,x.text]),[
   ['setup','도착했어!'],['reply','어딘데?'],['payoff','드디어 너 찾았다']
 ]);
