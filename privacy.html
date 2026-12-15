@@ -56,7 +56,7 @@ th{background:#E6E1D3;font-weight:800}
   <p class="lg-note">이 문서는 한국어로 제공됩니다.</p>
   <article data-no-i18n>
   <h1>개인정보처리방침</h1>
-  <p class="lg-meta">시행일 2026년 12월 11일 · 운영자 악마컴퍼니</p>
+  <p class="lg-meta">개정일 2026년 12월 15일 · 운영자 악마컴퍼니</p>
 
   <section class="lg-sum" aria-labelledby="sum">
     <h2 id="sum">한눈에 보기</h2>
@@ -65,7 +65,7 @@ th{background:#E6E1D3;font-weight:800}
       <li>분석 결과는 이 브라우저에 최대 24시간 남고, 그 뒤 자동으로 지워집니다. 언제든 바로 지울 수 있습니다.</li>
       <li>회원가입이 없고, 이름·이메일·전화번호를 받지 않습니다.</li>
       <li>새 결산 공유는 별칭과 집계 기록을 링크 주소에 담습니다. 이전 <b>암호화 공유 링크</b>와 <b>분석 횟수(무작위 번호)</b>는 서버에 남을 수 있습니다.</li>
-      <li>현재 광고는 없습니다. 광고를 시작하면 이 방침을 먼저 고칩니다.</li>
+      <li>통계 페이지에서 Google AdSense 광고가 게재될 수 있습니다. 인증서와 공유 카드에는 광고를 넣지 않습니다.</li>
     </ul>
   </section>
 
@@ -79,12 +79,12 @@ th{background:#E6E1D3;font-weight:800}
     <li><a href="#p13">13. 방침의 변경</a></li>
   </ol>
 
-  <p>악마컴퍼니(이하 "운영자")는 이방뭐야(https://knmseo.github.io/ibang/, 이하 "서비스")를 운영하면서 「개인정보 보호법」 제30조에 따라 이용자의 개인정보를 어떻게 처리하는지 다음과 같이 알립니다.</p>
+  <p>악마컴퍼니(이하 "운영자")는 이방뭐야(https://thisbang.com/, 이하 "서비스")를 운영하면서 「개인정보 보호법」 제30조에 따라 이용자의 개인정보를 어떻게 처리하는지 다음과 같이 알립니다.</p>
 
   <h2 id="p1">1. 개인정보의 처리 목적</h2>
   <ul>
     <li>서비스 제공: 대화 통계와 인증서를 만들어 보여 주기, 사용자가 요청한 공유 링크 만들기</li>
-    <li>서비스 운영: 서버 남용 방지(요청 횟수 제한), 분석 횟수 집계, 장애 대응과 보안</li>
+    <li>서비스 운영: 서버 남용 방지, 분석 횟수 집계, 업로드당 광고 수익 측정, 장애 대응과 보안</li>
   </ul>
 
   <h2 id="p2">2. 처리하는 개인정보 항목과 수집 방법</h2>
@@ -97,7 +97,7 @@ th{background:#E6E1D3;font-weight:800}
     <thead><tr><th>항목</th><th>언제</th><th>내용</th></tr></thead>
     <tbody>
       <tr><td>이전 암호화 공유 링크</td><td>이전 방식으로 짧은 링크를 만들었을 때</td><td>인증서 그림을 다시 그리는 데 필요한 정보(인증서 제목, 받는 사람 이름, 방 이름, 수치, 디자인 값). 브라우저에서 암호화한 뒤 저장하며, 해독 열쇠는 링크 주소의 # 뒷부분에만 있어 운영자는 내용을 읽을 수 없습니다. 링크를 가진 사람은 누구나 볼 수 있습니다.</td></tr>
-      <tr><td>분석 횟수</td><td>분석을 시작할 때</td><td>무작위로 만든 번호와 날짜. 대화 내용이나 기기를 알아볼 수 있는 정보는 들어 있지 않습니다.</td></tr>
+      <tr><td>분석 횟수</td><td>thisbang.com에서 새 업로드의 분석을 시작할 때</td><td>무작위로 만든 번호와 집계 날짜. 대화 내용, 이름, 발급 번호는 전송하지 않습니다.</td></tr>
       <tr><td>AI 호출 예약</td><td>AI 장면 작성을 선택할 때</td><td>무작위로 만든 실행 번호, 날짜, 예약한 호출 수.</td></tr>
     </tbody>
   </table></div>
@@ -124,17 +124,18 @@ th{background:#E6E1D3;font-weight:800}
       <tr><td>GitHub, Inc.</td><td>미국</td><td>IP 주소, 접속 기록</td><td>웹사이트 호스팅(GitHub Pages)</td><td>업체 정책에 따름</td></tr>
       <tr><td>Supabase, Inc.</td><td>미국 법인<!-- TODO: Supabase 대시보드(Project Settings → General)의 리전 국가로 바꾸기 --></td><td>암호화된 공유 링크, 분석 횟수, IP 주소·접속 기록, AI 작성 시 별칭 처리된 대화</td><td>공유 링크 저장, 요청 제한, 분석 횟수 집계, AI 요청 전달</td><td>AI 요청 본문은 전달 중에만 처리합니다.</td></tr>
       <tr><td>OpenAI</td><td>미국</td><td>AI 장면 작성에 동의한 경우의 별칭 처리된 대화와 날짜</td><td>장면 선정, 수여 문구 작성</td><td><a href="https://developers.openai.com/api/docs/guides/your-data">OpenAI API 데이터 처리 정책</a>에 따릅니다.</td></tr>
-      <tr><td>Google LLC</td><td>미국</td><td>IP 주소, 브라우저 정보</td><td>글꼴 제공(Google Fonts)</td><td>업체 정책에 따름</td></tr>
+      <tr><td>Google LLC</td><td>미국</td><td>IP 주소, 브라우저 정보, 광고 관련 쿠키와 상호작용 기록</td><td>글꼴 제공 및 통계 페이지 광고 게재·측정</td><td><a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google 정책</a>에 따름</td></tr>
     </tbody>
   </table></div>
 
   <h2 id="cookies">6. 쿠키와 브라우저 저장소</h2>
-  <p>운영자는 쿠키를 만들지 않습니다. 대신 서비스가 동작하는 데 꼭 필요한 정보를 사용자의 브라우저 저장소에 둡니다. 이 정보는 운영자에게 전송되지 않습니다.</p>
+  <p>서비스는 분석과 발급에 필요한 정보를 사용자의 브라우저에 저장합니다. 광고가 게재되는 통계 페이지에는 Google의 쿠키 및 유사 기술이 사용될 수 있습니다.</p>
   <div class="tbl"><table>
     <thead><tr><th>이름</th><th>종류</th><th>용도</th><th>기간</th></tr></thead>
     <tbody>
       <tr><td>ibang-local-analysis</td><td>IndexedDB</td><td>올린 대화의 분석 결과</td><td>최대 24시간</td></tr>
       <tr><td>ibang-session-id, ibang-session-pool</td><td>세션 저장소</td><td>현재 탭의 분석 결과 찾기</td><td>탭을 닫을 때까지</td></tr>
+      <tr><td>ibang-analysis-start:*</td><td>세션 저장소</td><td>업로드당 분석 시작 집계의 중복 방지</td><td>탭을 닫을 때까지</td></tr>
       <tr><td>ibang-issuance-*</td><td>로컬 저장소</td><td>같은 인증서에 같은 발급 번호를 주기 위한 기록</td><td>사용자가 지울 때까지</td></tr>
       <tr><td>ibang-lang</td><td>로컬 저장소</td><td>고른 언어</td><td>사용자가 지울 때까지</td></tr>
     </tbody>
@@ -142,11 +143,10 @@ th{background:#E6E1D3;font-weight:800}
   <p>브라우저 설정에서 사이트 데이터를 지우거나 막을 수 있습니다. 막으면 분석 결과를 다음 화면으로 넘길 수 없어 서비스를 이용하기 어렵습니다.</p>
 
   <h2 id="ads">7. 광고와 행태정보</h2>
-  <p>현재 서비스에는 광고가 없고, 맞춤형 광고를 위한 행태정보를 수집하지 않습니다. 앞으로 광고(예: Google AdSense)를 게재하면, 게재 전에 이 방침에 다음을 추가하고 필요한 경우 동의를 받습니다.</p>
+  <p>광고는 통계 페이지에 Google AdSense로 게재될 수 있습니다. 운영자는 업로드한 대화나 분석 결과를 광고 요청에 첨부하거나 해당 정보를 이용해 광고를 타기팅하지 않습니다.</p>
   <ul>
-    <li>광고 사업자가 쿠키 등을 통해 수집하는 행태정보의 항목, 방법, 목적, 보유 기간</li>
-    <li>맞춤형 광고를 거부하는 방법</li>
-    <li>유럽경제지역·영국·스위스 방문자를 위한 동의 절차</li>
+    <li>Google 및 광고 파트너는 광고 게재와 성과 측정, 부정 트래픽 방지를 위해 쿠키와 유사 기술을 사용하고 IP 주소, 브라우저 정보, 광고와 상호작용한 기록을 처리할 수 있습니다. 처리 목적과 보유 기간은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko">Google의 파트너 사이트 데이터 처리 안내</a>에서 확인할 수 있습니다.</li>
+    <li>맞춤 광고 설정은 <a href="https://myadcenter.google.com/?hl=ko">Google 내 광고 센터</a>에서 관리할 수 있습니다. 필요한 지역에서는 Google 동의 메시지를 통해 광고 설정을 선택하거나 변경할 수 있습니다.</li>
   </ul>
 
   <h2 id="p8">8. 이용자의 권리와 행사 방법</h2>

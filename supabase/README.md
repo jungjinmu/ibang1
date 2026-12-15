@@ -106,17 +106,17 @@ The private test page defaults to caption-writing for the new certificate catalo
 
 ## Ad placements and production measurement
 
-Apply `20261211000700_analysis_economics.sql` on staging, deploy `analysis-start` with gateway JWT verification disabled, and enable `ECONOMICS_METRICS_ENABLED=true` when ready to collect production start counts. The endpoint accepts only a random request ID from the GitHub Pages origin. Each ID counts once, the intake is rate-limited, and the start receipts are service-readable. A start is a valid production upload entering statistics analysis. The receipt includes no chat fields, names, room keys, or issuance IDs. Demo rooms, private AI sessions and preview builds skip the endpoint.
+Apply `20261211000700_analysis_economics.sql` followed by `20261215000200_analysis_ads_reporting.sql`. Deploy `analysis-start` for anonymous write-only receipts from `https://thisbang.com` and set `ECONOMICS_METRICS_ENABLED=true`. The rate-limited endpoint accepts a random ID, counts it once, and stores reporting dates. Demo rooms, private tests, cached result views, and other hosts are excluded. Receipt details and the daily upload-count view are service-readable only.
 
-Set `measureStarts: true` in `stats-monetization-config.js` to send the start event. For live ads, set the approved `adsenseClient`, `statsCardUnit`, and `bottomBannerUnit` and configure the publisher's consent setup. A card or banner gets at most one request when its slot becomes visible. Use the publisher's Vignette setting for the pre-issuance navigation and set `transitionVignette: true` to replace the local preview overlay. The network decides whether the navigation is eligible for an impression. Keep the other Auto ad formats off if the approved placements are limited to these three types.
+AdSense Auto ads stay off. The configured manual units are iBang | Stats Card 1, iBang | Stats Card 2, and iBang | Stats Bottom Banner. Each gets a single ad request per page visit when visible. AdSense site approval determines whether real ads are served.
 
-Read the same UTC period from the analysis ledger, publisher reports, and production billing. Publisher reports supply paid impressions and net publisher earnings. For example, count starts by day using a service account with access to the ledger.
+Export `select date, uploads from public.ibang_ad_uploads_daily order by date;` as `uploads.csv` from the operator SQL Editor. In AdSense Reports, use the Google billing time zone (America/Los_Angeles) and USD with Day, Ad unit, Impressions, and Estimated earnings. Export the same full dates as `adsense.csv`. The report includes only the three iBang unit IDs or names.
 
-```sql
-select day, count(*) as production_analyses
-from public.ibang_analysis_starts
-group by day order by day;
+```sh
+node scripts/ad-revenue-per-upload.js adsense.csv uploads.csv 2026-12-15 2026-12-21
 ```
+
+This gives estimated publisher revenue per started upload and per 1,000 uploads. The separate unit economics report can also include AI and other actual costs.
 
 Run `node unit-economics.js report.json` with the sums for that period. Supply production AI costs and other variable costs in USD. The planned cost is per started analysis, averaged over analyses where AI runs and where it stays local.
 

@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const origin="https://knmseo.github.io";
+const origin="https://thisbang.com";
 const headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Methods":"POST, OPTIONS",
   "Access-Control-Allow-Headers":"content-type","Vary":"Origin","Cache-Control":"no-store"};
 const empty=(status:number)=>new Response(null,{status,headers});

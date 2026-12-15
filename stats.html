@@ -45,17 +45,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .dots span{width:6px;height:6px;border-radius:3px;background:#444;transition:width .2s}.dots span.on{width:20px;background:#FFE45C}
 .nav{display:flex;justify-content:center;gap:10px;padding-bottom:14px}
 .nav button{min-height:44px;min-width:44px;border-radius:999px;border:1.5px solid #555;background:transparent;color:#FFEEDB;font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
-.ad{margin:0 auto;width:320px;max-width:calc(100% - 40px);height:100px;border:1.5px dashed #444;border-radius:8px;display:grid;place-items:center;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:#9C9C9C}
+.ad{margin:16px auto 0;width:min(480px,calc(100% - 40px));min-height:100px;text-align:center}
+.ad-bottom{margin-top:28px;width:min(640px,calc(100% - 40px));min-height:250px}
+.ad[hidden],.ad[data-ad-failed=true],.ad:has(ins[data-ad-status=unfilled]){display:none}
 .go{display:block;margin:18px auto 0;width:min(340px,calc(100% - 40px));min-height:64px;background:#F86227;color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font:inherit;font-weight:900;font-size:20px;cursor:pointer}
 .go:disabled{background:#272727;color:#8A8A8A;border-color:#444;box-shadow:none;cursor:wait}
-.anchor{position:fixed;left:0;right:0;bottom:0;height:52px;background:rgba(30,30,30,.92);border-top:1px solid #333;display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-size:11px;color:#9C9C9C;z-index:5}
-/* 전면 광고 (페이지 이동 시) */
-.inter{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.86);display:none;place-items:center;padding:20px}
-.inter.on{display:grid}
-.inter .box{width:min(380px,100%);background:#FFEEDB;color:#272727;border:2.5px solid #272727;box-shadow:8px 8px 0 #272727;padding:20px}
-.inter .slot{height:300px;border:1.5px dashed #999;display:grid;place-items:center;text-align:center;font-family:'JetBrains Mono',monospace;font-size:12px;color:#666}
-.inter button{margin-top:14px;width:100%;min-height:52px;background:#272727;color:#FFE45C;border:0;font:inherit;font-weight:900;font-size:16px;cursor:pointer}
-.inter button:disabled{opacity:.5;cursor:wait}
 </style>
 <style>
 /* 상세보기: 카드를 뒤집으면 뒷면에 상세 수치 (디자인 담당) */
@@ -128,23 +122,19 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   <div class="track" id="track" tabindex="0" aria-label="통계 카드, 옆으로 넘겨 보세요"></div>
   <div class="dots" id="dots" aria-hidden="true"></div>
   <div class="nav"><button type="button" id="prev" aria-label="이전 카드">←</button><button type="button" id="next" aria-label="다음 카드">→</button></div>
-  <!-- TODO(design): style the per-card ad placeholders; only one active slot is visible. -->
   <div id="cardAds" aria-label="카드 아래 광고 영역"></div>
   <button class="go" id="go" type="button" disabled>심사 중…</button>
-  <aside class="ad" id="bottomAd" aria-label="페이지 하단 광고" style="margin-top:24px" hidden>광고 영역 · 페이지 하단 · 320 × 100</aside>
-</div>
-<div class="inter" id="inter" role="dialog" aria-modal="true" aria-label="페이지 이동 광고" hidden>
-  <div class="box"><div class="slot">전면 광고 영역<br>페이지 이동 시 표시 · 테스트 자리</div><button type="button" id="skip">닫고 인증서 보기 →</button></div>
+  <aside class="ad ad-bottom" id="bottomAd" aria-label="페이지 하단 광고" hidden></aside>
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
 <script src="engine.js?v=20261215-personal1"></script>
 <script src="storage.js?v=20261211-pools1"></script>
-<script src="common.js?v=20261212-issuance1"></script>
+<script src="common.js?v=20261215-ads1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
 <script src="capture.js?v=20261211-16a"></script>
-<script src="stats-monetization-config.js?v=1"></script>
-<script src="stats-monetization.js?v=1"></script>
+<script src="stats-monetization-config.js?v=2"></script>
+<script src="stats-monetization.js?v=2"></script>
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
@@ -152,12 +142,13 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   const session=key==='upload'?IB.sessionId():null;
   const sceneConsent=Boolean(requestedScenes&&session&&(await pendingSceneConsent)?.session===session);
   // Each placement has one opportunity. Publisher settings control live requests.
-  var inter=document.getElementById('inter'),skip=document.getElementById('skip'),bottomAd=document.getElementById('bottomAd'),cardAds=document.getElementById('cardAds');
-  var transitionShown=false,adSlots=[];
-  function setAdVisible(el,visible){el.hidden=!visible;el.style.display=visible?'':'none';}
-  setAdVisible(bottomAd,false);setAdVisible(inter,false);
-  function syncAds(){var privateOpen=false;adSlots.forEach((el,i)=>setAdVisible(el,rendered&&finished&&!privateOpen&&i===cur));setAdVisible(bottomAd,rendered&&finished&&!privateOpen);}
-  function openTransition(){if(transitionShown||monetization.transitionVignette)return false;transitionShown=true;inter.hidden=false;inter.style.display='';inter.classList.add('on');skip.focus();return true;}
+  var bottomAd=document.getElementById('bottomAd'),cardAds=document.getElementById('cardAds');
+  var adSlots=[],adPlacements={cards:[],bottom:false};
+  function syncAds(){
+    const visible=rendered&&finished;
+    adSlots.forEach((el,i)=>{el.hidden=!(visible&&adPlacements.cards[i]&&i===cur);});
+    bottomAd.hidden=!(visible&&adPlacements.bottom);
+  }
   async function openCertificates(){
     const token=key==='upload'&&(privateQuotes||privateCitations||sceneCards.length)?await IBQuoteHandoff.send({quotes:privateQuotes,citations:privateCitations,scenes:sceneCards}).catch(()=>''):'';
     privateQuotes=null;
@@ -165,17 +156,15 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     sceneCards=[];
     location.href='certs.html?room='+key+'&v=20261215-personal1'+(token?'#q='+token:'');
   }
-  function closeTransition(){if(inter.hidden)return;inter.classList.remove('on');setAdVisible(inter,false);openCertificates();}
-  skip.addEventListener('click',closeTransition);
-  inter.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeTransition();}else if(e.key==='Tab'){e.preventDefault();skip.focus();}});
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, privateQuotes=null, privateCitations=null, sceneCards=[], sceneWaiting=sceneConsent, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
   function ready(){
     if(!rendered||!finished)return;
+    syncAds();
     if(sceneWaiting){stage.textContent='골라 둔 대화 장면의 수여 문구를 다듬는 중…';return;}
-    syncAds();bar.style.width='100%';
+    bar.style.width='100%';
     stage.textContent=requestedScenes&&!sceneCards.length?'AI 문구를 받지 못해 기기에서 만든 개인별 인증서를 준비했어요.':'심사 완료 · '+N+'명';
     btn.disabled=false;btn.textContent='인증서 보러 가기 →';
     btn.onclick=async()=>{
@@ -183,13 +172,13 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
       navigating=true;btn.disabled=true;
       try{
         if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}
-        if(!openTransition())openCertificates();
+        await openCertificates();
       }catch(e){navigating=false;fail(e.message);}
     };
   }
   var pool=IB.issuancePool(key,ChatStorage.pool());
-  var monetization=IBStatsMonetization.create(window.IB_STATS_MONETIZATION,pool==='live');
-  monetization.recordStart(session);
+  var adConfig=window.IB_STATS_MONETIZATION;
+  var monetization=IBStatsMonetization.create(adConfig,pool==='live'&&location.hostname===adConfig.productionHost);
   var data;
   try{
     data=await new Promise((resolve,reject)=>{
@@ -205,13 +194,17 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
             if(d.sceneDone){
               sceneCards=d.scenes||[];privateCitations={...privateCitations,...d.citations};sceneWaiting=false;worker.terminate();ready();return;
             }
-            if(d.stage){bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];}
+            if(d.stage){
+              if(d.stage===1)monetization.recordStart(session);
+              bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];
+            }
             if((d.cards||d.done)&&d.version!==E.SNAPSHOT_VERSION)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards)resolve(d.cards);
             if(!d.done)return;
             privateQuotes=d.quotes||null;
             privateCitations={...d.citations,...privateCitations};
             if(!d.cached){
+              monetization.recordStart(session);
               if(key==='upload'&&(!d.snapshot||d.snapshot.version!==E.SNAPSHOT_VERSION||!d.snapshot.result))throw Error('분석 결과를 저장할 수 없습니다. 새로고침해 주세요.');
               if(!IB.saveDB(d.db,pool))throw Error('발급 기록을 저장할 수 없어요.');
               if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot)))throw Error('분석 세션이 만료되었어요.');
@@ -316,9 +309,14 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     sv.disabled=true;var t0=sv.textContent;sv.textContent='저장 중…';
     IB.snap(card,{width:340,pad:30,bg:'#141414',filename:'ibangmwoya-stat-'+([].indexOf.call(track.children,card)+1),title:'이방뭐야 통계'}).then(function(r){if(r==='saved')IB.toast('사진을 저장했어요');}).catch(function(){IB.toast('이 브라우저에서는 사진 저장이 안 돼요. 화면을 캡처해 주세요.');}).then(function(){sv.disabled=false;sv.textContent=t0;});});
   var n = cards.length, cur = 0, dots = document.getElementById('dots');
-  adSlots=Array.from({length:n},(_,i)=>{const el=document.createElement('aside');el.className='ad';el.dataset.adSlot='stat-card-'+(i+1);el.setAttribute('aria-label','통계 카드 '+(i+1)+' 광고 영역');el.textContent='광고 영역 · 320 × 100';setAdVisible(el,false);cardAds.appendChild(el);return el;});
-  monetization.observe(adSlots,bottomAd);
-  track.addEventListener('toggle',syncAds,true);
+  adSlots=Array.from({length:Math.min(n,2)},(_,i)=>{
+    const el=document.createElement('aside');
+    el.className='ad';el.dataset.placement='stat-card-'+(i+1);
+    el.setAttribute('aria-label','통계 카드 '+(i+1)+' 광고');el.hidden=true;
+    cardAds.appendChild(el);
+    return el;
+  });
+  adPlacements=monetization.placements(adSlots,bottomAd);
   dots.innerHTML = cards.map(function () { return '<span></span>'; }).join('');
   function setCur(i) { cur = i; document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); syncAds(); }
   setCur(0);

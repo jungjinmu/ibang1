@@ -7,7 +7,7 @@ const validUnit=value=>typeof value==='string'&&/^\d{1,16}$/.test(value);
 
 function create(config,live){
  const client=live&&validClient(config?.adsenseClient)?config.adsenseClient:'';
- const seen=new WeakSet(),slots=new Map();
+ const seen=new WeakSet(),slots=new Map(),inFlight=new Set();
  let scriptAdded=false;
  function loadScript(){
   if(scriptAdded)return;
@@ -20,49 +20,52 @@ function create(config,live){
   document.head.append(script);
   scriptAdded=true;
  }
- function mount(element,unit){
+ function mount(element,{unit,format}){
   if(seen.has(element))return;
   seen.add(element);
   loadScript();
-  const ad=document.createElement('ins'),placeholder=element.textContent;
+  const ad=document.createElement('ins');
   ad.className='adsbygoogle';
   ad.style.display='block';
   ad.dataset.adClient=client;
   ad.dataset.adSlot=unit;
-  ad.dataset.adFormat='auto';
+  ad.dataset.adFormat=format;
   ad.dataset.fullWidthResponsive='true';
   element.replaceChildren(ad);
   try{(root.adsbygoogle=root.adsbygoogle||[]).push({});}
-  catch{element.textContent=placeholder;}
+  catch{element.dataset.adFailed='true';element.replaceChildren();}
  }
  const observer=client&&root.IntersectionObserver?new root.IntersectionObserver(entries=>{
   for(const entry of entries){
    if(!entry.isIntersecting||entry.intersectionRatio<0.5||entry.target.hidden||document.visibilityState!=='visible')continue;
-   const unit=slots.get(entry.target);
-   if(!unit)continue;
+   const placement=slots.get(entry.target);
+   if(!placement)continue;
    observer.unobserve(entry.target);
    slots.delete(entry.target);
-   mount(entry.target,unit);
+   mount(entry.target,placement);
   }
  },{threshold:0.5}):null;
 
- function observe(cardSlots,banner){
-  if(client&&config.transitionVignette)loadScript();
-  if(!observer)return;
-  for(const [elements,unit] of [[cardSlots,config.statsCardUnit],[[banner],config.bottomBannerUnit]]){
-   if(!validUnit(unit))continue;
-   for(const element of elements){
-    if(!element||seen.has(element)||slots.has(element))continue;
-    slots.set(element,unit);
-    observer.observe(element);
-   }
-  }
+ function observe(element,unit,format){
+  if(!observer||!element||!validUnit(unit))return false;
+  if(seen.has(element)||slots.has(element))return true;
+  slots.set(element,{unit,format});
+  observer.observe(element);
+  return true;
+ }
+ function placements(cardSlots,banner){
+  return {
+   cards:cardSlots.slice(0,2).map((element,i)=>observe(element,config?.statsCardUnits?.[i],'horizontal')),
+   bottom:observe(banner,config?.bottomBannerUnit,'rectangle')
+  };
  }
  async function recordStart(session){
   if(!live||config?.measureStarts!==true||!session)return;
   // A separate random ID deduplicates delivery across reloads. The analysis
   // session ID is used only as a local sessionStorage key and is never sent.
   const key='ibang-analysis-start:'+session;
+  if(inFlight.has(key))return;
+  inFlight.add(key);
   try{
    const previous=root.sessionStorage.getItem(key);
    if(previous==='sent')return;
@@ -72,9 +75,9 @@ function create(config,live){
     headers:{'Content-Type':'application/json'},body:JSON.stringify({id}),credentials:'omit',
     referrerPolicy:'no-referrer',keepalive:true});
    if(response.ok)root.sessionStorage.setItem(key,'sent');
-  }catch{}
+  }catch{}finally{inFlight.delete(key);}
  }
- return {observe,recordStart,transitionVignette:Boolean(client&&config.transitionVignette)};
+ return {placements,recordStart};
 }
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.IBStatsMonetization=api;

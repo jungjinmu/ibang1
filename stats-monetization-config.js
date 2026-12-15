@@ -1,8 +1,8 @@
-// Public advertising IDs only. Enable entries after operating approval.
+// Public identifiers for thisbang.com. Auto ads are managed separately in AdSense.
 window.IB_STATS_MONETIZATION = Object.freeze({
-  adsenseClient: '',
-  statsCardUnit: '',
-  bottomBannerUnit: '',
-  transitionVignette: false,
-  measureStarts: false
+  productionHost: 'thisbang.com',
+  adsenseClient: 'ca-pub-4991202420947732',
+  statsCardUnits: Object.freeze(['4196230332', '5545659387']),
+  bottomBannerUnit: '5552884899',
+  measureStarts: true
 });

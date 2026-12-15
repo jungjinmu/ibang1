@@ -13,7 +13,7 @@ window.IB = Object.assign(window.IB || {}, {
       '<div class="s"><span>이방뭐야 발급</span><b>#' + o.serial.toLocaleString('ko-KR') + '</b></div></div>';
   },
   isProductionSite: function(url=location){
-    return url.origin==='https://knmseo.github.io'&&url.pathname.startsWith('/ibang/');
+    return url.origin==='https://thisbang.com'||(url.origin==='https://knmseo.github.io'&&url.pathname.startsWith('/ibang/'));
   },
   issuancePool: function(room,pool){
     return room==='upload'&&pool==='live'&&IB.isProductionSite()?'live':'test';
