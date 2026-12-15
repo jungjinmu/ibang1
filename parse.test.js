@@ -27,12 +27,9 @@ assert.equal(metrics[0].longReply,0);
 console.log('empty-card and R103 fixtures passed');
 
 const ctx= {window:{}};require('vm').runInNewContext(require('fs').readFileSync(__dirname+'/data.js','utf8'),ctx);
-const ledger={serials:{},counter:0},original=E.gen(E.ROOMS.duo),result=E.run(original,ctx.window.SPEC,ctx.window.TD,ledger),snap=E.snapshot(result,E.statsCards(original));
+const ledger={serials:{},counter:0},original=E.gen(E.ROOMS.duo),result=E.runRecap(original,ctx.window.TD,ledger),snap=E.snapshot(result,E.statsCards(original));
 assert.equal(snap.result.chat.msgs.length,2);assert.equal(Object.hasOwn(snap.result.chat.msgs[0],'text'),false);assert.equal(Object.hasOwn(snap.result.c,'M'),false);assert.equal(typeof snap.result.battle.rounds[0].showA,'string');
-const option=E.issuerOptions(snap.result,ledger)[0];
-const issued=E.applyIssuer(snap.result,ctx.window.TD,ledger,option.issuer),again=E.applyIssuer(snap.result,ctx.window.TD,ledger,option.issuer);
-assert.equal(issued.map(x=>x.look.serial).join(','),again.map(x=>x.look.serial).join(','));
-console.log('raw-free snapshot and issuance fixtures passed');
+console.log('raw-free snapshot fixtures passed');
 
 const adaptiveMsgs=[];
 for(let i=0;i<120;i++)adaptiveMsgs.push({a:i%3,t:600+i,type:'text',text:i<6?'축하해':'ㅋㅋㅋㅋ 테스트 https://example.org @나 hello'});
@@ -57,54 +54,18 @@ for(let w=0;w<8;w++){
 weeklyMsgs.sort((a,b)=>a.t-b.t);
 const weekly={room:{name:'요일'},people:['가','나'],msgs:weeklyMsgs},wm=E.compute(weekly).M[0];
 assert.equal(wm.weekdayPattern.weeks,8);assert.equal(wm.weekdayPattern.wins,8);assert.equal(wm.weekdayPattern.weekday,'금');assert.equal(wm.spacingChecked,120);
-const weeklyResult=E.run(weekly,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
-assert.equal(weeklyResult.evals.find(x=>x.it.id==='R038'&&x.target===0).pass,true);
-assert.equal(weeklyResult.evals.find(x=>x.it.id==='R052'&&x.target===0).pass,true);
-const splitMsgs=[];
-for(let day=0;day<8;day++)for(let j=0;j<15;j++)splitMsgs.push({a:0,t:day*1440+Math.floor(j/3)*3,type:'text',text:['오늘','학교에','갈게'][j%3]});
-splitMsgs.push({a:1,t:8*1440,type:'text',text:'안녕'});
-const splitChat={room:{name:'분할'},people:['가','나'],msgs:splitMsgs},groups=E.splitCandidates(splitChat);
-assert.equal(groups.length,40);assert.equal(groups[0].messages.length,3);
-const ids=groups.slice(0,5).map(x=>x.id);
-const sr=E.run(splitChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{R012:[...ids,ids[0],'fake']}});
-assert.equal(sr.evals.find(x=>x.it.id==='R012'&&x.target===0).v,5);assert.equal(sr.evals.find(x=>x.it.id==='R012'&&x.target===0).pass,true);assert.equal(sr.pending.AI.includes('R012'),false);
-assert.equal(E.run(splitChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).pending.AI.includes('R012'),true);
-console.log('spacing, weekday and AI split fixtures passed');
+console.log('spacing and weekday fixtures passed');
 
 const complete=E.monthComparisons({1:100,2:100,3:100,4:150,5:150,6:150,7:50,8:50,9:50},0,272);
 assert.equal(complete.full.length,9);assert.equal(complete.growth.growth,50);assert.equal(complete.year.growth,-50);assert.equal(Math.round(complete.drop.growth),-67);
 assert.equal(E.monthComparisons({1:100},1,30).full.length,0);
 assert.equal(E.monthComparisons({4:100,5:100,6:100},0,180).growth,null);
-const annualMsgs=[];for(let m=0;m<9;m++){const days=[31,28,31,30,31,30,31,31,30];const start=days.slice(0,m).reduce((a,b)=>a+b,0);const count=m<3?100:m<6?150:50;for(let i=0;i<count;i++)annualMsgs.push({a:i%2,t:start*1440+Math.floor(i/count*(days[m]-1))*1440+i%60,type:'text',text:'안녕'});}
-annualMsgs.push({a:1,t:272*1440+100,type:'text',text:'마지막'});annualMsgs.sort((a,b)=>a.t-b.t);
-const annual={room:{name:'연간'},people:['가','나'],msgs:annualMsgs};
-const ar=E.run(annual,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}),find=id=>ar.evals.find(x=>x.it.id===id);
-assert.equal(find('R065').pass,true);assert.equal(find('R097').pass,false);assert.equal(find('R112').pass,true);assert.equal(find('R096').pass,false);assert.equal(ar.pending.DATA.length,0);
-assert.equal(ctx.window.SPEC.R076,undefined);assert.equal(Object.keys(ctx.window.SPEC).length,120);
 const repeat=[];for(let d=0;d<8;d++){for(let j=0;j<15;j++)repeat.push({a:0,t:d*1440+Math.floor(j/3)*3,type:'text',text:j%3===0?'안녕!':'안녕'});repeat.push({a:1,t:d*1440+60,type:'text',text:'> 인용'});}
 repeat.push({a:0,t:16*1440,type:'text',text:'돌아옴'});
-const rc={room:{name:'반복'},people:['가','나'],msgs:repeat};const rr=E.run(rc,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
-assert.equal(E.spamCounts(rc)[0],40);assert.equal(rr.evals.find(x=>x.it.id==='R101'&&x.target===0).pass,true);assert.equal(rr.evals.find(x=>x.it.id==='R023'&&x.target===0).pass,true);
-const large={room:{name:'많음'},people:['가','나'],msgs:Array.from({length:40001},(_,i)=>({a:i%2,t:i,type:'text',text:'안녕'}))};
-assert.equal(E.run(large,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).evals.find(x=>x.it.id==='R096').pass,true);
+const rc={room:{name:'반복'},people:['가','나'],msgs:repeat};
+assert.equal(E.spamCounts(rc)[0],40);
+console.log('repeat fixtures passed');
 console.log('remaining DATA fixtures passed');
-
-const cutoffPeople=['정확히 충족','이틀','메시지 부족','3일 초과'];
-const cutoffMsgs=[];
-for(const [a,count,days] of [[0,100,3],[1,100,2],[2,99,3],[3,100,4]]){
-  for(let i=0;i<count;i++)cutoffMsgs.push({a,t:(i%days)*1440+480+Math.floor(i/days),type:i%3===0?'photo':i%3===1?'emoticon':'text',...(i%3===2?{text:'안녕'}:{})});
-}
-cutoffMsgs.sort((a,b)=>a.t-b.t);
-const cutoffChat={room:{name:'자격'},people:cutoffPeople,msgs:cutoffMsgs};
-const cutoffResult=E.run(cutoffChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
-assert.equal(cutoffResult.people.map(p=>p.eligible).join(','),'true,false,false,true');
-assert.equal(cutoffResult.people.map(p=>p.days).join(','),'3,2,3,4');
-assert.equal(cutoffResult.people[1].fallback.kind,'observer');
-assert.equal(cutoffResult.people[1].fallback.title,'대화 참여 인증서');
-assert.deepEqual(cutoffResult.people[1].fallback.stats,[['메시지',100],['활동일','2일']]);
-assert.deepEqual(cutoffResult.people[2].fallback.stats,[['메시지',99],['활동일','3일']]);
-assert.equal(E.snapshot(cutoffResult,E.statsCards(cutoffChat)).version,E.SNAPSHOT_VERSION);
-console.log('eligibility boundary fixtures passed');
 
 const invited=P.parse(mk('2025년 12월 1일 오전 9:00, 가님이 나님을 초대했습니다.\n2025년 12월 1일 오전 9:01, 나 : 첫 인사\n2026년 1월 2일 오전 9:00, 가 : 안녕\n2026년 1월 2일 오전 9:01, 나 : 반가워'),'kakao');
 assert.equal(invited.room.firstMessage.text,'첫 인사');assert.equal(Object.hasOwn(E.statsCards(invited)[0],'excerpt'),false);
@@ -121,25 +82,6 @@ assert.equal(echo.t,31);assert.equal(Object.hasOwn(echo,'excerpt'),false);assert
 const onlyEmoji={...echoes,msgs:echoes.msgs.slice(0,-4)};
 assert.equal(E.statCandidates(onlyEmoji).pool.some(x=>x.kind==='echo'),false);
 console.log('invitation and emoticon exclusion fixtures passed');
-
-const issuanceDB={serials:{},counter:0};
-const issuance=E.run(E.gen(E.ROOMS.group),ctx.window.SPEC,ctx.window.TD,issuanceDB);
-assert.equal(issuance.people.flatMap(p=>p.automatic).concat(issuance.shared).filter(x=>x.main.s.type==='표창장').length<=2,true);
-for(const p of issuance.people){assert.equal(p.automatic.filter(x=>x.main.s.type==='인증서').length<=3,true);assert.equal(p.automatic.filter(x=>x.main.s.type==='질병').length<=1,true);}
-const issuer=E.issuerOptions(issuance,issuanceDB)[0];assert.equal(!!issuer,true);
-const batch=E.applyIssuer(issuance,ctx.window.TD,issuanceDB,issuer.issuer);
-assert.equal(batch.length<=2,true);assert.equal(new Set(batch.map(x=>x.person)).size,batch.length);
-assert.equal(batch.every(x=>x.main.pass&&x.main.s.issuers.split(',').map(z=>z.trim()).includes(issuer.issuer)),true);
-assert.equal(batch.every(x=>!issuance.people[x.person].automatic.some(y=>y.main.s.id===x.main.s.id)),true);
-const beforeIssuer=issuanceDB.counter;
-const reissued=E.applyIssuer(issuance,ctx.window.TD,issuanceDB,issuer.issuer);
-assert.equal(reissued.map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));assert.equal(issuanceDB.counter,beforeIssuer);
-const saved=E.snapshot(issuance,E.statsCards(issuance.chat));assert.equal(saved.version,E.SNAPSHOT_VERSION);
-assert.equal(E.applyIssuer(saved.result,ctx.window.TD,JSON.parse(JSON.stringify(issuanceDB)),issuer.issuer).map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));
-assert.throws(()=>E.issue(issuance,ctx.window.TD,issuanceDB,0,'R001',issuer.issuer));
-console.log('issuer application and automatic quota fixtures passed');
-
-assert.equal(E.issuedApplications(saved.result,ctx.window.TD,issuanceDB).map(x=>x.look.serial).join(','),batch.map(x=>x.look.serial).join(','));
 
 // Sparse longer sessions must not suppress a qualifying shorter session.
 // Cross midnight with 19 five-minute steps + duplicates at the last minute.
@@ -174,13 +116,13 @@ const replyPadding=[];
 for(let d=1;d<=4;d++)for(let j=0;j<100;j++)replyPadding.push({a:d%2,t:d*1440+j,type:'text',text:'기록'});
 const shortReplyChat={...averageChat,msgs:averageChat.msgs.slice(0,-2).concat(replyPadding)};
 averageChat.msgs.push(...replyPadding);
-const averageResult=E.run(averageChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+const averageResult=E.runRecap(averageChat,ctx.window.TD,{serials:{},counter:0});
 const averageRound=averageResult.battle.rounds.find(r=>r.k==='reply');
 assert.equal(averageRound.a,219/20);assert.equal(averageRound.b,5);assert.equal(averageRound.res,'B');
 assert.equal(averageRound.show(averageRound.a),'11분');
 const averageSaved=E.snapshot(averageResult,E.statsCards(averageChat));
 assert.equal(averageSaved.version,E.SNAPSHOT_VERSION);assert.equal(averageSaved.result.battle.rounds.find(r=>r.k==='reply').showA,'11분');
-assert.equal(E.run(shortReplyChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0}).battle.rounds.find(r=>r.k==='reply').res,'skip');
+assert.equal(E.runRecap(shortReplyChat,ctx.window.TD,{serials:{},counter:0}).battle.rounds.find(r=>r.k==='reply').res,'skip');
 console.log('1:1 arithmetic mean fixtures passed');
 
 const shortFixture={room:{name:'단답 비율'},people:['가','나'],msgs:[]};
@@ -189,7 +131,7 @@ for(let d=0;d<3;d++)for(let a=0;a<2;a++)for(let j=0;j<50;j++){
  shortFixture.msgs.push({a,t:d*1440+a*60+j,type:'text',text});
 }
 shortFixture.msgs.push({a:0,t:3*1440,type:'photo',photoCount:1},{a:1,t:3*1440+1,type:'emoticon'});
-const shortResult=E.run(shortFixture,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
+const shortResult=E.runRecap(shortFixture,ctx.window.TD,{serials:{},counter:0});
 const shortRound=shortResult.battle.rounds.find(r=>r.k==='long');
 assert.equal(shortRound.shortA,50);assert.equal(shortRound.shortB,20);
 assert.equal(shortRound.a,20);assert.equal(shortRound.b,40);assert.equal(shortRound.res,'B');
@@ -204,155 +146,19 @@ assert.equal(JSON.stringify(privacySnap.cards).includes('PRIVATE_'),false);
 assert.equal(privacySnap.cards[1].count,12);
 console.log('Claude handoff: short ratios and aggregate-only statistics passed');
 
-const diverseDB={serials:{},counter:0},diverse=E.run(E.gen(E.ROOMS.group),ctx.window.SPEC,ctx.window.TD,diverseDB);
-const auto=diverse.people.flatMap(p=>p.automatic).concat(diverse.shared);
-assert.equal(new Set(auto.map(x=>x.main.target+'|'+x.main.s.id)).size,auto.length);
-for(const p of diverse.people)assert.equal(new Set(p.automatic.map(x=>E.trait(x.main))).size,p.automatic.length);
-const equalNights={room:{name:'합성 방'},people:['가','나'],msgs:[]};
-for(let day=0;day<20;day++)for(let i=0;i<12;i++)equalNights.msgs.push({a:i%2,t:day*1440+120+i,type:'text',text:'연습'});
-const sameBest=E.run(equalNights,{R080:ctx.window.SPEC.R080},ctx.window.TD,{serials:{},counter:0});
-assert.deepEqual(sameBest.people.map(p=>p.rep?.main.s.id),['R080','R080']);
-assert.notEqual(sameBest.people[0].rep.look.serial,sameBest.people[1].rep.look.serial);
-const styleFixture={room:{name:'합성 방'},people:['가','나'],msgs:[]};
-for(let day=0;day<20;day++)for(const hour of [2,18])for(let i=0;i<6;i++){
-  styleFixture.msgs.push({a:0,t:day*1440+hour*60+i,type:'text',text:'며칠 뒤에 확인할게'});
-}
-const styleRules=Object.fromEntries(['R066','R079','R080','R081'].map(id=>[id,{...ctx.window.SPEC[id],type:'인증서'}]));
-const prioritised=E.run(styleFixture,styleRules,ctx.window.TD,{serials:{},counter:0});
-assert.equal(prioritised.people[0].evals.find(e=>e.s.id==='R066').pass,true);
-assert.deepEqual(prioritised.people[0].automatic.map(c=>c.main.s.id),['R080','R081','R079']);
-assert.equal(E.W.margin,.3);assert.equal(E.W.rare,.4);assert.equal(E.W.fun,.3);
-for(const e of diverse.evals.filter(e=>e.pass))assert.equal(Math.abs(e.score-(.3*e.parts.margin+.4*e.parts.rare+.3*e.parts.fun))<1e-9,true);
-for(const opt of E.issuerOptions(diverse,diverseDB)){
-  for(const {person,id} of opt.candidates){
-    const p=diverse.people[person],e=p.evals.find(x=>x.s.id===id);
-    assert.equal(p.automatic.some(x=>E.trait(x.main)===E.trait(e)),false);
-  }
-}
-const eventChat={room:{name:'AI fixture'},people:['가','나'],msgs:[]};
-for(let day=0;day<6;day++)for(let i=0;i<20;i++)eventChat.msgs.push({a:0,t:day*1440+500+i,type:'text',text:i<2?'오늘도 고생 많았어 '+day+'-'+i:'기록 '+i});
-const evidence=E.aiCandidates(eventChat).filter(g=>g.rule==='R029');
-assert.equal(evidence.length,12);
-const aiResult=E.run(eventChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{confirmed:evidence.map(x=>x.id).concat(['R029:999999',evidence[0].id])}});
-const positive=aiResult.evals.find(x=>x.s.id==='R029'&&x.target===0);
-assert.equal(positive.pass,true);assert.equal(positive.v,12);assert.equal(aiResult.pending.AI.includes('R029'),true);
-const absent=E.run(eventChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{confirmed:[]}});
-assert.equal(absent.evals.some(x=>x.s.id==='R029'),false);
-assert.equal(absent.pending.AI.includes('R029'),true);
-console.log('diversity, scoring and bounded AI evidence fixtures passed');
-
 const runsChat={room:{name:'연속 기록'},people:['가','나','다'],msgs:[]};
 const observed=[0,1,2,5,6,7,8,9,10,11,12,40,41,56,63,70,77,84,91,98,105,112];
 for(const day of observed)for(let j=0;j<10;j++)runsChat.msgs.push({a:0,t:day*1440+600+j,type:'text',text:'가 나 다'});
 runsChat.msgs.push({a:1,t:112*1440+700,type:'photo',photoCount:1});
-const runsResult=E.run(runsChat,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
-const dayRun=runsResult.evals.find(e=>e.s.id==='R064'&&e.target==='room');
-const weekRun=runsResult.evals.find(e=>e.s.id==='R062'&&e.target===0);
-assert.equal(JSON.stringify(dayRun.runs),JSON.stringify([[0,3],[5,8],[40,2],[56,1],[63,1],[70,1],[77,1],[84,1],[91,1],[98,1],[105,1],[112,1]]));
-assert.equal(dayRun.v,8);assert.equal(dayRun.pass,true);
-assert.equal(JSON.stringify(weekRun.runs),JSON.stringify([[0,3],[6,1],[8,9]]));
-assert.equal(weekRun.v,9);assert.equal(weekRun.pass,true);
+assert.equal(JSON.stringify(E.compute(runsChat).room.dayRuns),JSON.stringify([[0,3],[5,8],[40,2],[56,1],[63,1],[70,1],[77,1],[84,1],[91,1],[98,1],[105,1],[112,1]]));
 const runsCards=E.statsCards(runsChat),peakRun=runsCards.find(c=>c.kind==='peakPeriod');
 assert.equal(peakRun.monthlyChars.length,12);
 assert.equal(JSON.stringify(peakRun.monthlyChars),JSON.stringify([330,90,120,120,0,0,0,0,0,0,0,0]));
 assert.equal(peakRun.monthlyChars.reduce((a,b)=>a+b,0),peakRun.totalChars);
-assert.equal(peakRun.chars,330);
-const runsSnap=E.snapshot(runsResult,runsCards);
+const runsSnap=E.snapshot(E.runRecap(runsChat,ctx.window.TD,{serials:{},counter:0}),runsCards);
 assert.equal(runsSnap.version,E.SNAPSHOT_VERSION);
-assert.equal(JSON.stringify(runsSnap.result.evals.find(e=>e.s.id==='R064').runs),JSON.stringify(dayRun.runs));
-assert.equal(JSON.stringify(runsSnap.result.evals.find(e=>e.s.id==='R062'&&e.target===0).runs),JSON.stringify(weekRun.runs));
 assert.equal(JSON.stringify(runsSnap.cards.find(c=>c.kind==='peakPeriod').monthlyChars),JSON.stringify(peakRun.monthlyChars));
-assert.equal(runsSnap.result.chat.msgs.length,2);
-console.log('Claude handoff: day/week runs and monthly character aggregates passed');
-
-const noRate=E.run(E.gen(E.ROOMS.group),ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0});
-for(const e of noRate.evals.filter(e=>e.pass)){
- assert.equal(Object.hasOwn(e,'roomShare'),false);
- assert.equal(e.parts.rare,0.5);
-}
-assert.equal(JSON.stringify(E.snapshot(noRate,E.statsCards(noRate.chat))).includes('"roomShare"'),false);
-console.log('room qualification rate removal passed');
-
-const aiDuo={room:{name:'AI sparse fixture'},people:['A','B'],msgs:[]};
-for(let d=0;d<330;d+=3){
-  aiDuo.msgs.push({a:0,t:d*1440+600,type:'text',text:'미안했어 고생했어 속상해 어디 뒀어 건의할게 같이 만날까'});
-  aiDuo.msgs.push({a:1,t:d*1440+601,type:'text',text:'잘게'});
-}
-const aiGroup={room:{name:'AI group fixture'},people:['A','B','C','D'],msgs:[]};
-for(let d=0;d<110;d++)for(let a=1;a<4;a++){
-  aiGroup.msgs.push({a:0,t:d*1440+600+a*2,type:'text',text:'우주감자 별빛감자'});
-  aiGroup.msgs.push({a,t:d*1440+601+a*2,type:'text',text:'ㅋㅋㅋ 우주감자 별빛감자'});
-}
-const aiSplit={room:{name:'AI split fixture'},people:['A','B'],msgs:[]};
-for(let d=0;d<40;d++)for(let j=0;j<3;j++)aiSplit.msgs.push({a:0,t:d*1440+600,type:'text',text:['오늘','학교에','갈게'][j]});
-const aiSleep={room:{name:'AI sleep fixture'},people:['A','B'],msgs:[]};
-for(let d=0;d<110;d++){
-  aiSleep.msgs.push({a:0,t:d*1440+600,type:'text',text:'잘게'});
-  aiSleep.msgs.push({a:1,t:d*1440+601,type:'text',text:'내일 뭐 할 거야?'});
-}
-const aiMeet={room:{name:'AI meeting fixture'},people:['A','B'],msgs:[]};
-for(let d=0;d<110;d++){
-  aiMeet.msgs.push({a:0,t:d*1440+600,type:'text',text:'내일 같이 만나자'});
-  aiMeet.msgs.push({a:1,t:d*1440+601,type:'text',text:'그래'});
-}
-const aiTopic={room:{name:'AI longitudinal fixture'},people:['A','B'],msgs:[]};
-for(let d=0;d<110;d++){
-  aiTopic.msgs.push({a:0,t:d*1440+600,type:'text',text:'기록'});
-  aiTopic.msgs.push({a:1,t:d*1440+601,type:'text',text:'응'});
-}
-const topics=['우주감자','별빛감자','무지개감자','은하수감자','초록색감자','보라색감자','노을빛감자','봄바람감자','겨울바다감자','여름하늘감자'];
-for(let j=0;j<topics.length;j++){
-  aiTopic.msgs.push({a:0,t:j*1440+620,type:'text',text:topics[j]+' 보낼게'});
-  aiTopic.msgs.push({a:0,t:(j+16)*1440+620,type:'text',text:topics[j]+' 보냈어'});
-  aiTopic.msgs.push({a:0,t:(j+32)*1440+620,type:'text',text:topics[j]+' 미결 논의'});
-}
-aiTopic.msgs.sort((a,b)=>a.t-b.t);
-const aiCheck=(id,chat,choose=()=> 'yes',verified=false)=>{
-  const plan=E.aiRulePlan(chat,id),cases=plan.cases.filter(c=>c.available);
-  const decisions=cases.map(c=>({id:c.id,label:choose(c)}));
-  const result=E.aiRuleEval(chat,ctx.window.SPEC,id,decisions,verified?cases.map(c=>c.id):[]);
-  assert.equal(plan.applicable,true,id+' applicable');
-  assert.equal(cases.length>0,true,id+' candidate frame');
-  assert.equal(result.evals.some(e=>e.pass),true,id+' positive fixture');
-  assert.equal(E.aiRuleEval(chat,ctx.window.SPEC,id,[]).evals.some(e=>e.pass),false,id+' no evidence');
-  return {plan,result,decisions};
-};
-const aiPasses=[];
-function verifyRule(id,chat,choose,verified){aiCheck(id,chat,choose,verified);aiPasses.push(id);}
-for(const id of ['R009','R036','R058','R061','R090'])verifyRule(id,aiGroup);
-verifyRule('R070',aiGroup,c=>c.laugh?'yes':'no');
-verifyRule('R100',{...aiGroup,msgs:aiGroup.msgs.map(m=>({...m,text:m.a===0?'질문에 답해 줄래?':'ㅋㅋㅋ'}))},c=>c.laughOnly?'yes':'no');
-verifyRule('R073',aiGroup);
-verifyRule('R012',aiSplit);
-for(const id of ['R028','R029','R031','R033','R055','R019','R030','R032','R048','R054','R077','R104','R105','R109','R110','R086'])verifyRule(id,aiDuo);
-for(const id of ['R017','R018'])verifyRule(id,aiDuo);
-for(const id of ['R046','R053'])verifyRule(id,aiDuo,c=>c.hasResponse?'yes':'na');
-verifyRule('R047',aiDuo,c=>c.hasRestart?'yes':'na');
-verifyRule('R107',aiSleep);
-verifyRule('R111',aiMeet,c=>c.subject===0?'yes':'na');
-verifyRule('R059',aiTopic);
-verifyRule('R060',aiTopic);
-verifyRule('R087',aiTopic);
-verifyRule('R074',aiTopic,()=> 'yes',true);
-assert.equal(new Set(aiPasses).size,E.AI_V2_RULES.length);
-const rankPlan=E.aiRulePlan(aiGroup,'R009');
-const rankDecisions=rankPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:'yes'}));
-assert.equal(E.aiRuleEval(aiGroup,ctx.window.SPEC,'R009',rankDecisions.slice(1)).evals.some(e=>e.pass),false);
-const ratioPlan=E.aiRulePlan(aiGroup,'R070');
-const ratioDecisions=ratioPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:c.laugh?'yes':'no'}));
-assert.equal(E.aiRuleEval(aiGroup,ctx.window.SPEC,'R070',ratioDecisions.slice(1)).evals.some(e=>e.pass),false);
-const dictPlan=E.aiRulePlan(aiTopic,'R074');
-assert.equal(E.aiRuleEval(aiTopic,ctx.window.SPEC,'R074',dictPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:'yes'}))).evals.some(e=>e.pass),false);
-const pairPlan=E.aiRulePlan(aiGroup,'R036'),pairDecisions=pairPlan.cases.filter(c=>c.available).map(c=>({id:c.id,label:'yes'}));
-const pairResult=E.run(aiGroup,ctx.window.SPEC,ctx.window.TD,{serials:{},counter:0},{ai:{decisions:{R036:pairDecisions}}});
-assert.equal(pairResult.shared.some(c=>c.main.s.id==='R036'&&c.main.target.startsWith('pair:')),true);
-assert.equal(pairResult.pending.AI.includes('R036'),false);
-const rulePage=E.aiRulePage(aiGroup,'R036',0,60);
-assert.equal(rulePage.groups.length,60);assert.equal(rulePage.groups.every(g=>Object.keys(g).sort().join(',')==='id,kind,messages,person,rule'),true);
-assert.equal(E.aiRulePage(aiGroup,'R036',60,60).groups.some(g=>rulePage.groups.some(x=>x.id===g.id)),false);
-assert.equal(JSON.stringify(E.snapshot(pairResult,E.statsCards(aiGroup))).includes('"decisions"'),false);
-console.log('AI v2 rule fixtures: '+aiPasses.length+' rules passed');
-
+console.log('day runs and monthly character aggregates passed');
 
 // HTML is inert, chronological and supports both known Meta layout families.
 const metaBlock=(sender,date,body)=>'<div class="_a6-g"><div class="_a6-h _a6-i">'+sender+'</div><div class="_a6-p">'+body+'</div><div class="_a6-o"><div class="_a72d">'+date+'</div></div></div>';

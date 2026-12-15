@@ -1,25 +1,21 @@
-const E=require('./engine.js');const vm=require('vm');const ctx={window:{}};vm.runInNewContext(require('fs').readFileSync(__dirname+'/data.js','utf8'),ctx);const SPEC=ctx.window.SPEC,TD=ctx.window.TD;
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const E=require('./engine.js');const ctx={window:{}};vm.runInNewContext(fs.readFileSync(__dirname+'/data.js','utf8'),ctx);const TD=ctx.window.TD;
+// Sample rooms issue scene certificates; reopening the same person keeps the same serials.
 const db={serials:{},counter:38411};
-for (const k of ['group','duo']){
-  const t0=Date.now(); const chat=E.gen(E.ROOMS[k]); const r=E.run(chat,SPEC,TD,db);
-  console.log('\n==',chat.room.name,'msgs',chat.msgs.length,'ms',Date.now()-t0,'fp',r.fp,'sessions',r.c.sessions.length);
-  r.people.forEach(p=>{
-    if(p.fallback){console.log(p.name,p.msgs,'FALLBACK',p.fallback.title,p.fallback.look.serial);return;}
-    console.log(p.name,p.msgs,'REP',p.rep.main.s.id,p.rep.main.s.name,p.rep.main.score.toFixed(3),p.rep.look.finish,'#'+p.rep.look.serial,'| list',p.list.map(c=>c.main.s.id+(c.versions.length?'+'+c.versions.length:'')).join(' '));
-  });
-  console.log('shared',r.shared.map(s=>s.main.s.id).join(' '));
-  if(r.battle) console.log('battle',r.battle.sa,':',r.battle.sb,r.battle.combo,r.battle.ra,r.battle.rb,r.battle.rounds.map(x=>x.name+'='+x.res+'('+x.a+'/'+x.b+')').join(', '));
+for(const k of ['group','duo']){
+  const chat=E.gen(E.ROOMS[k]),t0=Date.now(),r=E.runRecap(chat,TD,db);
+  assert.equal(r.recap,true);assert.equal(r.deferred,true);
+  assert.ok(r.people.some(p=>p.evals.length),k+' issues at least one certificate');
+  for(const p of r.people)assert.ok(p.evals.length<=5);
+  const ids=r.people.flatMap(p=>p.evals.map(e=>e.s.id));assert.equal(new Set(ids).size,ids.length,'one owner per certificate in a room');
+  const first=E.issuePerson(r,TD,db,0),before=db.counter,again=E.issuePerson(r,TD,db,0);
+  assert.equal(db.counter,before,'reopening must not issue new serials');
+  assert.deepEqual(again.automatic.map(c=>c.look.serial),first.automatic.map(c=>c.look.serial));
+  if(k==='duo')assert.ok(r.battle);
+  console.log(chat.room.name,chat.msgs.length,'msgs',Date.now()-t0,'ms',ids.length,'certificates');
 }
-// dedupe check
-const before=db.counter; const r2=E.run(E.gen(E.ROOMS.group),SPEC,TD,db); console.log('\nre-upload counter',before,'->',db.counter);
-
-require('node:assert/strict').equal(db.counter,before,'same chat must not issue new serials');
-
-const audited=Array.from(require('node:fs').readFileSync(__dirname+'/docs/certificate-criteria-audit.md','utf8')
-  .matchAll(/^\| (R\d{3}) \|/gm),m=>m[1]);
-require('node:assert/strict').deepEqual(audited,Object.keys(SPEC),'audit must cover every active catalog rule');
-
 const release=require('./version.json').version;
-const homepage=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
-require('node:assert/strict').match(release,/^\d+\.\d+\.\d+$/);
-require('node:assert/strict').equal(homepage.match(/id="siteVersionNumber">([^<]+)</)?.[1],release);
+const homepage=fs.readFileSync(__dirname+'/index.html','utf8');
+assert.match(release,/^\d+\.\d+\.\d+$/);
+assert.equal(homepage.match(/id="siteVersionNumber">([^<]+)</)?.[1],release);
+console.log('sample issuance, stable serials and site version passed');

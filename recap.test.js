@@ -4,7 +4,6 @@ const Recap=require('./recap.js');
 const Engine=require('./engine.js');
 const Parser=require('./parse.js');
 const SceneAwards=require('./scene-awards.js');
-const AB=require('./supabase/functions/scene-recap/flow.js');
 global.window={};
 require('./data.js');
 const {TD}=window;
@@ -63,8 +62,9 @@ const award=(id,name)=>result.evals.find(e=>e.s.id===id&&(name==null||chat.peopl
 for(const id of ['C02','C05','C06','C08','C09','C11','C12','C13','C14','C15','C17'])assert.ok(award(id),id);
 // Count-only 'you are this' documents are retired.
 for(const id of ['C01','C03','C04'])assert.equal(award(id),undefined,id);
+assert.equal(Recap.catalog.C03,undefined);
 assert.equal(award('C10'),undefined);
-assert.deepEqual(result.shared,[]);
+assert.equal('shared' in result,false);
 assert.deepEqual(award('C06','Synthetic C').stats.at(-1),['기록상 체류','61초']);
 for(const name of ['Synthetic A','Synthetic B'])assert.ok(award('C17',name));
 const memeFacts=Object.fromEntries(award('C17','Synthetic A').stats);
@@ -88,14 +88,11 @@ assert.deepEqual(quote('C11').map(x=>[x.role,x.text]),[
 assert.deepEqual(quote('C13').map(x=>x.text),['File: 기말고사자료-SYNTHETIC.pdf','밥부터 먹고 공부하자']);
 for(const person of result.people)assert.ok(person.evals.length<=5);
 assert.ok(result.evals.every(e=>/^C\d{2,3}$/.test(e.s.id)));
-assert.equal(Engine.issuerOptions(result,db,0).length,0);
-assert.throws(()=>Engine.applyIssuer(result,TD,db,'국립채팅언어원',0));
 
 const visit=Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C'));
 assert.equal(visit.automatic[0].main.s.id,'C06');
 const serial=visit.automatic[0].look.serial;
 assert.equal(Engine.issuePerson(result,TD,db,chat.people.indexOf('Synthetic C')).automatic[0].look.serial,serial);
-assert.deepEqual(result.highlights,[]);
 const assigned=result.people.flatMap(person=>person.evals);
 assert.equal(new Set(assigned.map(card=>card.s.id)).size,assigned.length);
 const scarce={s:{id:'C01'},target:1,score:.86,sequence:2};
@@ -117,25 +114,6 @@ const claimed=live.scenePlan.flatMap(card=>card.rows);
 assert.equal(new Set(claimed).size,claimed.length);
 assert.match(Object.values(live.citations).join('\n'),/골목|찾았다/);
 assert.doesNotMatch(JSON.stringify(Engine.snapshot(live,[])),/구름콕|"quotes"|드디어 너 찾았다|"scenePlan"|"citations"/);
-const outbound=SceneAwards.writingPacket(chat,[{award:'C11',target:chat.people.indexOf('Synthetic B'),
- rows:evidence.windowFor(evidence.evals.find(e=>e.s.id==='C11'&&chat.people[e.target]==='Synthetic B'))}],AB.prepare);
-assert.ok(outbound.packet.messages.length<chat.msgs.length);
-assert.equal(AB.chunks(outbound.packet.messages).length,1);
-assert.doesNotMatch(JSON.stringify(outbound.packet),/Synthetic A|Synthetic B|Synthetic C|비밀 시험 문장/);
-const finder=chat.people.indexOf('Synthetic B');
-const matched=SceneAwards.assignDrafts([{award:'C06',quote:'드디어 너 찾았다',dates:['2026-01-05'],recipients:['P'+(finder+1)],citation:'확인된 문구'}],outbound);
-assert.equal(matched['C11/'+finder],'확인된 문구');
-assert.equal(Object.keys(matched).length,1);
-const mask=AB.maskPersonal(['Synthetic A','Synthetic B'],'Fixture Room');
-assert.equal(mask('Synthetic B, Fixture Room, 010-0000-1234'),'P2, [room], [phone]');
-const personal=[{id:1,recipient:'P1',category:'밈 인증',stats:[['메시지','3']],exchange:[['P1','이미 보낸 문장']]},
- {id:2,recipient:'P2',category:'사진 인증',stats:[],exchange:[]}];
-assert.ok(AB.validPersonal(personal));
-assert.equal(AB.validPersonal([...personal,personal[0]]),false);
-const draft={id:1,title:'회의록 압축 장인상',citation:'말풍선 대신 압축 파일을 제출했습니다.'};
-assert.deepEqual(AB.personalDrafts(personal,{drafts:[
- {...draft,id:999},{...draft,title:'이미 보낸 문장'},draft,{...draft,id:2,title:'회의록 압축 장인상!'}
-]}),[draft]);
 assert.deepEqual(Recap.analyze(chat,{deadline:1,now:()=>1}).evals,[]);
 
 const paired={room:{name:'관측'},people:['가','나'],msgs:[
@@ -144,28 +122,6 @@ const paired={room:{name:'관측'},people:['가','나'],msgs:[
  {a:0,t:60,type:'text',text:'공사장 소리가 시끄럽네'}
 ]};
 assert.ok(!Recap.analyze(paired).evals.some(e=>e.s.id==='C05'));
-const aiRows=[
- [1,'2026-01-01 10:00:00','P1','전화 괜찮아?'],
- [2,'2026-01-01 10:00:05','P2','ㅇㅋ'],
- [3,'2026-01-01 10:00:15','P1','ㅇㅋ 두 글자면 충분한가'],
- ...Array.from({length:6},(_,i)=>[4+i,'2026-01-0'+(2+i%3)+' 10:00:00',i%2?'P2':'P1','구름콕'])
-];
-const aiShort={award:'C01',quote:'ㅇㅋ',dates:['2026-01-01'],recipients:['P2']};
-const aiMeme={award:'C02',quote:'구름콕',dates:['2026-01-04'],recipients:['P2']};
-const [shortScene,memeScene]=SceneAwards.enrichAI([aiShort,aiMeme],aiRows);
-assert.deepEqual(shortScene.evidence.quotes.map(q=>q.role),['setup','reply','payoff']);
-assert.equal(Object.fromEntries(memeScene.evidence.stats)['수상자 사용'],3);
-assert.equal(Object.fromEntries(memeScene.evidence.stats)['같은 표현이 나온 횟수'],6);
-assert.deepEqual(SceneAwards.enrichAI([aiShort],[...aiRows,[20,'2026-01-01 11:00:05','P2','ㅇㅋ']]),[aiShort]);
-const plan=Recap.writerPlan(result);
-assert.ok(plan.length>0&&plan.length<=8);
-assert.doesNotMatch(JSON.stringify(plan),/Synthetic|구름콕|호떡|비밀 시험 문장/);
-const candidate=plan[0],e=result.evals.find(e=>e.target===candidate.target&&e.s.id===candidate.award),copy=e.s.copy;
-Recap.applyDrafts(result,plan,[{award:candidate.award,joke:'숫자 123이나 https://example.test'}]);
-assert.equal(e.s.copy,copy);
-Recap.applyDrafts(result,plan,[{award:candidate.award,joke:'올해 대화의 전설로 기록되었습니다.'}]);
-assert.equal(e.s.copy,'올해 대화의 전설로 기록되었습니다.');
-assert.equal(e.s.shareCopy,copy);
 // Scene bank: specific scenes quoted from the room, found on the device.
 const bankChat={room:{name:'장면'},people:['가','나','다'],msgs:[
  {a:0,t:1200,type:'text',text:'이번 주말에 치킨 먹자'},{a:1,t:1201,type:'text',text:'콜'},{a:2,t:1500,type:'text',text:'미안 나 이번 주는 못 갈 듯'},
@@ -182,4 +138,4 @@ assert.ok(Object.values(bank.quotes).some(rows=>rows.some(x=>x.text==='근데 �
 assert.match(Object.values(bank.citations).join('\n'),/못 갈 듯/);
 for(const e of bank.evals)assert.doesNotMatch([e.s.name,e.s.copy,JSON.stringify(e.stats)].join(' '),/[「」]|못 갈 듯|영상 봤어/);
 assert.doesNotMatch(JSON.stringify(Engine.snapshot(bank,[])),/못 갈 듯|영상 봤어|이번엔/);
-console.log('Exclusive personal assignments, validated Luna titles, stable issuance, deadlines and text-free storage passed');
+console.log('Exclusive personal assignments, local scenes, stable issuance, deadlines and text-free storage passed');

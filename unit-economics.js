@@ -11,7 +11,7 @@ function count(value,field){
  return value;
 }
 const asDollars=micros=>Number((micros/1e6).toFixed(6));
-function report({productionAnalyses,placements,productionAiUsd,otherVariableUsd,plannedAiUsdPerAnalysis}){
+function report({productionAnalyses,placements,otherVariableUsd}){
  const analyses=count(productionAnalyses,'productionAnalyses');
  if(analyses===0)throw Error('No production analyses in this period');
  if(!Array.isArray(placements))throw Error('placements must be an array');
@@ -20,17 +20,13 @@ function report({productionAnalyses,placements,productionAiUsd,otherVariableUsd,
   impressions+=count(placement.paidImpressions,'paidImpressions');
   revenue+=money(placement.publisherNetUsd,'publisherNetUsd');
  }
- const ai=money(productionAiUsd,'productionAiUsd'),other=money(otherVariableUsd,'otherVariableUsd');
- const planned=money(plannedAiUsdPerAnalysis,'plannedAiUsdPerAnalysis');
+ const other=money(otherVariableUsd,'otherVariableUsd');
  return {
   productionAnalyses:analyses,paidImpressions:impressions,publisherNetUsd:asDollars(revenue),
   blendedNetECPM:impressions?asDollars(revenue/impressions*1000):null,
   netAdsPerAnalysisUsd:asDollars(revenue/analyses),
-  aiPerAnalysisUsd:asDollars(ai/analyses),
   otherCostPerAnalysisUsd:asDollars(other/analyses),
-  actualNetPerAnalysisUsd:asDollars((revenue-ai-other)/analyses),
-  breakEvenAiPerAnalysisUsd:asDollars((revenue-other)/analyses),
-  projectedNetPerAnalysisUsd:asDollars((revenue-other)/analyses-planned)
+  actualNetPerAnalysisUsd:asDollars((revenue-other)/analyses)
  };
 }
 if(require.main===module){

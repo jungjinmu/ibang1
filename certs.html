@@ -7,7 +7,7 @@
 <meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
-<script src="quote-handoff.js?v=3"></script>
+<script src="quote-handoff.js?v=4"></script>
 <script>const pendingRecapQuotes = IBQuoteHandoff.receive().catch(() => null);</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -31,25 +31,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid var(--yellow);outli
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <style>
-/* User-requested layout; reuse the existing ticket styling. */
-.issuer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:12px}
-.issuer-grid .it{min-width:0;display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
-.issuer-grid .it button{margin-top:auto}
 main.wrap>section{margin-block:24px}
-@media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* 기관 로고 정사각형이 곧 신청 버튼 */
-.issuer-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px}
-.iss{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:0;padding:18px;text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--ink);border-radius:14px;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
-.iss .ib-badge{margin-bottom:8px;transition:transform .2s cubic-bezier(.2,.8,.2,1.4)}
-.iss:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
-.iss:hover .ib-badge{transform:rotate(-6deg) scale(1.06)}
-.iss:active{transform:none;box-shadow:none}
-.iss-n{font-weight:900;font-size:16px;letter-spacing:-.4px}
-.iss-t{font-size:12.5px;line-height:1.5;color:var(--sub)}
-.iss-s{margin-top:auto;padding-top:6px;font-size:12px;font-weight:700;color:var(--orange)}
-.iss.done{border-color:var(--line)}.iss.done .iss-s{color:var(--ok)}
-.iss.sel{box-shadow:4px 4px 0 var(--orange)}
-@media(max-width:620px){.issuer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.iss{padding:14px}.iss .ib-badge{width:52px!important;height:52px!important}.iss-t{display:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
 <script src="i18n.js?v=20261215-personal2"></script>
@@ -60,38 +42,16 @@ main.wrap>section{margin-block:24px}
 .top{background:var(--cobalt);color:#fff;padding:28px 0 26px}
 .top h1{margin:0;font-weight:900;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
 .top p{margin:8px 0 0;color:#D6DDFF;font-size:15px;max-width:68ch}
-.rooms{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
-.rooms button{background:transparent;color:#fff;border:2px solid #fff;padding:0 18px;font-weight:700}
-.rooms button[aria-pressed=true]{background:#fff;color:var(--cobalt)}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.acts button{background:var(--yellow);color:#272727;border:2px solid #272727;box-shadow:3px 3px 0 #272727;padding:0 14px;font-weight:800;font-size:14px}
-.acts button.ghost{background:transparent;color:#fff;border-color:#fff;box-shadow:none}
-.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin-top:22px;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.25)}
-.sum div{background:var(--cobalt);padding:12px 14px}.sum b{display:block;font-size:20px}.sum span{font-size:13px;color:#D6DDFF}
 .toast{margin-top:14px;padding:10px 14px;background:#272727;color:var(--yellow);font-size:14px;font-weight:700;display:none}
 .tnav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.tnav a{color:#fff;font-weight:700;font-size:14px;min-height:44px;display:inline-flex;align-items:center}.tnav .brand{font-size:22px;font-weight:900}.tnav .brand svg{width:30px;height:30px}
-.note{font-size:13px;color:#D6DDFF;margin-top:10px}
-@media(max-width:600px){.sum{grid-template-columns:1fr 1fr}.sum div:last-child{grid-column:1/-1}}
 </style>
 <header class="top">
   <div class="wrap">
-    <nav class="tnav"><a class="brand" href="./" id="brand">이방뭐야</a><span style="display:flex;align-items:center;gap:12px"><span data-lang-slot></span><a id="back" href="stats.html">← 통계 다시 보기</a></span></nav>
+    <nav class="tnav"><a class="brand" href="./" id="brand">이방뭐야</a><span style="display:flex;align-items:center;gap:12px"><span data-lang-slot></span></span></nav>
     <div class="top-row">
       <h1>인증서 발급 완료</h1>
-      <div class="top-ctrl">
-        <div class="rooms" role="group" aria-label="샘플 대화 선택">
-          <button id="r-group" aria-pressed="true">단톡방 · 야식 원정대 (6명)</button>
-          <button id="r-duo" aria-pressed="false">1:1 · 우리 둘만의 방</button>
-        </div>
-        <div class="acts">
-          <button id="again">같은 파일 다시 올리기</button>
-          <button id="other" class="ghost">다른 방 올리기</button>
-          <button id="dbg" class="ghost" aria-pressed="false">디버그 보기 켜기</button>
-        </div>
-      </div>
     </div>
     <div class="toast" id="toast" role="status"></div>
-    <div class="sum" id="sum"></div>
     
   </div>
 </header>
@@ -121,13 +81,11 @@ main.wrap>section{margin-block:24px}
 .why{font-size:13px;color:var(--sub);margin-top:12px;line-height:1.6}
 </style>
 <main class="wrap">
-  <!-- TODO(design): preserve the room awards / selected person / issuer grid hierarchy. -->
-  <section aria-label="채팅방 공통 표창장"><h2 id="awardLbl">표창장 · 채팅방 공통</h2><div class="shared" id="awards"></div></section>
+  <section aria-label="표창장"><h2 id="awardLbl">표창장</h2><div class="shared" id="awards"></div></section>
   <nav class="people" id="people" aria-label="참여자 선택"></nav>
   <section aria-label="개인 인증서"><h2 id="repLbl">인증서</h2><div class="shared" id="rep" tabindex="0" role="region" aria-labelledby="repLbl"></div><div class="why" id="repWhy"></div></section>
   <section aria-label="개인 진단서"><h2 id="diagnosisLbl">진단서</h2><div class="shared" id="diagnoses"></div></section>
   <section id="otherPersonal" aria-label="추가 개인 문서" hidden><h2>기타 발급 문서</h2><div class="shared" id="personalExtras"></div></section>
-  <section aria-label="기관별 신청"><h2 id="listLbl">기관별 신청</h2><div id="list" class="issuer-grid"></div><p id="issuerResult" role="status"></p><div class="shared" id="issuerIssued"></div></section>
 </main>
 
 <style>
@@ -147,9 +105,6 @@ main.wrap>section{margin-block:24px}
 .it .r{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
 .it button{background:var(--orange);color:#272727;border:2px solid #272727;font-weight:900;padding:0 14px;min-height:40px;font-size:14px}
 .it details{margin-top:8px;font-size:13px}.it summary{cursor:pointer;color:var(--sub);min-height:32px}
-.bar{height:8px;background:var(--line);margin-top:6px;display:flex}.bar i{display:block;height:100%}
-.dbg{display:none;font-size:12px;color:var(--sub);margin-top:6px}
-body.debug .dbg{display:block}
 /* Uniform 340px ticket width; 374px outer cell includes padding and border. */
 .shared{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,374px),374px));gap:34px 14px;justify-content:start;align-items:start}
 /* Personal certificates stay in one row; only this region scrolls horizontally. */
@@ -170,40 +125,15 @@ body.debug .dbg{display:block}
 .shared>.it{box-sizing:border-box;width:100%;min-width:0;margin-bottom:0}
 
 </style>
-<section class="wrap" style="padding-bottom:30px" aria-label="방 · 둘이 함께 받은 문서">
-  <p class="lbl" id="sharedLbl"></p>
-  <div class="shared" id="shared"></div>
-</section>
 
-<style>
-.dsec{display:none;border-top:1px solid var(--line);padding:28px 0 60px}
-body.debug .dsec{display:block}
-.dsec h2{margin:0 0 6px;font-size:24px;font-weight:900}
-.dsec p{color:var(--sub);font-size:14px;margin:0 0 14px;max-width:80ch}
-.scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card)}
-th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pass{color:var(--ok);font-weight:700}.fail{color:var(--no)}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
-.pend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pend span{font-size:12px;border:1px solid var(--line);padding:3px 8px;background:var(--card)}
-</style>
-<section class="wrap dsec" id="dsec" aria-label="디버그">
-  <h2>판정 근거</h2>
-  <p>강도 = 0.30 × 압도도 + 0.40 × 희귀도 + 0.30 × 재미. 압도도는 1위형이면 (1위−2위)÷1위, 기준형이면 기준의 10배에서 1점(로그). 희귀도는 사전 지정값을 사용하며 미지정 시 0.5입니다. 대표는 강도가 높은 사람부터 고르고, 같은 방에서 이미 대표로 나간 기록은 피해요.</p>
-  <div class="scroll"><table class="stack" id="dtab"></table></div>
-  <h2 style="margin-top:28px">아직 판정하지 않는 항목</h2>
-  <p id="pendNote"></p>
-  <div id="pend"></div>
-</section>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261215-personal2"></script>
+<script src="engine.js?v=20261216-local1"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
-<script src="scene-awards.js?v=3"></script>
+<script src="scene-awards.js?v=4"></script>
 <script src="scene-bank.js?v=1"></script>
-<script src="recap.js?v=7"></script>
+<script src="recap.js?v=8"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261215-ads1"></script>
 <script src="recap-viz.js?v=4"></script>
@@ -214,236 +144,116 @@ td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 <script src="cert-links.js?v=1"></script>
 <script>
 (async function(){
-  const E = window.Engine, SPEC = window.SPEC, TD = window.TD;
-  const DOC = { '칭호': ['칭 호 수 여 증', 'TITLE', '칭호'], '표창장': ['표 창 장', 'COMMENDATION', '표창'], '인증서': ['인 증 서', 'CERTIFICATE', '인증'], '고발서': ['고 발 장', 'COMPLAINT', '고발'], '질병': ['진 단 서', 'DIAGNOSIS', '진단'] };
-  const DOCCOL = { '칭호': '#B7791F', '표창장': '#6B7280', '인증서': '#004BFA', '고발서': '#D7263D', '질병': '#0F766E' };
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const E = window.Engine, TD = window.TD, esc = IB.esc;
   document.getElementById('brand').innerHTML = IB.mark() + '이방뭐야';
-  const st = { room: IB.room(), seedAdd: { group: 0, duo: 0 }, person: 0, debug: false };
-  let db,pool='test';
-  let R = null, activePerson=null, selectionPending=false, privateQuotes=null, privateCitations=null, privateDrafts={};
-  const ser = (n) => '제 2026-' + String(n).padStart(7, '0') + '호';
+  const st = { room: IB.room() };
+  let db, pool = 'test', R = null, activePerson = null, selectionPending = false, privateQuotes = null, privateCitations = null;
   async function exec() {
-    let chat;
-    privateDrafts={};
-    if(st.room==='upload'){
-      const row=await IB.readSession();
-      if(!row.snapshot){showRecovery('아직 인증서 심사가 완료되지 않았습니다.','stats.html?room=upload&v=20261211-14a','통계에서 심사 다시 시작');return false;}
-      if(row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result){showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.','index.html?v=20261211-14a','대화 다시 올리기');return false;}
-      pool=IB.issuancePool(st.room,row.pool);db=IB.loadDB(pool);
-      R=row.snapshot.result;
-      const incoming=await pendingRecapQuotes;
-      privateQuotes=incoming?.quotes||incoming;
-      privateCitations=incoming?.citations;
-      privateDrafts=incoming?.drafts||{};
-    }else{
-      pool='test';const room=Object.assign({},E.ROOMS[st.room]);room.seed+=st.seedAdd[st.room]*101;if(st.seedAdd[st.room])room.name+=' '+(st.seedAdd[st.room]+1);chat=E.gen(room);
-      await IB.withIssuanceDB(pool,ledger=>{
-        const deadline=performance.now()+9000,computed=E.compute(chat);
-        R=E.runRecap(chat,TD,ledger,{computed,deadline,withQuotes:true});
-        privateQuotes=R.quotes;
-        privateCitations=R.citations;
-        if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없습니다.');
-        db=ledger;
+    if (st.room === 'upload') {
+      const row = await IB.readSession();
+      if (!row.snapshot) { showRecovery('아직 인증서 심사가 완료되지 않았습니다.', 'stats.html?room=upload', '통계에서 심사 다시 시작'); return false; }
+      if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
+      pool = IB.issuancePool(st.room, row.pool); db = IB.loadDB(pool);
+      R = row.snapshot.result;
+      const incoming = await pendingRecapQuotes;
+      privateQuotes = incoming?.quotes || null;
+      privateCitations = incoming?.citations || null;
+    } else {
+      pool = 'test';
+      const chat = E.gen(E.ROOMS[st.room] || E.ROOMS.group);
+      await IB.withIssuanceDB(pool, ledger => {
+        R = E.runRecap(chat, TD, ledger, { computed: E.compute(chat), deadline: performance.now() + 9000, withQuotes: true });
+        privateQuotes = R.quotes; privateCitations = R.citations;
+        if (!IB.saveDB(ledger, pool)) throw Error('발급 기록을 저장할 수 없습니다.');
+        db = ledger;
       });
     }
-    document.getElementById('other').disabled=st.room==='upload';
-    activePerson=null;
-    if(R.deferred)st.person=null;
-    else if(st.person==null||st.person>=R.people.length)st.person=0;
+    activePerson = null;
     return true;
   }
-  function ticket(look, type, issuer, title, name, stats, copy, rid, detail, shareCopy) {
-    const room = R && R.chat && R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
-    return IB.ticket({ look, type, issuer, title, name, room, rid, copy, detail, shareCopy,
-      titleFirst:R.recap, stats: (stats || []).map((s) => [s[0], E.fmt(s[1])]) });
-  }
-  function strengthBar(e) {
-    if (!e || !e.parts) return '';
-    const p = e.parts, w = E.W;
-    return '<div class="dbg">강도 ' + e.score.toFixed(3) + ' · 압도도 ' + p.margin.toFixed(2) + ' · 희귀도 ' + p.rare.toFixed(2) + ' · 재미 ' + p.fun.toFixed(2) +
-      '<div class="bar"><i style="width:' + w.margin * p.margin * 100 + '%;background:#004BFA"></i><i style="width:' + w.rare * p.rare * 100 + '%;background:#F86227"></i><i style="width:' + w.fun * p.fun * 100 + '%;background:#E2B400"></i></div></div>';
+  function inlineTicket(x, name) {
+    const m = x.main, rid = m ? m.s.id : x.rid || '';
+    const doc = m ? { title: m.s.name, type: m.s.type, issuer: x.issuer, stats: m.stats, copy: m.s.copy } : { title: x.title, type: x.type, issuer: x.issuer, stats: x.stats, copy: x.copy };
+    // 상세보기: 판단 기준 · 통계 · 기기 안에서만 보이는 인용과 수여 사유
+    const criterion = m ? (m.s.crit || '발급 기준') : (x.reason || '기본 발급');
+    const detail = { crit: m?.s.category ? m.s.category + ' · ' + criterion : criterion, score: m && Number.isFinite(m.score) ? m.score : null, stats: doc.stats.map(([k, v]) => [k, E.fmt(v)]), est: m?.it?.est || '' };
+    const quoteKey = rid + '/' + (m?.target ?? activePerson?.i);
+    if (rid === 'C00') detail.privateTitle = name + '의 대화 참여 인증서';
+    if (privateQuotes?.[quoteKey]?.length) detail.quotes = privateQuotes[quoteKey];
+    if (privateCitations?.[quoteKey]) detail.privateCopy = privateCitations[quoteKey];
+    if (m?.s.sceneType) { detail.sceneType = m.s.sceneType; detail.steps = m.s.steps; }
+    const room = R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
+    return '<div class="it" data-ib-box>' + IB.ticket({ look: x.look, type: doc.type, issuer: doc.issuer, title: doc.title, name, room, rid, copy: doc.copy, detail, shareCopy: m?.s.shareCopy,
+      titleFirst: true, stats: (doc.stats || []).map(s => [s[0], E.fmt(s[1])]) }) +
+      '<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
   }
   function renderTop() {
-    const c = R.c, first = R.chat.msgs[0], last = R.chat.msgs[R.chat.msgs.length - 1];
-    const elig = R.people.filter((p) => p.eligible).length;
-    const items = [[c.room.total.toLocaleString('ko-KR'), '메시지'], [E.dateLabel(Math.floor(first.t / 1440)) + ' ~ ' + E.dateLabel(Math.floor(last.t / 1440)), '기록 기간'], [R.people.length + '명 중 ' + elig + '명', '전문 문서 심사 대상'], [R.fp, '방 지문'], ['#' + db.counter.toLocaleString('ko-KR'), '이 브라우저 발급 순번']];
-    document.getElementById('sum').innerHTML = items.map((x) => '<div><b class="' + (x[1] === '방 지문' ? '' : 'num') + '">' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('');
-    document.getElementById('r-group').setAttribute('aria-pressed', st.room === 'group');
-    document.getElementById('r-duo').setAttribute('aria-pressed', st.room === 'duo');
     const B = document.getElementById('battle');
     if (R.battle) {
-      const b = R.battle, n = R.chat.people;
-      const win = b.winner == null ? '환상의 균형' : n[b.winner] + ' 승';
-      const bIn = document.getElementById('battleIn'), bKey = [n[0], n[1], b.sa, b.sb, b.combo, R.fp].join('|');
-      if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map((p) => p.msgs) }); }
+      const b = R.battle, n = R.chat.people, bIn = document.getElementById('battleIn'), bKey = [n[0], n[1], b.sa, b.sb, b.combo, R.fp].join('|');
+      if (bIn.dataset.key !== bKey) { bIn.dataset.key = bKey; IB.battle(bIn, b, n, { msgs: R.people.map(p => p.msgs) }); }
       B.hidden = false;
     } else B.hidden = true;
-    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === st.person) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR')+'개 · '+p.days+'일</small></button>').join('');
+    document.getElementById('people').innerHTML = R.people.map((p, i) => '<button aria-pressed="' + (i === activePerson?.i) + '" data-i="' + i + '">' + esc(p.name) + '<small>' + p.msgs.toLocaleString('ko-KR') + '개 · ' + p.days + '일</small></button>').join('');
   }
-  // TODO(design): distinguish automatic documents from room-wide issuer applications.
-  // Keep all issued documents inline; person selector changes personal documents only.
-  let visibleDocs=[];
-  let selectedIssuer=null;
-  function inlineTicket(x,name){
-    const m=x.main,doc=m?docFrom(x,name):{name,title:x.title,type:x.type,issuer:x.issuer,stats:x.stats,copy:x.copy,serial:x.look.serial};
-    const i=visibleDocs.push(doc)-1;
-    // 상세보기는 티켓 안에서 펼쳐짐 (ticket.js). 판정 기준 · 전체 수치 · 강도 · 근거 추정 방식
-    const criterion=m?(m.s.crit||m.s.rule||'발급 기준'):(x.reason||'기본 발급');
-    const detail={crit:m?.s.category?m.s.category+' · '+criterion:criterion,score:m&&Number.isFinite(m.score)?m.score:null,parts:m?m.parts:null,stats:doc.stats.map(([k,v])=>[k,E.fmt(v)]),est:m?.it?.est||''};
-    const rid=m?m.s.id:x.rid||'';
-    const quoteKey=rid+'/'+(m?.target??activePerson?.i);
-    const draft=privateDrafts[quoteKey];
-    if(draft?.title||rid==='C00')detail.privateTitle=draft?.title||name+'의 대화 참여 인증서';
-    if(privateQuotes?.[quoteKey]?.length)detail.quotes=privateQuotes[quoteKey];
-    if(draft?.citation||privateCitations?.[quoteKey])detail.privateCopy=draft?.citation||privateCitations[quoteKey];
-    if(m?.s.sceneType){detail.sceneType=m.s.sceneType;detail.steps=m.s.steps;}
-    // 상세보기 그래프용: 같은 항목의 방 안 모든 사람 기록, 발급 기준, 단위 (계산 없이 이미 있는 판정 결과만 씀)
-    if(m&&typeof m.target==='number'&&m.it&&m.it.kind!=='story'){
-      const lower=m.it.kind==='min',same=(R.evals||[]).filter(e=>e.s&&e.s.id===m.s.id&&typeof e.target==='number'&&Number.isFinite(Number(e.v)));
-      same.sort((a,b)=>lower?a.v-b.v:b.v-a.v);
-      Object.assign(detail,{lower,unit:m.it.unit||'',thr:Number.isFinite(Number(m.it.thr))?Number(m.it.thr):null,weights:E.W,ranks:same.map(e=>({name:R.chat.people[e.target],v:Number(e.v),me:e.target===m.target}))});
-    }
-    // 연속 기록 그래프: 엔진이 계산한 시간순 구간을 기존 디자인으로 전달
-    if(m&&(m.s.id==='R064'||m.s.id==='R062')){
-      const raw=m.runs||null;
-      if(raw&&raw.length){const wk=m.s.id==='R062',lab=v=>wk?(v+1)+'주차':E.dateLabel(v);detail.runUnit=wk?'주':'일';detail.runs=raw.map((r,k)=>({n:r[1],a:lab(r[0]),b:lab(r[0]+r[1]-1),gapBefore:k?r[0]-(raw[k-1][0]+raw[k-1][1]):null}));}
-    }
-    return '<div class="it" data-ib-box>'+ticket(x.look,doc.type,doc.issuer,doc.title,doc.name,doc.stats,doc.copy,rid,detail,m?.s.shareCopy)+'<div class="r"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>';
+  function renderPerson() {
+    const p = activePerson;
+    for (const id of ['awards', 'rep', 'diagnoses', 'personalExtras']) document.getElementById(id).closest('section').hidden = !p;
+    document.querySelector('header h1').textContent = p ? '인증서 발급 완료' : '발급받을 사람을 선택해 주세요.';
+    if (!p) { for (const id of ['awards', 'rep', 'diagnoses', 'personalExtras']) document.getElementById(id).replaceChildren(); return; }
+    const of = type => p.automatic.filter(x => x.main.s.type === type);
+    const awards = of('표창장').sort((a, b) => b.main.score - a.main.score), certs = of('인증서'), diagnoses = of('질병');
+    const personal = certs.length || !p.fallback ? certs : [p.fallback];
+    const other = p.automatic.filter(x => !['표창장', '인증서', '질병'].includes(x.main.s.type));
+    document.getElementById('awardLbl').textContent = '표창장 · ' + awards.length + '장';
+    document.getElementById('awards').innerHTML = awards.map(x => inlineTicket(x, p.name)).join('');
+    document.getElementById('awards').closest('section').hidden = !awards.length;
+    document.getElementById('repLbl').textContent = '인증서 · ' + p.name + ' · ' + personal.length + '장';
+    document.getElementById('repWhy').textContent = p.msgs ? '' : '기록된 메시지가 없어요.';
+    document.getElementById('rep').innerHTML = personal.map(x => inlineTicket(x, p.name)).join('');
+    document.getElementById('rep').closest('section').hidden = !personal.length;
+    document.getElementById('diagnosisLbl').textContent = '진단서 · ' + p.name + ' · ' + diagnoses.length + '장';
+    document.getElementById('diagnoses').innerHTML = diagnoses.map(x => inlineTicket(x, p.name)).join('');
+    document.getElementById('diagnoses').closest('section').hidden = !diagnoses.length;
+    document.getElementById('otherPersonal').hidden = !other.length;
+    document.getElementById('personalExtras').innerHTML = other.map(x => inlineTicket(x, p.name)).join('');
   }
-  function emptySlots(actual,limit,label='발급 기준을 충족한 문서 없음'){return Array.from({length:Math.max(0,limit-actual)},()=>'<div class="it"><p class="m">'+label+'</p></div>').join('');}
-  function sharedName(x){const t=x.main.target;if(typeof t==='string'&&t.startsWith('pair:'))return t.split(':').slice(1).map(i=>R.people[+i]?.name||'').join(' · ');return t==='pair'?R.people.map(p=>p.name).join(' · '):R.chat.room.name;}
-  function renderPerson(){
-    visibleDocs=[];
-    const p=R.deferred?activePerson:R.people[st.person];
-    for(const id of ['awards','rep','diagnoses','personalExtras','list'])document.getElementById(id).closest('section').hidden=!p;
-    if(R.recap)document.getElementById('list').closest('section').hidden=true;
-    document.querySelector('header h1').textContent=p?'인증서 발급 완료':'발급받을 사람을 선택해 주세요.';
-    if(!p){
-      for(const id of ['awards','rep','diagnoses','personalExtras','list','issuerIssued'])document.getElementById(id).replaceChildren();
-      return;
-    }
-    const recipient=R.deferred?p.i:undefined,applied=E.issuedApplications(R,TD,db,recipient);
-    const awardPeople=R.deferred?[p]:R.people;
-    const awardCards=awardPeople.flatMap(person=>person.automatic.filter(x=>x.main.s.type==='표창장').map(x=>({x,name:person.name}))).concat(R.shared.filter(x=>x.main.s.type==='표창장').map(x=>({x,name:sharedName(x)}))).sort((a,b)=>b.x.main.score-a.x.main.score);
-    document.getElementById('awardLbl').textContent=R.deferred?'표창장 · '+awardCards.length+'장':'표창장 · 채팅방 공통 · '+awardCards.length+' / 2';
-    document.getElementById('awardLbl').hidden=R.deferred&&!awardCards.length;
-    document.getElementById('awards').innerHTML=awardCards.map(({x,name})=>inlineTicket(x,name)).join('')+(R.deferred?'':emptySlots(awardCards.length,2));
-    const certs=p.automatic.filter(x=>x.main.s.type==='인증서'),diagnoses=p.automatic.filter(x=>x.main.s.type==='질병');
-    const personalCerts=certs.length||!p.fallback?certs:[p.fallback];
-    document.getElementById('repLbl').textContent='인증서 · '+p.name+' · '+personalCerts.length+(R.deferred?'장':' / 3');
-    document.getElementById('repWhy').textContent=p.msgs?'':'기록된 메시지가 없어요.';
-    document.getElementById('rep').innerHTML=personalCerts.map(x=>inlineTicket(x,p.name)).join('')+(R.deferred?'':emptySlots(personalCerts.length,3,'추가 인증서 없음'));
-    document.getElementById('diagnosisLbl').textContent='진단서 · '+p.name+' · '+diagnoses.length+(R.deferred?'장':' / 1');
-    document.getElementById('diagnoses').innerHTML=diagnoses.map(x=>inlineTicket(x,p.name)).join('')+(R.deferred?'':emptySlots(diagnoses.length,1));
-    if(R.deferred){
-      document.getElementById('rep').closest('section').hidden=!personalCerts.length;
-      document.getElementById('diagnoses').closest('section').hidden=!diagnoses.length;
-    }
-    const other=p.automatic.filter(x=>!['표창장','인증서','질병'].includes(x.main.s.type));
-    document.getElementById('otherPersonal').hidden=!other.length;
-    document.getElementById('personalExtras').innerHTML=other.map(x=>inlineTicket(x,p.name)).join('');
-    const opts=E.issuerOptions(R,db,recipient);
-    document.getElementById('listLbl').textContent='기관별 신청 · '+(R.deferred?p.name:'방 전체');
-    document.getElementById('list').innerHTML=opts.length?opts.map(x=>'<button type="button" class="iss'+(x.applied?' done':'')+(selectedIssuer===x.issuer?' sel':'')+'" data-apply="'+esc(x.issuer)+'" aria-label="'+esc(x.issuer)+' '+(x.applied?'발급 결과 보기':'인증서 신청')+'">'+IB.issuerBadge(x.issuer,64)+'<span class="iss-n">'+esc(x.issuer)+'</span><span class="iss-t">'+esc(IB.issuerTag(x.issuer))+'</span><span class="iss-s">'+(x.applied?'발급 완료 ✓':'신청 가능 · '+x.count+'명')+'</span></button>').join(''):'<p class="m">추가 발급 가능한 기관이 없습니다.</p>';
-    const issued=selectedIssuer?applied.filter(x=>x.issuer===selectedIssuer):applied;
-    document.getElementById('issuerResult').textContent=selectedIssuer?selectedIssuer+' · '+issued.length+'명 발급':'기관 신청 발급 문서 · '+issued.length+'장';
-    document.getElementById('issuerIssued').innerHTML=issued.map(x=>inlineTicket(x,x.name)).join('');
-  }
-  function renderShared(){
-    const others=R.shared.filter(x=>x.main.s.type!=='표창장');
-    document.getElementById('sharedLbl').textContent=(R.isDuo?'둘이 함께 받은 기타 문서 · ':'방 단위 기타 문서 · ')+others.length+'개';
-    document.getElementById('shared').innerHTML=others.map(x=>inlineTicket(x,sharedName(x))).join('')+
-      (R.battle?'<div class="it"><div class="h"><span class="t">대결 판정서</span></div><div class="m">쌍방인증원 · '+R.battle.sa+' : '+R.battle.sb+' · '+esc(R.battle.combo)+'</div></div>':'');
-  }
-  function renderDebug() {
-    const p = R.people[st.person];
-    if(!p){document.getElementById('dtab').replaceChildren();return;}
-    const rows = R.evals.filter((e) => e.target === st.person || e.target === 'pair' || e.target === 'room' || (typeof e.target==='string'&&e.target.startsWith('pair:')) || e.target == null).sort((a, b) => (b.pass - a.pass) || ((b.score || 0) - (a.score || 0)));
-    document.getElementById('dtab').innerHTML = '<thead><tr><th>항목</th><th>유형</th><th>대상</th><th>결과</th><th>수치</th><th>사유 · 기준</th><th>강도</th></tr></thead><tbody>' + rows.map((e) => {
-      const v = e.v == null ? '-' : typeof e.v === 'number' ? E.fmt(Math.round(e.v * 10) / 10) : e.v;
-      const tgt = typeof e.target==='string'&&e.target.startsWith('pair:') ? e.target.split(':').slice(1).map(i=>R.people[+i]?.name||'').join(' · ') : e.target === 'pair' ? '두 사람' : e.target === 'room' ? '방' : e.target == null ? '-' : p.name;
-      return '<tr><td>' + e.s.id + ' ' + esc(e.s.name) + '</td><td>' + esc(e.s.type) + '</td><td>' + esc(tgt) + '</td><td class="' + (e.pass && !e.roomNote ? 'pass">자격 충족' : 'fail">미발급') + '</td><td class="n">' + esc(v) + ' ' + esc(e.it.unit || '') + '</td><td>' + esc(e.roomNote || e.reason || e.s.crit) + (e.it.est ? ' · ' + esc(e.it.est) + '' : '') + '</td><td class="n">' + (e.score != null ? e.score.toFixed(3) : '') + '</td></tr>';
-    }).join('') + '</tbody>';
-    const ai = R.pending.AI, dt = R.pending.DATA;
-    document.getElementById('pendNote').textContent = '문맥 판단이 필요한 ' + ai.length + '개는 1월 AI 단계에서, 데이터가 부족한 ' + dt.length + '개는 규칙을 바꾼 뒤 판정해요.';
-    document.getElementById('pend').innerHTML = '<div class="lbl">AI 단계</div><div class="pend">' + ai.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div><div class="lbl" style="margin-top:14px">데이터 · 규칙 보완 필요</div><div class="pend">' + dt.map((id) => '<span>' + id + ' ' + esc(SPEC[id].name) + '</span>').join('') + '</div>';
-  }
-  function syncUrl() { history.replaceState(null, '', '?room=' + st.room+'&v=20261214-recap1'); document.getElementById('back').href = 'stats.html?room=' + st.room; }
   function renderAll() {
-    syncUrl();renderTop();
-    document.getElementById('people').hidden=false;
-    document.getElementById('shared').closest('section').hidden=R.recap;
-    renderPerson();if(!R.recap)renderShared();renderDebug();
+    history.replaceState(null, '', '?room=' + st.room);
+    renderTop(); renderPerson();
   }
   function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
   // Explicit recovery: never bounce back to stats without user action.
-  function showRecovery(msg,url='index.html?v=20261211-14a',label='대화 다시 올리기'){
-    R=null;toast(msg);
-    const t=document.getElementById('toast'),link=document.createElement('a');
-    link.href=url;link.textContent=label;link.style.color='inherit';link.style.display='block';t.appendChild(link);
-    document.querySelector('header h1').textContent='인증서를 불러올 수 없어요';
-    
-    document.querySelector('main').hidden=true;document.getElementById('battle').hidden=true;
-    ['again','other','dbg','r-group','r-duo'].forEach(id=>{document.getElementById(id).disabled=true;});
+  function showRecovery(msg, url = 'index.html', label = '대화 다시 올리기') {
+    R = null; toast(msg);
+    const t = document.getElementById('toast'), link = document.createElement('a');
+    link.href = url; link.textContent = label; link.style.color = 'inherit'; link.style.display = 'block'; t.appendChild(link);
+    document.querySelector('header h1').textContent = '인증서를 불러올 수 없어요';
+    document.querySelector('main').hidden = true; document.getElementById('battle').hidden = true;
   }
-  document.getElementById('r-group').addEventListener('click', async () => { st.room = 'group'; st.person = 0; selectedIssuer=null; if(!await exec())return; renderAll(); });
-  document.getElementById('r-duo').addEventListener('click', async () => { st.room = 'duo'; st.person = 0; selectedIssuer=null; await exec(); renderAll(); });
-  document.getElementById('again').addEventListener('click', async () => { const before = db.counter; await exec(); renderAll(); toast(db.counter === before ? '같은 방으로 인식했어요. 새 번호 없이 기존 발급 순번을 그대로 돌려줘요.' : '새로 발급된 번호가 ' + (db.counter - before) + '개 생겼어요.'); });
-  document.getElementById('other').addEventListener('click', async () => { const before = db.counter; st.seedAdd[st.room]++; await exec(); renderAll(); toast('다른 방이라 지문이 달라요. 새 발급 순번 ' + (db.counter - before) + '개를 받았어요.'); });
-  document.getElementById('dbg').addEventListener('click', (ev) => { st.debug = !st.debug; document.body.classList.toggle('debug', st.debug); ev.currentTarget.setAttribute('aria-pressed', st.debug); ev.currentTarget.textContent = st.debug ? '디버그 보기 끄기' : '디버그 보기 켜기'; });
-  document.getElementById('people').addEventListener('click', async ev=>{
-    const button=ev.target.closest('button');
-    if(!button||selectionPending||!R)return;
-    const index=Number(button.dataset.i),result=R,scope=pool;
-    selectionPending=true;
-    try{
-      if(result.deferred){
-        const issued=await IB.withIssuanceDB(scope,ledger=>{
-          if(result!==R)return null;
-          const p=E.issuePerson(result,TD,ledger,index);
-          if(!IB.saveDB(ledger,scope))throw Error('발급 기록을 저장할 수 없습니다.');
-          db=ledger;
-          return p;
-        });
-        if(!issued||result!==R)return;
-        activePerson=issued;
-      }
-      st.person=index;selectedIssuer=null;
-      renderAll();
-    }catch(e){toast(e.message);}finally{selectionPending=false;}
-  });
-  function docFrom(x,name){const e=x.main;return {name,title:e.s.name,type:e.s.type,issuer:x.issuer,stats:e.stats,copy:e.s.copy,serial:x.look.serial};}
-  function docText(d){return [d.issuer+' · '+d.type,d.title,d.name,d.copy,...d.stats.map(s=>s[0]+': '+s[1]),'발급 순번 #'+d.serial,...(['질병','고발서'].includes(d.type)?['※ 오락용 가상 문서']:[])].join('\n');}
-  function saveDoc(d){
-    const a=document.createElement('a'),url=URL.createObjectURL(new Blob([docText(d)],{type:'text/plain;charset=utf-8'}));
-    a.href=url;a.download='ibang-certificate-'+d.serial+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }
-  document.addEventListener('click',async ev=>{
-    const saveButton=ev.target.closest('[data-save-doc]'),shareButton=ev.target.closest('[data-share-doc]'),ap=ev.target.closest('[data-apply]');
-    if(saveButton||shareButton){
-      const d=visibleDocs[Number((saveButton||shareButton).dataset[saveButton?'saveDoc':'shareDoc'])];if(!d)return;
-      try{if(saveButton)saveDoc(d);else if(navigator.share)await navigator.share({title:d.title,text:docText(d)});else if(navigator.clipboard){await navigator.clipboard.writeText(docText(d));toast('복사 완료');}else toast('텍스트 저장 버튼을 이용해 주세요.');}catch(e){if(e.name!=='AbortError')toast('문서를 저장하거나 공유할 수 없어요.');}return;
-    }
-    if(!ap||!R||R.recap)return;
-    try{
-      const result=R,recipient=result.deferred?activePerson?.i:undefined;
-      const issued=await IB.withIssuanceDB(pool,ledger=>{
-        const cards=E.applyIssuer(result,TD,ledger,ap.dataset.apply,recipient);
-        if(!IB.saveDB(ledger,pool))throw Error('발급 기록을 저장할 수 없습니다.');
-        db=ledger;
-        return cards;
+  document.getElementById('people').addEventListener('click', async ev => {
+    const button = ev.target.closest('button');
+    if (!button || selectionPending || !R) return;
+    const index = Number(button.dataset.i), result = R, scope = pool;
+    selectionPending = true;
+    try {
+      const issued = await IB.withIssuanceDB(scope, ledger => {
+        if (result !== R) return null;
+        const p = E.issuePerson(result, TD, ledger, index);
+        if (!IB.saveDB(ledger, scope)) throw Error('발급 기록을 저장할 수 없습니다.');
+        db = ledger;
+        return p;
       });
-      if(result!==R||(result.deferred&&activePerson?.i!==recipient))return;
-      selectedIssuer=ap.dataset.apply;renderPerson();renderShared();
-      document.getElementById('issuerResult').textContent=ap.dataset.apply+' · '+issued.length+'명 발급: '+issued.map(x=>x.name+' ('+x.main.s.name+')').join(', ');
-    }catch(e){toast(e.message);}
+      if (!issued || result !== R) return;
+      activePerson = issued;
+      renderAll();
+    } catch (e) { toast(e.message); } finally { selectionPending = false; }
   });
-  try{if(await exec())renderAll();}catch(e){showRecovery(e.message||'분석 결과를 불러올 수 없습니다.');}
+  try { if (await exec()) renderAll(); } catch (e) { showRecovery(e.message || '분석 결과를 불러올 수 없습니다.'); }
 })();
 </script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<link rel="stylesheet" href="certs-ui.css?v=20261215-scenes1"><script src="pack.js?v=20261215-scenes1"></script>
+<link rel="stylesheet" href="certs-ui.css?v=20261216-local1"><script src="pack.js?v=20261216-local1"></script>
 <script src="site.js?v=20261211-legal1"></script>
 </body>
 </html>

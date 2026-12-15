@@ -24,16 +24,16 @@
     });
   }
   window.IBQuoteHandoff = {
-    async send(value, kind = 'quotes') {
-      if (!value || (kind === 'quotes' && !Object.keys(value).length)) return '';
+    async send(value) {
+      if (!value || !Object.keys(value).length) return '';
       const token = crypto.randomUUID();
-      return await request({type:'put-recap-value',token,kind,value}) ? token : '';
+      return await request({type:'put-recap-value',token,kind:'quotes',value}) ? token : '';
     },
-    async receive(kind = 'quotes') {
-      const match = /^#([qs])=([a-f0-9-]{36})$/.exec(location.hash);
-      if (match?.[1] !== (kind === 'consent' ? 's' : 'q')) return null;
+    async receive() {
+      const match = /^#q=([a-f0-9-]{36})$/.exec(location.hash);
+      if (!match) return null;
       history.replaceState(history.state,'',location.pathname+location.search);
-      return request({type:'get-recap-value',token:match[2],kind});
+      return request({type:'get-recap-value',token:match[1],kind:'quotes'});
     }
   };
 })();

@@ -6,8 +6,7 @@
 <title>통계 · 이방뭐야</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
-<script src="quote-handoff.js?v=3"></script>
-<script>const pendingSceneConsent = IBQuoteHandoff.receive('consent').catch(() => null);</script>
+<script src="quote-handoff.js?v=4"></script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -128,7 +127,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261215-personal2"></script>
+<script src="engine.js?v=20261216-local1"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261215-ads1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
@@ -138,9 +137,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 <script>
 (async function () {
   var E = window.Engine, esc = IB.esc, key = IB.room();
-  const requestedScenes=key==='upload'&&new URLSearchParams(location.search).get('writer')==='scene';
   const session=key==='upload'?IB.sessionId():null;
-  const sceneConsent=Boolean(requestedScenes&&session&&(await pendingSceneConsent)?.session===session);
   // Each placement has one opportunity. Publisher settings control live requests.
   var bottomAd=document.getElementById('bottomAd'),cardAds=document.getElementById('cardAds');
   var adSlots=[],adPlacements={cards:[],bottom:false};
@@ -150,22 +147,20 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     bottomAd.hidden=!(visible&&adPlacements.bottom);
   }
   async function openCertificates(){
-    const token=key==='upload'&&(privateQuotes||privateCitations||Object.keys(drafts).length)?await IBQuoteHandoff.send({quotes:privateQuotes,citations:privateCitations,drafts}).catch(()=>''):'';
+    const token=key==='upload'&&(privateQuotes||privateCitations)?await IBQuoteHandoff.send({quotes:privateQuotes,citations:privateCitations}).catch(()=>''):'';
     privateQuotes=null;
     privateCitations=null;
-    drafts={};
     location.href='certs.html?room='+key+'&v=20261215-personal2'+(token?'#q='+token:'');
   }
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
-  var worker, privateQuotes=null, privateCitations=null, drafts={}, sceneWaiting=sceneConsent, rendered=false, finished=false, navigating=false;
+  var worker, privateQuotes=null, privateCitations=null, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
   function ready(){
     if(!rendered||!finished)return;
     syncAds();
-    if(sceneWaiting){stage.textContent='개인별 인증서 이름과 수여 문구를 쓰는 중…';return;}
     bar.style.width='100%';
-    stage.textContent=requestedScenes&&!Object.keys(drafts).length?'AI 연결이 어려워 기기에서 만든 개인별 인증서를 준비했어요.':'심사 완료 · '+N+'명';
+    stage.textContent='심사 완료 · '+N+'명';
     btn.disabled=false;btn.textContent='인증서 보러 가기 →';
     btn.onclick=async()=>{
       if(navigating)return;
@@ -183,17 +178,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
-        worker=new Worker('analysis-worker.js?v=20261216-bank1');
-        worker.onerror=()=>{
-          if(!finished){abort(Error('심사 Worker 오류'));return;}
-          sceneWaiting=false;worker.terminate();ready();
-        };
+        worker=new Worker('analysis-worker.js?v=20261216-local1');
+        worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
             if(d.error)throw Error(d.error);
-            if(d.sceneDone){
-              drafts=d.drafts||{};sceneWaiting=false;worker.terminate();ready();return;
-            }
             if(d.stage){
               if(d.stage===1)monetization.recordStart(session);
               bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];
@@ -210,11 +199,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
               if(key==='upload'&&!(await ChatStorage.complete(session,d.snapshot)))throw Error('분석 세션이 만료되었어요.');
             }
             if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('분석 결과가 저장되지 않았습니다. 대화 파일을 다시 올려 주세요.');}
-            if(!d.scenePending){sceneWaiting=false;worker.terminate();}
+            worker.terminate();
             complete();finished=true;ready();
           }catch(e){abort(e);}
         };
-        worker.postMessage({key,session,db,sceneConsent});
+        worker.postMessage({key,session,db});
       })).catch(e=>{reject(e);fail(e.message);});
     });
   }catch(e){fail(e.message);return;}

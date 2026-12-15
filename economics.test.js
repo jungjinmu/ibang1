@@ -97,41 +97,30 @@ async function sql(){
  const id=crypto.randomUUID();
  try{
   await db.exec('create role anon; create role authenticated; create role service_role bypassrls;');
-  for(const name of ['20261211000200_private_ai_quota.sql','20261211000600_private_ai_budget.sql','20261211000700_analysis_economics.sql','20261215000200_analysis_ads_reporting.sql']){
+  for(const name of ['20261211000700_analysis_economics.sql','20261215000200_analysis_ads_reporting.sql']){
    await db.exec(fs.readFileSync(__dirname+'/supabase/migrations/'+name,'utf8'));
   }
   await db.exec('set role anon');
   await assert.rejects(query('select public.ibang_count_analysis_start($1)',[id]),{code:'42501'});
-  await assert.rejects(query('select public.ibang_reserve_budget_ai($1)',[id]),{code:'42501'});
   await assert.rejects(query('select * from public.ibang_ad_uploads_daily'),{code:'42501'});
   await db.exec('set role service_role');
-  const reserve=()=>query('select public.ibang_reserve_budget_ai($1) as result',[id]);
   const start=()=>query('select public.ibang_count_analysis_start($1) as result',[id]);
-  assert.equal(await reserve(),'reserved');
-  assert.equal(await reserve(),'duplicate');
-  assert.equal(await query('select sum(calls)::int as result from public.ibang_private_ai_daily'),1);
-  const meter=()=>query('select public.ibang_record_budget_ai_usage($1,100,20,72) as result',[id]);
-  assert.equal(await meter(),true);
-  assert.equal(await meter(),false);
-  assert.equal(await query('select sum(usd_micros)::int as result from public.ibang_budget_ai_runs'),72);
   assert.equal(await query('select count(*)::int as result from public.ibang_analysis_starts'),0);
   assert.equal(await start(),true);
   assert.equal(await start(),true);
   assert.equal(await query('select count(*)::int as result from public.ibang_analysis_starts'),1);
   assert.equal(await query('select uploads::int as result from public.ibang_ad_uploads_daily'),1);
-  assert.equal(await query('select count(*)::int as result from public.ibang_budget_ai_runs'),1);
-  console.log('PostgreSQL one-call reservation, cost metering and production start deduplication passed');
+  console.log('PostgreSQL production start deduplication passed');
  }finally{await db.close();}
 }
 
 async function test(){
  const result=report({productionAnalyses:1000,
   placements:[{paidImpressions:4200,publisherNetUsd:'8.4'},{paidImpressions:800,publisherNetUsd:'1.6'}],
-  productionAiUsd:'0',otherVariableUsd:'1.5',plannedAiUsdPerAnalysis:'0.003'});
+  otherVariableUsd:'1.5'});
  assert.equal(result.blendedNetECPM,2);
  assert.equal(result.netAdsPerAnalysisUsd,.01);
  assert.equal(result.actualNetPerAnalysisUsd,.0085);
- assert.equal(result.projectedNetPerAnalysisUsd,.0055);
  assert.throws(()=>report({productionAnalyses:0}),/No production/);
  const ads=revenuePerUpload({from:'2026-12-01',to:'2026-12-02',
   ads:'Day,Ad unit,Impressions,Estimated earnings (USD)\n12/01/2026,iBang | Stats Card 1,65,$0.13\n2026-12-02,5552884899,25,$0.05\n2026-12-02,unrelated,999,$999.00',

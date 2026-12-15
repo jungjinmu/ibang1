@@ -165,9 +165,6 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 .order select{min-height:40px;border:2px solid #272727;border-radius:10px;background:#fff;font:inherit;padding:0 8px}
 .order small{flex-basis:100%;font-weight:400;color:#5B574E;font-size:12px}
 .up-go{padding-top:20px;padding-bottom:4px}
-.scene-opt{display:flex;gap:10px;align-items:flex-start;margin-bottom:14px;font-size:14px;line-height:1.4;cursor:pointer}
-.scene-opt input{margin-top:3px;accent-color:#004BFA}
-.scene-opt small{display:block;margin-top:4px;font-size:12px}
 .go-btn{width:100%;min-height:64px;background:#F86227;color:#272727;border:2.5px solid #272727;border-radius:16px;box-shadow:5px 5px 0 #272727;font:inherit;font-weight:900;font-size:20px;cursor:pointer;transition:transform .12s,box-shadow .12s}
 .go-btn:not(:disabled):hover{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #272727}
 .go-btn:not(:disabled):active{transform:translate(3px,3px);box-shadow:2px 2px 0 #272727}
@@ -264,7 +261,6 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
       <button type="button" class="up-clear" id="threadCancel">취소</button>
     </div>
     <div class="up-go">
-      <label class="scene-opt"><input type="checkbox" id="sceneWriter"><span><b>AI로 인증서 이름과 수여 문구 쓰기</b><small>카카오톡 CSV 전용 · 참여자 모두 동의한 경우에만 선택해 주세요. 기기에서 고른 일부 장면의 이름과 연락처를 가려 OpenAI로 보냅니다.</small></span></label>
       <button type="button" id="uploadGo" class="go-btn" disabled>인증서 심사 시작 →</button>
       <p id="uploadStatus" class="up-status" role="status" aria-live="polite"></p>
     </div>
@@ -282,7 +278,6 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 <script src="common.js?v=20261215-ads1"></script>
 <script src="data.js?v=20261211-11a"></script>
 <script src="lab-artwork.js?v=3"></script>
-<script src="quote-handoff.js?v=3"></script>
 <script src="ticket.js?v=20261216-bank1"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
@@ -355,10 +350,8 @@ document.getElementById('uploadOpen').addEventListener('click',()=>{document.get
 document.getElementById('uploadGo').addEventListener('click',()=>{
   const files=Array.from(document.getElementById('uploadFiles').files),status=document.getElementById('uploadStatus'),btn=document.getElementById('uploadGo');
   if(!files.length){status.textContent='파일을 선택해 주세요.';return;}
-  const requestedAI=document.getElementById('sceneWriter').checked;
-  const sceneConsent=requestedAI&&files.length===1&&/\.csv$/i.test(files[0].name);
   btn.disabled=true;document.getElementById('clearAnalysis').disabled=true;
-  status.textContent=requestedAI&&!sceneConsent?'이 파일은 기기 안에서 장면을 찾을게요.':'대화 정리 중…';
+  status.textContent='대화 정리 중…';
   let worker,threads=null;
   /* 인스타그램 ZIP: 방을 고르고, 고른 방이 실패하면 ZIP을 다시 올리지 않고 목록으로 돌아감 */
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
@@ -375,8 +368,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
       try{await IB.storeChat(data.chat);}
       catch(e){fail('대화를 저장할 수 없습니다. 브라우저의 사이트 저장 공간 및 개인정보 보호 설정을 확인해 주세요.');return;}
       worker.terminate();
-      const token=sceneConsent?await IBQuoteHandoff.send({session:IB.sessionId()},'consent').catch(()=>''):'';
-      location.href='stats.html?room=upload&v=20261215-personal2'+(sceneConsent?'&writer=scene':'')+(token?'#s='+token:'');
+      location.href='stats.html?room=upload&v=20261216-local1';
     };
     worker.onerror=()=>fail('파일 분석 중 오류가 발생했습니다.');
     worker.postMessage({files,chooseInstagram:true,format:document.getElementById('uploadFormat').value,order:document.getElementById('dateOrder').value});
@@ -476,7 +468,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   let busy=false;
   go.addEventListener('click',()=>{busy=true;go.classList.add('busy');go.textContent='심사 준비 중';status.classList.remove('err');},true);
   new MutationObserver(()=>{if(busy&&!go.disabled){busy=false;go.classList.remove('busy');go.textContent='인증서 심사 시작 →';status.classList.toggle('err',!!status.textContent);}}).observe(go,{attributes:true,attributeFilter:['disabled']});
-  /* GPT 연결용 (HANDOFF.md 참고)
+  /* 기능 연결용 (HANDOFF.md 참고)
      IBUpload.caps.share = true      공유 받기(share_target) 동작 시
      IBUpload.caps.instaZip = true   인스타그램 전체 .zip 읽기 동작 시
      IBUpload.setFiles(files, app)   공유로 받은 파일을 화면에 넣고 대화상자를 엶
@@ -526,7 +518,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   IBUpload.caps.instaZip=true;
   setApp('auto');
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('share-worker.js?v=personal1').then(()=>navigator.serviceWorker.ready).then(()=>{
+    navigator.serviceWorker.register('share-worker.js?v=local1').then(()=>navigator.serviceWorker.ready).then(()=>{
       IBUpload.caps.share=true;IBUpload.refresh();
     }).catch(()=>{});
   }

@@ -21,8 +21,7 @@
   if (!header || !main) return;
 
   /* 대결 · 기타 문서는 카드 아래로 */
-  var battle = document.getElementById('battle'), sharedSec = document.getElementById('shared') && document.getElementById('shared').closest('section');
-  if (sharedSec) main.after(sharedSec);
+  var battle = document.getElementById('battle');
   if (battle) main.after(battle);
 
   /* ---------- 무대 ---------- */
@@ -304,7 +303,7 @@
       for (var j = 0; j < 40; j++) { var b = document.createElement('i'); b.style.left = rnd(0, 100) + 'vw'; b.style.background = PAL[j % 4]; c.appendChild(b);
         b.animate([{ transform: 'translateY(-30px) rotate(0)', opacity: 1 }, { transform: 'translate(' + rnd(-80, 80).toFixed(0) + 'px,' + rnd(55, 95).toFixed(0) + 'vh) rotate(' + rnd(-720, 720).toFixed(0) + 'deg)', opacity: 0 }], { duration: rnd(1400, 2400), delay: rnd(0, 500), easing: 'cubic-bezier(.2,.5,.4,1)', fill: 'both' }); }
       setTimeout(function () { c.remove(); }, 3200); }
-    main.querySelectorAll('h2,.people,.it .r,.issuer-grid,#issuerResult').forEach(function (e) { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 250 + list.length * 40, fill: 'backwards' }); });
+    main.querySelectorAll('h2,.people,.it .r').forEach(function (e) { e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 250 + list.length * 40, fill: 'backwards' }); });
   }
 
   /* ---------- 끌어서 넘기기 ---------- */
