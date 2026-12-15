@@ -1,4 +1,5 @@
-/* Local analysis sessions; raw chat is atomically replaced by derived results. */
+/* Local analysis sessions; raw chat is atomically replaced by derived results.
+   `local` keeps the few quoted messages shown on this device (never uploaded, same 24-hour expiry). */
 (function(root){
   const TTL=24*60*60*1000, KEY='ibang-session-id', POOL_KEY='ibang-session-pool', DB='ibang-local-analysis', STORE='sessions';
   function open(){
@@ -56,13 +57,13 @@
   }
   const storeChat=(chat,pool)=>storeRecord({raw:chat,pool:pool==='live'?'live':'test'});
   const storeSnapshot=snapshot=>storeRecord({snapshot,pool:'test'});
-  function complete(session,snapshot){
+  function complete(session,snapshot,local){
     return tx('readwrite',(s,done)=>{
       const r=s.get(session);
       r.onsuccess=()=>{
         const row=r.result;
         if(!row||row.expiresAt<=Date.now()){done(false);return;}
-        if(!row.snapshot)s.put({id:session,expiresAt:Date.now()+TTL,snapshot,pool:row.pool==='live'?'live':'test'});
+        if(!row.snapshot)s.put({id:session,expiresAt:Date.now()+TTL,snapshot,...(local?{local}:{}),pool:row.pool==='live'?'live':'test'});
         done(true);
       };
     });

@@ -1,4 +1,4 @@
-self.window=self;importScripts('storage.js?v=20261211-pools1','data.js?v=20261211-11a','engine.js?v=20261216-chat1',
+self.window=self;importScripts('storage.js?v=20261216-local2','data.js?v=20261211-11a','engine.js?v=20261216-chat1',
   'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=5','scene-bank.js?v=2','recap.js?v=9');
 
 self.onmessage=async({data})=>{
@@ -8,7 +8,10 @@ self.onmessage=async({data})=>{
       await ChatStorage.prune();
       const row=await ChatStorage.read(data.session);
       if(row.snapshot&&row.snapshot.version!==Engine.SNAPSHOT_VERSION)throw Error('발급 기준이 업데이트되었습니다. 대화 파일을 다시 올려 주세요.');
-      if(row.snapshot){self.postMessage({cards:row.snapshot.cards,version:Engine.SNAPSHOT_VERSION});self.postMessage({done:true,cached:true,version:Engine.SNAPSHOT_VERSION});return;}
+      if(row.snapshot){
+        /* 기기 안에 남긴 첫 메시지를 첫 카드에 다시 붙임 */
+        const cards=row.snapshot.cards.map((c,i)=>i===0&&c.kind==='opening'&&row.local?.opening?{...c,messages:row.local.opening}:c);
+        self.postMessage({cards,version:Engine.SNAPSHOT_VERSION});self.postMessage({done:true,cached:true,version:Engine.SNAPSHOT_VERSION});return;}
       chat=row.raw;
     }else chat=Engine.gen(Engine.ROOMS[data.key]);
     const deadline=performance.now()+9000;

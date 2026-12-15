@@ -7,8 +7,6 @@
 <meta name="claude:search" content="채팅 대화 분석 서비스의 인증서 발급 규칙을 샘플 단톡방과 1:1 대화에 돌려 보는 시뮬레이터. 사람별 대표 인증서 한 장과 발급 가능 목록, 1:1 대결 판정, 발급 순번을 보여 주고, 디버그 보기로 항목별 판정 근거와 강도 점수를 확인한다. 티켓 모양 카드와 표가 있는 내부 검토용 도구.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
-<script src="quote-handoff.js?v=4"></script>
-<script>const pendingRecapQuotes = IBQuoteHandoff.receive().catch(() => null);</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -134,7 +132,7 @@ main.wrap>section{margin-block:24px}
 <script src="scene-awards.js?v=5"></script>
 <script src="scene-bank.js?v=2"></script>
 <script src="recap.js?v=9"></script>
-<script src="storage.js?v=20261211-pools1"></script>
+<script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="recap-viz.js?v=4"></script>
 <script src="lab-artwork.js?v=3"></script>
@@ -155,9 +153,9 @@ main.wrap>section{margin-block:24px}
       if (row.snapshot.version !== E.SNAPSHOT_VERSION || !row.snapshot.result) { showRecovery('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.'); return false; }
       pool = IB.issuancePool(st.room, row.pool); db = IB.loadDB(pool);
       R = row.snapshot.result;
-      const incoming = await pendingRecapQuotes;
-      privateQuotes = incoming?.quotes || null;
-      privateCitations = incoming?.citations || null;
+      // 인용은 이 기기의 분석 세션에만 있음 (24시간 뒤 함께 지워짐)
+      privateQuotes = row.local?.quotes || null;
+      privateCitations = row.local?.citations || null;
     } else {
       pool = 'test';
       const chat = E.gen(E.ROOMS[st.room] || E.ROOMS.group);

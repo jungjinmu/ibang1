@@ -274,7 +274,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
   </div>
 </dialog>
 
-<script src="storage.js?v=20261211-pools1"></script>
+<script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="data.js?v=20261211-11a"></script>
 <script src="lab-artwork.js?v=3"></script>
@@ -518,7 +518,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   IBUpload.caps.instaZip=true;
   setApp('auto');
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('share-worker.js?v=local1').then(()=>navigator.serviceWorker.ready).then(()=>{
+    navigator.serviceWorker.register('share-worker.js?v=local2').then(()=>navigator.serviceWorker.ready).then(()=>{
       IBUpload.caps.share=true;IBUpload.refresh();
     }).catch(()=>{});
   }
