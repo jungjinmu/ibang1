@@ -30,11 +30,32 @@ function classification(s){
   if(/^(?:[\[<(（]\s*)?(?:이모티콘|스티커|emoticon|sticker(?: omitted)?|スタンプ)(?:\s*[\])>）])?$/iu.test(a))return 'emoticon';
   return 'text';
 }
+/* 봇: 이름이 봇이거나, 말의 대부분이 '/' 명령 직후 1분 안의 응답인 참여자 */
+const COMMAND=/^\s*[\/!][^\s\/]/u;
+function botNames(rows){
+  const total=new Map(),answer=new Map();let lastCmd=null;
+  for(const r of rows){
+    if(!Number.isFinite(r.t)||!r.name)continue;
+    const n=clean(r.name).trim(),text=typeof r.text==='string'?r.text:'';
+    if(COMMAND.test(text)){lastCmd={t:r.t,name:n};continue;}
+    total.set(n,(total.get(n)||0)+1);
+    if(lastCmd&&lastCmd.name!==n&&r.t-lastCmd.t<=1)answer.set(n,(answer.get(n)||0)+1);
+  }
+  const bots=new Set();
+  for(const [n,c] of total){
+    if(/(?:봇|bot)$|^(?:봇|bot)\b/iu.test(n.replace(/\s+/g,''))){bots.add(n);continue;}
+    const a=answer.get(n)||0;if(a>=3&&a/c>=.5)bots.add(n);
+  }
+  return bots;
+}
 function finalize(rows,name){
   let firstObserved=null,firstMessage=null;
   const people=[],map=new Map(),msgs=[],membership=[];
-  for(const r of rows.sort((a,b)=>(a.sortTime??a.t*60)-(b.sortTime??b.t*60))){
+  rows.sort((a,b)=>(a.sortTime??a.t*60)-(b.sortTime??b.t*60));
+  const bots=botNames(rows);
+  for(const r of rows){
     if(!Number.isFinite(r.t)||!r.name)continue;
+    if(bots.has(clean(r.name).trim())||typeof r.text==='string'&&COMMAND.test(r.text)&&!r.membership)continue;
     const type=r.type||classification(r.text);if(!type)continue;
     const n=clean(r.name).trim();if(!n)continue;
     const invitation=type==='text'&&isInvitation(r.text);
