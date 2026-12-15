@@ -8,13 +8,11 @@ self.addEventListener('message',event=>{
  const {type,token,kind,value}=event.data||{};
  const operation=type==='put-recap-value'?'put':type==='get-recap-value'?'get':null;
  const port=event.ports[0];
- if(!operation||!port||(kind!=='consent'&&kind!=='quotes'))return;
+ if(!operation||!port||kind!=='quotes')return;
  const source=new URL(event.source?.url||scope),base=new URL(scope);
- const uploadPage=kind==='consent'&&operation==='put';
- const paths=uploadPage?[base.pathname,new URL('index.html',scope).pathname]:
-   [new URL(kind==='consent'||operation==='put'?'stats.html':'certs.html',scope).pathname];
- if(source.origin!==base.origin||!paths.includes(source.pathname)||
-    (!uploadPage&&source.searchParams.get('room')!=='upload')||typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)){
+ const page=new URL(operation==='put'?'stats.html':'certs.html',scope).pathname;
+ if(source.origin!==base.origin||source.pathname!==page||
+    source.searchParams.get('room')!=='upload'||typeof token!=='string'||!/^[a-f0-9-]{36}$/.test(token)){
   port.postMessage(null);return;
  }
  if(operation==='get'){
@@ -24,7 +22,7 @@ self.addEventListener('message',event=>{
   port.postMessage(transfer.value);
   return;
  }
- if(!value||typeof value!=='object'||transfers.has(token)||(kind==='consent'&&typeof value.session!=='string')){
+ if(!value||typeof value!=='object'||transfers.has(token)){
   port.postMessage(null);return;
  }
  // Hold this worker only until the next page consumes the transfer or the short deadline expires.

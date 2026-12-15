@@ -7,26 +7,14 @@ const {chromium}=require('playwright');
 const {sparseZIP}=require('./zip.test');
 const {version}=require('./version.json');
 
-function serve(sceneRequests){
+function serve(){
  const mime={html:'text/html',js:'text/javascript',css:'text/css',webmanifest:'application/manifest+json'};
  return http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
-  if(url.pathname==='/ibang/test-scene-recap'&&req.method==='POST'){
-   const body=[];
-   for await(const chunk of req)body.push(chunk);
-   const payload=JSON.parse(Buffer.concat(body).toString('utf8'));
-   sceneRequests.push(payload);
-   res.writeHead(200,{'content-type':'application/json'});
-   res.end(JSON.stringify({drafts:payload.personal.flatMap(card=>card.category==='두 글자 속기사상'?
-    [{id:card.id,title:'두 글자 통화 결재상',citation:'질문은 한 줄. 답은 두 글자.'}]:[])}));
-   return;
-  }
   const asset=path.resolve(__dirname,url.pathname.replace(/^\/ibang\//,''));
   if(!url.pathname.startsWith('/ibang/')||!asset.startsWith(__dirname+'/')){res.writeHead(404);res.end();return;}
   try{
    let payload=await fs.readFile(asset);
-   if(url.pathname==='/ibang/analysis-worker.js')payload=payload.toString().replace(
-    'https://cbmilwqzeugfhniqnpxv.supabase.co/functions/v1/scene-recap','/ibang/test-scene-recap');
    res.writeHead(200,{'content-type':mime[path.extname(asset).slice(1)]||'application/octet-stream'});res.end(payload);
   }catch{res.writeHead(404);res.end();}
  });
@@ -66,7 +54,7 @@ function instagramFixture(directory,prefix,preferredHTML=false){
 async function verify(browser,base,width,archive){
  const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'allow'});
  const errors=[],sealed=new Map();
- let edgeDown=false,publicAI=0,counter=0;
+ let edgeDown=false,otherFunctions=0,counter=0;
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{
   const nativeFetch=window.fetch;
@@ -76,7 +64,8 @@ async function verify(browser,base,width,archive){
   };
  });
  await page.route('https://**',route=>{
-  if(new URL(route.request().url()).pathname.endsWith('/ai-pilot'))publicAI++;
+  const fn=/\/functions\/v1\/([^/?]+)/.exec(new URL(route.request().url()).pathname)?.[1];
+  if(fn&&!['analysis-start','certificate-links'].includes(fn))otherFunctions++;
   return route.abort();
  });
  let readCount=0;
@@ -281,49 +270,15 @@ async function verify(browser,base,width,archive){
   // as it would be from a fresh link, tab, or OS share sheet.
   await page.reload();
   await page.locator('#headline').getByText(/Legacy fixture/).waitFor();
-  assert.equal(publicAI,0);
+  assert.equal(otherFunctions,0);
   assert.deepEqual(errors,[]);
-  console.log('Version check, upload, stats, certificates, links and public AI isolation passed at '+width+'px');
+  console.log('Version check, upload, stats, certificates, links and server isolation passed at '+width+'px');
  }finally{await page.close();}
 }
-async function verifyRecapWriter(browser,base){
- const page=await browser.newPage({viewport:{width:390,height:850},locale:'ko-KR',serviceWorkers:'block'});
- let sent=0;
- const errors=[];
- page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/functions/v1/ai-pilot',async route=>{
-  const p=route.request().postDataJSON();
-  assert.equal(p.version,6);
-  if(p.check) {
-   await route.fulfill({json:{version:6,ready:true,privateUploads:false}});
-   return;
-  }
-  sent++;
-  assert.equal(p.synthetic,true);
-  assert.ok(p.awards.length);
-  assert.ok(p.awards.every(e=>Object.keys(e).sort().join(',')==='award,facts'&&e.facts.every(f=>Number.isInteger(f.value))));
-  await route.fulfill({json:{version:6,jokes:p.awards.map(e=>({award:e.award,joke:'올해의 공식 웃음 기록으로 남았습니다.'}))}});
- });
- try{
-  const anon='header.'+Buffer.from(JSON.stringify({role:'anon'})).toString('base64url')+'.signature';
-  await page.goto(base+'ai-test.html#key='+anon+'&token='+'a'.repeat(64));
-  await page.locator('#sample').selectOption('group');
-  await page.locator('#loadSample').click();
-  await page.locator('#coverage').getByText(/집계만/).waitFor();
-  // The numeric-only writer accepts the retired count certificates (C01–C10 aggregates) only.
-  // With those retired, the sample has nothing to send and the page says so instead of calling the server.
-  await page.locator('#status').getByText('문구를 쓸 발급 근거가 없습니다.').waitFor();
-  await page.locator('#approve').check();
-  assert.equal(await page.locator('#send').isDisabled(),true);
-  assert.equal(sent,0);
-  assert.deepEqual(errors,[]);
-  console.log('Private numeric-only recap writer stays idle without count certificates at 390px');
- }finally{await page.close();}
-}
-async function verifyScenePack(browser,base,sceneRequests,width){
+async function verifyScenePack(browser,base,width){
  const page=await browser.newPage({viewport:{width,height:850},locale:'ko-KR',serviceWorkers:'allow',reducedMotion:'reduce'});
- const before=sceneRequests.length;
- await page.route('https://**',route=>route.abort());
+ const calls=[];
+ await page.route('https://**',route=>{calls.push(route.request().url());return route.abort();});
  try{
   await page.goto(base+'index.html?lang=ko');
   await page.evaluate(()=>navigator.serviceWorker.ready);
@@ -334,20 +289,12 @@ async function verifyScenePack(browser,base,sceneRequests,width){
    '2026-07-01 13:00:11,Fixture Chat B,ㅇㅋ','2026-07-01 13:00:20,Fixture Chat A,010-0000-1234',
    '2026-07-01 13:00:21,Fixture Chat A,ㅇㅋ 두 글자면 충분한 거였네'
   ].join('\n'))});
-  await page.locator('#sceneWriter').check();
   await page.locator('#uploadGo').click();
-  await page.waitForURL('**/stats.html?room=upload*writer=scene*');
+  await page.waitForURL('**/stats.html?room=upload*');
+  assert.equal(new URL(page.url()).searchParams.get('writer'),null);
   await page.waitForFunction(()=>!document.getElementById('go').disabled);
-  assert.equal(sceneRequests.length,before+1);
-  const sent=sceneRequests.at(-1);
-  assert.equal(sent.consented,true);
-  assert.doesNotMatch(JSON.stringify(sent),/Fixture Chat A|Fixture Chat B|010-0000-1234/);
-  const written=sent.personal.find(card=>card.category==='두 글자 속기사상');
-  assert.equal(written.recipient,'P2');
-  assert.ok(written.exchange.some(([,text])=>text==='ㅇㅋ'));
   await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
-  assert.equal(await page.locator('[data-ai-pack], [data-highlights]').count(),0);
   await page.locator('#people button').filter({hasText:'Fixture Chat B'}).click();
   for(let i=0;i<2;i++){
    if(i)await page.locator('#pkReplay').click();
@@ -355,9 +302,8 @@ async function verifyScenePack(browser,base,sceneRequests,width){
    const info=page.locator('.pk-info');
    await info.locator('[data-recap-chart="C01"]').getByText('두 글자 결재 과정').waitFor();
    assert.match(await info.locator('.ti-who').textContent(),/^Fixture Chat B/);
-   assert.equal(await info.locator('.ti-title').textContent(),'두 글자 통화 결재상');
+   assert.equal(await info.locator('.ti-title').textContent(),'두 글자 속기사상');
    assert.ok(await info.locator('.recap-scene-metrics').isVisible());
-   assert.match(await info.textContent(),/질문은 한 줄\. 답은 두 글자\./);
    assert.match(await info.textContent(),/2026-07-01/);
    assert.match(await info.locator('.ti-quotes blockquote').allTextContents().then(values=>values.join(' ')),/두 글자면 충분한 거였네/);
    assert.equal(await info.locator('.recap-viz blockquote').count(),0);
@@ -365,28 +311,25 @@ async function verifyScenePack(browser,base,sceneRequests,width){
    await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   }
   const privateCheck=await page.evaluate(async()=>{
-   const card=Object.values(IB._t).find(o=>o.detail?.privateTitle&&o.rid==='C01');
+   const card=Object.values(IB._t).find(o=>o.rid==='C01'&&o.name==='Fixture Chat B');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
    return {shared,snapshot,math:card.art.includes('lab-shape'),cropped:card.print};
   });
   assert.equal(privateCheck.shared.name,'수상자');
-  assert.doesNotMatch(JSON.stringify(privateCheck),/두 글자 통화 결재상|질문은 한 줄|답은 두 글자|ㅇㅋ|충분한 거였네/);
+  assert.doesNotMatch(JSON.stringify(privateCheck),/ㅇㅋ|충분한 거였네|010-0000-1234/);
+  assert.ok(calls.every(url=>!/\/functions\/v1\/(?!analysis-start|certificate-links)/.test(url)),'no other server calls');
   assert.equal(privateCheck.math,true);
   assert.equal(privateCheck.cropped,undefined);
-  await page.locator('#people button').filter({hasText:'Fixture Chat A'}).click();
-  await page.getByRole('button',{name:'팩 열기',exact:true}).click();
-  assert.doesNotMatch(await page.locator('.pk-info .ti-title').textContent(),/두 글자 통화 결재상|속기사상/);
   await page.goto(base+'lab/index.html?mode=3');
   assert.equal(await page.getByRole('button',{name:'수학 모양',exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await page.locator('#grid .lab-shape').count(),12);
   assert.equal(await page.locator('#grid .lab-watermark').count(),12);
-  console.log('Luna title and citation on an exclusive personal pack, separate quotes and charts, link privacy and Lab passed at '+width+'px');
+  console.log('Local scene pack, separate quotes and charts, link privacy and Lab passed at '+width+'px');
  }finally{await page.close();}
 }
-async function verifyLargeLocalScenes(browser,base,sceneRequests){
+async function verifyLargeLocalScenes(browser,base){
  const page=await browser.newPage({viewport:{width:390,height:850},locale:'ko-KR',serviceWorkers:'allow',reducedMotion:'reduce'});
- const before=sceneRequests.length;
  await page.route('https://**',route=>route.abort());
  try{
   await page.goto(base+'index.html?lang=ko');
@@ -402,10 +345,8 @@ async function verifyLargeLocalScenes(browser,base,sceneRequests){
    '2026-07-01 15:00:10,Fixture A,송금 말고 간식 사 줘',
    '2026-07-02 13:00:00,Fixture A,'+'x'.repeat(1_280_000)
   ].join('\n'))});
-  await page.locator('#sceneWriter').check();
   await page.locator('#uploadGo').click();
   await page.waitForURL('**/stats.html?room=upload*');
-  assert.equal(new URL(page.url()).searchParams.get('writer'),'scene');
   await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   const owner=await page.evaluate(async()=>{
@@ -427,15 +368,11 @@ async function verifyLargeLocalScenes(browser,base,sceneRequests){
   await page.waitForFunction(()=>!document.body.classList.contains('pk-on'));
   await page.locator('#people button').filter({hasText:'Fixture B'}).click();
   await page.locator('#repLbl').getByText(/Fixture B/).waitFor();
-  assert.equal(sceneRequests.length,before+1);
-  const reduced=sceneRequests.at(-1).personal.flatMap(card=>card.exchange);
-  assert.ok(reduced.length<=7);
-  assert.doesNotMatch(JSON.stringify(reduced),/Fixture A|Fixture B|xxxxxxxx/);
-  console.log('Large-file opt-in sends only ranked scene rows and keeps individual packs at 390px');
+  console.log('Large file stays local with scene quotes and individual packs at 390px');
  }finally{await page.close();}
 }
 async function main(){
- const sceneRequests=[],server=serve(sceneRequests);
+ const server=serve();
  const fixtures=await fs.mkdtemp(path.join(os.tmpdir(),'ibang-browser-archives-'));
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
  let browser;
@@ -444,10 +381,9 @@ async function main(){
   const base='http://127.0.0.1:'+server.address().port+'/ibang/';
   await verify(browser,base,1280,instagramFixture(fixtures,5*1024**3));
   await verify(browser,base,390,instagramFixture(fixtures,300*1024**2,true));
-  await verifyRecapWriter(browser,base);
-  await verifyScenePack(browser,base,sceneRequests,1280);
-  await verifyScenePack(browser,base,sceneRequests,390);
-  await verifyLargeLocalScenes(browser,base,sceneRequests);
+  await verifyScenePack(browser,base,1280);
+  await verifyScenePack(browser,base,390);
+  await verifyLargeLocalScenes(browser,base);
  }finally{
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));

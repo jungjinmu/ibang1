@@ -36,8 +36,7 @@
 /* ---------- 본문 ---------- */
 main.wrap{padding-top:10px}
 main.wrap>section{margin-block:0;padding-top:44px}
-main.wrap>section>h2,#sharedLbl{display:flex;align-items:baseline;gap:10px;margin:0 0 22px;padding-bottom:14px;border-bottom:1.5px solid var(--line);font-size:22px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
-#sharedLbl{margin-top:44px}
+main.wrap>section>h2{display:flex;align-items:baseline;gap:10px;margin:0 0 22px;padding-bottom:14px;border-bottom:1.5px solid var(--line);font-size:22px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
 .why{margin-top:18px}
 
 /* 사람 고르기: 스크롤해도 위에 붙어 있음 */
@@ -68,15 +67,6 @@ main.wrap>section>h2,#sharedLbl{display:flex;align-items:baseline;gap:10px;margi
 @media (hover:none),(max-width:640px){.it:has(.tk-tap) .r{display:none}}
 
 /* 기관 타일 */
-.issuer-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
-.iss{padding:18px 18px 16px;border:1.5px solid var(--line);border-radius:18px;transition:transform .18s ease,border-color .18s,box-shadow .18s}
-.iss:hover{transform:translateY(-3px);border-color:var(--ink);box-shadow:0 12px 26px rgba(39,39,39,.1)}
-.iss:active{transform:translateY(-1px);box-shadow:0 6px 14px rgba(39,39,39,.1)}
-.iss-n{font-size:15.5px}
-.iss-s{align-self:flex-start;margin-top:auto;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--orange) 14%,transparent);color:var(--orange)}
-.iss.done{border-color:var(--line)}
-.iss.done .iss-s{background:color-mix(in srgb,var(--ok) 16%,transparent)}
-.iss.sel{border-color:var(--orange);box-shadow:0 0 0 3px color-mix(in srgb,var(--orange) 25%,transparent)}
 #issuerResult{margin:18px 0 0;font-size:14px;font-weight:700;color:var(--sub)}
 #issuerIssued:not(:empty){margin-top:22px}
 
@@ -96,11 +86,10 @@ main.wrap>section>h2,#sharedLbl{display:flex;align-items:baseline;gap:10px;margi
   .sum div:nth-child(n+3){border-top:1px solid rgba(255,255,255,.16)}
   .sum div:last-child:nth-child(odd){grid-column:1/-1}
   main.wrap>section{padding-top:34px}
-  main.wrap>section>h2,#sharedLbl{font-size:19px;margin-bottom:16px;padding-bottom:10px}
+  main.wrap>section>h2{font-size:19px;margin-bottom:16px;padding-bottom:10px}
   .people{margin-top:26px;padding-block:10px}
   .people button{min-height:40px;padding:0 14px;font-size:14px}
-  .iss{padding:14px}
-}
+  }
 
 /* 다듬기 */
 .sum b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(16px,1.6vw,22px)}
@@ -129,7 +118,7 @@ body{overflow-x:clip}
 .tnav{margin-bottom:18px}
 .top-row{align-items:center}
 /* 팩을 여는 동안 아래 화면은 감춤 */
-body.pk-on main.wrap,body.pk-on #battle,body.pk-on .wrap:has(#shared),body.pk-on #dsec{display:none!important}
+body.pk-on main.wrap,body.pk-on #battle{display:none!important}
 
 .pk{position:relative;width:min(1180px,calc(100% - 2*max(4vw,16px)));margin:0 auto;padding:18px 0 40px}
 .pk[hidden]{display:none}

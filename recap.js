@@ -7,10 +7,9 @@
   if(sceneBank&&sceneAwards)Object.assign(sceneAwards.labels,sceneBank.labels);
   const entries=[
     ['C00','대화 참여 인증서','인증서','단톡방 인사처','기록된 메시지 1개 이상'],
-    ['C01','두 글자 속기사상','인증서','국립채팅언어원','지정 초성 단독 메시지 10개 이상, 서로 다른 3일 이상에 발신'],
+    ['C01','두 글자 속기사상','인증서','국립채팅언어원','질문에 두 글자로 답한 뒤 질문자가 같은 표현을 다시 언급한 장면'],
     ['C02','올해의 밈','인증서','ㅋㅋ학회','같은 짧은 표현이 방에서 5회·3일 이상 반복되고 2명 이상이 사용, 수상자는 2회 이상 발신'],
-    ['C03','증거자료 과다제출상','인증서','디지털기록관리청','내보내기에서 확인된 사진 10장 이상'],
-    ['C04','정산의 정산상','인증서','단톡금융감독원','카카오톡 정산 알림 양식과 금액 항목이 함께 있는 메시지 1건 이상'],
+    ['C04','정산의 정산상','인증서','단톡금융감독원','비용 언급 뒤 다른 참여자의 송금 제안과 최초 발신자의 대안 제시'],
     ['C05','말이 씨가 됐습니다상','인증서','대화취향조사원','대화량 예고와 같은 사람이 8시간 안에 대화량을 다시 언급한 기록'],
     ['C06','잠깐 들렀습니다상','인증서','단톡방 인사처','수상자에 대한 명시적 초대·입장 기록 뒤 10분 안에 같은 사람의 퇴장 기록 확인'],
     ['C07','그 얘기가 왜 여기서 나와상','인증서','국립채팅언어원','취침·기상 시각을 함께 말한 뒤 5분·12메시지 안에 다른 참여자가 기술 용어로 반응'],
@@ -31,7 +30,6 @@
   const n=value=>digits.format(value);
   const dateLabel=day=>{const d=new Date(Date.UTC(2026,0,1+day));return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';};
   const dayOf=minute=>Math.floor(minute/1440);
-  const SHORT=/^(?:ㅋㅋ|ㅎㅎ|ㄱㄱ|ㅇㅇ|ㅇㅋ|ㅎㅇ|ㄹㅇ|ㄴㄴ|ㅇㅈ|ㅂㅂ)$/u;
   const WORD=/^[가-힣]{2,6}$/u;
   const COMMON=new Set(['그래','아니','안녕','진짜','뭐야','근데','그럼','일단','오케이','그니까','그냥','그치','아하','고마워','사랑해','잘자','좋아','알겠어','화이팅','미안','나도','맞아','왜요','어때','대박','헐','레전드','인정','엥','몰라','아닝','배고파','이거','그러게','뭔데','그래요','왔어','머야','뭐함','뭐해','어디야','밥먹어','굿나잇','맞지','아냐','엥','그러냐','근디']);
   const TAGS={
@@ -46,8 +44,7 @@
     detour:/그러기\s*전에|(?:전화번호|연락처|번호).{0,20}(?:주면|알려|줘)|일단\s*먼저/u,
     restart:/(?:시작|하자).{0,16}(?:아니|언제|안\s*해)|(?:언제|아직).{0,10}시작/u,
     transit:/(?:역|정거장|역앞|정류장).{0,10}(?:놓쳤|지나|못\s*내)|잘못\s*내림/u,
-    consequence:/다음.{0,6}(?:정거장|정류장|역)|와\s*버림|돌아가|걸어가야/u,
-    payment:/^정산 내용을 확인해주세요\.[\s\S]*?정산금액\s*:\s*[\d,]+\s*원/u
+    consequence:/다음.{0,6}(?:정거장|정류장|역)|와\s*버림|돌아가|걸어가야/u
   };
   const OUTSIDE_NOISE=/공사장|공사\s*소리|층간\s*소음|스피커\s*음량|콘서트장|노래방|도로\s*소음/u;
   const LIMIT=5;
@@ -71,10 +68,6 @@
       }
       const m=chat.msgs[Number.isInteger(ref)?ref:ref.index];
       if(!m)return [];
-      if(ref.kind==='payment'){
-        const match=m.text.match(/^정산 내용을 확인해주세요\.|정산금액\s*:\s*[\d,]+\s*원/gmu);
-        return match?[{text:excerpt(match.slice(0,2).join('\n'))}]:[];
-      }
       if(m.type==='text')return m.text.trim()?[{text:excerpt(m.text)}]:[];
       return [{event:m.type==='photo'?'photo':'media',count:m.photoCount||undefined}];
     });
@@ -84,23 +77,6 @@
     const s=catalog[id];
     return {s:{...s,copy},it:{id,key:id,scope:person==='room'?'room':'person',kind:'story',unit:'',est:'내보내기 파일에서 확인한 기록'},
       target:person,v:rank,score:rank,pass:true,reason:'',stats,sequence};
-  }
-  function staticCandidates(chat,expired,bind){
-    const best=new Map(),photos=chat.people.map(()=>0);
-    const firstPhotos=[];
-    for(let i=0;i<chat.msgs.length;i++){
-      if((i&2047)===0&&expired())return best;
-      const m=chat.msgs[i];
-      if(m.type==='photo'){
-        photos[m.a]+=m.photoCount??1;
-        if(firstPhotos[m.a]==null&&m.photoCount!==0)firstPhotos[m.a]=i;
-      }
-    }
-    photos.forEach((count,i)=>{
-      if(count>=10)best.set('C03/'+i,bind(hit('C03',i,.63,[['확인된 사진',count]],
-        '사진 '+n(count)+'장. 단톡방 사진첩 편집권을 드립니다.'),[firstPhotos[i]]));
-    });
-    return best;
   }
   function firstLater(posts,msgs,from,maxRows,maxMinutes,predicate=()=>true){
     const until=timeOf(msgs[from])+maxMinutes;
@@ -122,7 +98,6 @@
       windows.set(candidate,rows||refs.map(ref=>Number.isInteger(ref)?ref:ref?.index).filter(Number.isInteger));
       return candidate;
     };
-    /* 숫자만 세는 '너는 이런 사람' 문서(사진 수 · 초성 수 · 정산 알림 수)는 발급하지 않음 */
     const staticHits=new Map();
     const output=(complete,hits)=>({complete,evals:[...hits.values()],windowFor:candidate=>windows.get(candidate)||[],...(evidence?{
       quoteFor:(candidate,rows)=>quoteRows(chat,candidate?evidence.get(candidate):rows),
@@ -136,7 +111,6 @@
       const key=candidate.s.id+'/'+candidate.target,previous=hits.get(key);
       if(!previous||candidate.score>previous.score||(candidate.score===previous.score&&candidate.sequence<previous.sequence))hits.set(key,bind(candidate,refs));
     }
-    const people=chat.people.map(()=>({short:0,days:new Set(),payments:0,firstPayment:null}));
     const lexical=new Map(),syllables=new Map();
     const posts=Object.fromEntries(Object.keys(TAGS).map(key=>[key,[]]));
     const names=new Set([...chat.people,chat.room.name].flatMap(name=>name.trim().split(/\s+/u)).filter(Boolean));
@@ -144,12 +118,10 @@
       if((i&1023)===0&&expired())return finishStatic();
       const m=msgs[i];
       if(m.type!=='text')continue;
-      const txt=m.text.trim(),near=txt.slice(0,512),p=people[m.a],day=dayOf(m.t);
-      if(SHORT.test(txt)){p.short++;p.days.add(day);p.shortIndex??=i;}
+      const txt=m.text.trim(),near=txt.slice(0,512),day=dayOf(m.t);
       for(const [key,regex] of Object.entries(TAGS)){
         if(!regex.test(near))continue;
         posts[key].push(i);
-        if(key==='payment'){p.payments++;if(p.firstPayment==null){p.firstPayment=m.t;p.paymentIndex=i;}}
       }
       const term=txt.length<=13?txt.normalize('NFC').replace(/^[\s,.!?~…]+|[\s,.!?~…]+$/gu,''):'';
       if(WORD.test(term)&&!COMMON.has(term)&&!names.has(term)){
@@ -231,7 +203,7 @@
       if(event.kind==='enter'){entriesByPerson.set(event.a,event.second);continue;}
       const start=entriesByPerson.get(event.a);
       entriesByPerson.delete(event.a);
-      if(start==null||!people[event.a])continue;
+      if(start==null||event.a==null||event.a>=chat.people.length)continue;
       const duration=event.second-start;
       if(duration<=0||duration>600)continue;
       add(hit('C06',event.a,.99-duration/10000,[['관측 날짜',formatDate(start/60)],['기록상 체류',duration+'초']],
@@ -241,8 +213,7 @@
     for(const scene of sceneAwards?.fromChat(chat,{deadline,now})||[]){
       const previous=hits.get(scene.award+'/'+scene.target);
       if(previous?.s.sceneType&&previous.score>=scene.score)continue;
-      const aggregate=previous&&['C01','C04'].includes(scene.award)?previous.stats:[];
-      const candidate=hit(scene.award,scene.target,scene.score,[...scene.stats,...aggregate],scene.copy,scene.sequence);
+      const candidate=hit(scene.award,scene.target,scene.score,scene.stats,scene.copy,scene.sequence);
       candidate.s={...candidate.s,crit:scene.criterion,sceneType:scene.sceneType,steps:scene.steps,sceneRank:scene.rank};
       if(scene.citation)privateCopy?.set(candidate,scene.citation);
       hits.set(scene.award+'/'+scene.target,bind(candidate,scene.quotes.map(quote=>({...quote,kind:'text'})),scene.rows));
@@ -257,21 +228,6 @@
       hits.set(key,bind(candidate,b.quotes.map(quote=>({...quote,kind:'text'})),b.rows));
     }
     return output(true,hits);
-  }
-  function choose(evals,person){
-    const sorted=evals.filter(e=>e.target===person).sort((a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id));
-    const chosen=[], beats=new Set();
-    for(const e of sorted){
-      if(e.s.sceneType&&beats.has(e.sequence))continue;
-      chosen.push(e);
-      if(e.s.sceneType)beats.add(e.sequence);
-      if(chosen.length===LIMIT)break;
-    }
-    if(chosen.length===LIMIT&&chosen.every(e=>e.s.sceneType)){
-      const recurring=sorted.find(e=>!e.s.sceneType&&['C01','C03','C04','C17'].includes(e.s.id));
-      if(recurring)chosen[LIMIT-1]=recurring;
-    }
-    return chosen;
   }
   function assignRoom(evals,peopleCount,windowFor){
     const options=Array.from({length:peopleCount},()=>[]);
@@ -294,44 +250,6 @@
     }
     return {assigned,rows};
   }
-  function highlights(evals) {
-    const titles=new Set();
-    return evals.filter(e=>e.s.sceneType).sort((a,b)=>a.s.sceneRank-b.s.sceneRank).filter(e=>{
-      if(titles.has(e.s.id)||titles.size===5)return false;
-      titles.add(e.s.id);
-      return true;
-    });
-  }
-  const factKinds=Object.freeze({'초성 단독 응답':'count','사용일':'days','같은 표현이 나온 횟수':'count','사용한 사람':'people',
-    '본인 사용':'own_count','확인된 사진':'count','확인된 정산 알림':'count','그 사이 메시지':'between',
-    '기록상 체류':'seconds','반응까지':'turns','경과 보고까지':'turns','메시지':'count'});
-  const validJoke=value=>typeof value==='string'&&value.trim().length>=8&&value.length<=90&&/^[가-힣ㄱ-ㅎㅏ-ㅣ ,.?!…]+$/u.test(value);
-  function writerPlan(result){
-    const chosen=Array.from(new Set(result.people.flatMap(person=>person.evals).concat(result.shared.map(c=>c.main))));
-    const ordered=chosen.sort((a,b)=>b.score-a.score||a.s.id.localeCompare(b.s.id)||a.sequence-b.sequence);
-    const seen=new Set(),entries=[];
-    for(const e of ordered){
-      if(!/^C0\d$/.test(e.s.id)||seen.has(e.s.id))continue;
-      const facts=e.stats.flatMap(([key,value])=>{
-        const kind=factKinds[key],digits=/^(\d+)(?:명|일|초|번째 메시지)?$/u.exec(String(value));
-        return kind&&digits?[{kind,value:Number(digits[1])}]:[];
-      });
-      if(!facts.length)continue;
-      seen.add(e.s.id);entries.push({target:e.target,award:e.s.id,facts});
-      if(entries.length===8)break;
-    }
-    return entries;
-  }
-  function applyDrafts(result,plan,drafts){
-    if(!result.recap||!Array.isArray(drafts))return;
-    const permitted=new Map(plan.map(e=>[e.award,e.target]));
-    for(const entry of drafts){
-      if(!entry||!permitted.has(entry.award)||!validJoke(entry.joke))continue;
-      const target=permitted.get(entry.award);
-      const e=result.evals.find(e=>e.s.id===entry.award&&e.target===target);
-      if(e){e.s={...e.s,shareCopy:e.s.shareCopy||e.s.copy,copy:entry.joke.trim()};}
-    }
-  }
-  const api={catalog,analyze,choose,assignRoom,highlights,writerPlan,applyDrafts};
+  const api={catalog,analyze,assignRoom};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Recap=api;
 })(typeof self!=='undefined'?self:globalThis);
