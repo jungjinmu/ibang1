@@ -68,24 +68,23 @@
     }
   };
   charts.C17=charts.C02;
+  const sceneMetrics=new Set(['장면 경과','확인한 메시지','장면 참여 인원','경과 시간','기록상 체류','같은 표현이 나온 횟수']);
+  IB.recapStatRows=(stats,detail)=>window.SceneAwards?.labels[detail.sceneType]&&detail.steps?.length
+    ?stats.filter(([key])=>!sceneMetrics.has(key)):stats;
 
-  function sceneChart(id, detail) {
+  function sceneChart(id, detail, stats) {
     const story = window.SceneAwards?.labels[detail.sceneType];
     if (!story || !detail.steps?.length) return '';
     const [title, captions] = story;
-    const quotes = new Map((detail.quotes || []).filter(q => q.role).map(q => [q.role, q]));
     const steps = detail.steps.filter(key => Object.hasOwn(captions, key));
     const path = '<ol class="recap-timeline">' + steps.map(key => '<li>' + label(captions[key]) + '</li>').join('') + '</ol>';
-    const evidence = steps.flatMap(key => {
-      const q = quotes.get(key);
-      return q ? ['<div class="ti-quotes" data-snap-hide><p class="ti-quote-event"><b>' + label(captions[key]) +
-        '</b>' + (q.at ? '<time>' + escape(q.at) + '</time>' : '') + '</p><blockquote>' + escape(q.text) + '</blockquote></div>'] : [];
-    }).join('');
-    return figure(id, title, path + evidence);
+    const evidence='<dl class="recap-evidence recap-scene-metrics">' + stats.filter(([key])=>sceneMetrics.has(key))
+      .map(([key,value])=>'<div><dt>'+label(key)+'</dt><dd>'+escape(value)+'</dd></div>').join('')+'</dl>';
+    return figure(id, title, evidence + path);
   }
 
   IB.recapChart = function (id, stats, detail = {}) {
-    const scene = sceneChart(id, detail);
+    const scene = sceneChart(id, detail, stats || []);
     if (scene) return scene;
     if (detail.scene && detail.sceneType !== 'meme_usage') {
       const dates = (stats || []).find(([key]) => key === '대화 날짜')?.[1];

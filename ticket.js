@@ -219,6 +219,7 @@
     look = look || {}; var fname = look.finish || '블랙 크롬', holo = look.holo || '';
     return look.paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
   };
+  function displayedTitle(o) { return o.detail?.privateTitle || o.title || ''; }
   IB.ticket = function (o) {
     if (o.art == null && IB.labArtwork && /^C(?:0\d|1[0-7])$/.test(o.rid || '')) {
       o = Object.assign({}, o, IB.labArtwork.badge(o));
@@ -229,7 +230,9 @@
     var serial = look.serial || 0, no = String(serial).padStart(7, '0'), rid = o.rid || '';
     var name = o.name || '', nameSize = name.length > 8 ? 24 : name.length > 5 ? 30 : 36;
     var ink = INK[type], stamp = IB.lang && IB.lang !== 'ko' ? T('도장 ' + dc.stamp) : dc.stamp;
-    var label = o.issuer + ' 발급 ' + dc.name.replace(/ /g, '') + ' · ' + o.title + ' · ' + name;
+    var title = displayedTitle(o);
+    var titleHtml = o.detail?.privateTitle ? '<span data-snap-text="' + esc(o.title) + '">' + esc(title) + '</span>' : esc(title);
+    var label = o.issuer + ' 발급 ' + dc.name.replace(/ /g, '') + ' · ' + title + ' · ' + name;
     var tid = 't' + (++uid); (IB._t = IB._t || {})[tid] = o;
     /* 선택: o.edge 1~10이면 티켓 테두리 풀의 모양(실험용). 없으면 단순 둥근 모서리 */
     var ed = o.edge > 0 ? EDGES[Math.min(10, o.edge) - 1] : null, edStyle = ed ? 'border-radius:' + ed.radius + ';' +
@@ -244,8 +247,8 @@
         '<div class="tk-sheen"></div><div class="tk-glare"></div>' + artHtml +
         (o.titleFirst
           /* 실험용: 문서 이름이 크게, 받는 사람 이름이 아래 작게 */
-          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (o.title.length > 12 ? 23 : o.title.length > 8 ? 27 : o.title.length > 5 ? 31 : 35) + 'px">' + esc(o.title) + '</div><div class="tc-title tk-name">' + esc(name) + '</div>'
-          : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + esc(o.title) + '</div>') +
+          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (title.length > 12 ? 23 : title.length > 8 ? 27 : title.length > 5 ? 31 : 35) + 'px">' + titleHtml + '</div><div class="tc-title tk-name">' + esc(name) + '</div>'
+          : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + titleHtml + '</div>') +
         (o.foot2
           /* 실험용 아래 줄: 왼쪽 이방뭐야 · 발급번호, 오른쪽 기관 로고만 */
           ? '<div class="tc-foot tc-foot2"><div class="tc-brand"><span class="tk-mono">' + T('제 2026-{no}호', { no: no }) + '</span><b role="img" aria-label="이방뭐야">' + (IB.mark ? IB.mark(30) : '이방뭐야') + '</b></div>' +
@@ -312,34 +315,39 @@
     }).join('') + '</div><p class="ti-line">' + T('단위') + ': ' + esc(d.unit || '건') + '</p></div>';
   }
   var VIZ = { '표창장': podium, '칭호': share, '인증서': pass, '질병': monitor, '고발서': lineup };
-  function quoteSection(rows) {
+  function quoteSection(rows,sceneType) {
     if (!rows || !rows.length) return '';
     var events = {enter:'입장',leave:'퇴장',photo:'사진 첨부',media:'미디어 첨부'};
-    return '<div class="ti-quotes" data-snap-hide><h3 class="recap-label">' + T('대화 속 근거') + '</h3>' +
+    var roles = window.SceneAwards?.labels[sceneType]?.[1];
+    return '<section class="ti-quotes" data-snap-hide><h3 class="recap-label">' + T('실제 대화 인용') + '</h3>' +
       rows.map(function (row) {
-        if (row.text) return '<blockquote>' + esc(row.text) + '</blockquote>';
+        if (row.text) return '<div class="ti-quote">' +
+          (roles?.[row.role] || row.at ? '<div class="ti-quote-meta"><span>' + esc(T(roles?.[row.role] || '대화 기록')) + '</span>' +
+            (row.at ? '<time>' + esc(row.at) + '</time>' : '') + '</div>' : '') +
+          '<blockquote>' + esc(row.text) + '</blockquote></div>';
         if (!Object.hasOwn(events, row.event)) return '';
         return '<p class="ti-quote-event"><span>' + T('내보내기 기록') + '</span><b>' + T(events[row.event]) + '</b>' +
           (row.at ? '<time>' + esc(row.at) + '</time>' : row.count ? '<strong>× ' + esc(row.count) + '</strong>' : '') + '</p>';
-      }).join('') + '</div>';
+      }).join('') + '</section>';
   }
   IB.ticketInfo = function (o, opt) {
     opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
     var recap = /^C(?:0\d|1[0-7])$/.test(o.rid || '') && IB.recapChart;
     var stats = recap ? (o.stats || []) : (o.stats || []).slice(0, 4);
-    return '<div class="ti ti-' + SHAPE[type] + '" style="--ink:' + INK[type] + '">' +
+    var moreStats = recap && IB.recapStatRows ? IB.recapStatRows(stats, d) : stats;
+    return '<div class="ti ti-' + SHAPE[type] + (recap ? ' ti-recap' : '') + '" style="--ink:' + INK[type] + '">' +
       '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
         '<span class="ti-org"><b>' + esc(o.issuerName || C(o.issuer || '')) + '</b><span>' + esc(T(dc.name.replace(/ /g, ''))) + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
         (opt.total ? '<span class="ti-n">' + opt.i + ' / ' + opt.total + '</span>' : '') + '</div>' +
-      '<h2 class="ti-title">' + esc(o.title || '') + '</h2>' +
+      '<h2 class="ti-title">' + esc(displayedTitle(o)) + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
+      (recap ? recap(o.rid, stats, d) : '') +
       (o.copy || d.privateCopy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') +
         '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
-      (recap ? quoteSection(d.quotes?.filter(function (q) { return !q.role; })) : '') +
-      (recap ? recap(o.rid, stats, d) : (VIZ[type] || bigNum)(o)) +
+      (recap ? quoteSection(d.quotes,d.sceneType) : (VIZ[type] || bigNum)(o)) +
       (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') :
-        stats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + stats.map(function (s) { return '<div><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
-      (d.crit ? '<blockquote class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</blockquote>' : '') +
+        moreStats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + moreStats.map(function (s) { return '<div' + (recap && /날짜$|^(첫|마지막) 사용일$/.test(s[0]) ? ' class="ti-stat-date"' : '') + '><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
+      (d.crit ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
       (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
       (d.est ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
       (dc.notice ? '<p class="ti-est">' + dc.notice + '</p>' : '') +
@@ -440,7 +448,7 @@
     el.classList.add('tk-tap');
     if (el.hasAttribute('tabindex')) return;
     var o = IB._t && IB._t[el.dataset.tid];
-    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', ((o && o.title) || '인증서') + ' 크게 보기');
+    el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-label', (o ? displayedTitle(o) : '인증서') + ' 크게 보기');
   }
 
   /* ---------- 모바일 3D 보기: 목록의 작은 티켓을 누르면 크게 ---------- */
@@ -448,7 +456,7 @@
   IB.focus = function (tid) {
     var o = IB._t && IB._t[tid]; if (!o || focusEl) return;
     opener = document.activeElement;
-    focusEl = document.createElement('div'); focusEl.className = 'tk-focus'; focusEl.setAttribute('role', 'dialog'); focusEl.setAttribute('aria-modal', 'true'); focusEl.setAttribute('aria-label', o.title + ' 크게 보기');
+    focusEl = document.createElement('div'); focusEl.className = 'tk-focus'; focusEl.setAttribute('role', 'dialog'); focusEl.setAttribute('aria-modal', 'true'); focusEl.setAttribute('aria-label', displayedTitle(o) + ' 크게 보기');
     focusEl.innerHTML = '<button type="button" class="tk-focus-x" aria-label="닫기">✕</button><div class="tk-focus-in"><div class="tk-focus-card" data-ib-box data-ib-solo>' + IB.ticket(o) +
       '<div class="tk-focus-acts"><button type="button" data-ib-photo>사진 저장</button><button type="button" data-ib-link>링크 공유</button></div></div>' +
       '<aside class="tk-focus-info">' + IB.ticketInfo(o) + '</aside></div>';

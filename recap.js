@@ -81,19 +81,15 @@
     return {s:{...s,copy},it:{id,key:id,scope:person==='room'?'room':'person',kind:'story',unit:'',est:'내보내기 파일에서 확인한 기록'},
       target:person,v:rank,score:rank,pass:true,reason:'',stats,sequence};
   }
-  function staticCandidates(chat,expired,bind,firstMessages){
+  function staticCandidates(chat,expired,bind){
     const best=new Map(),photos=chat.people.map(()=>0);
     const firstPhotos=[];
     for(let i=0;i<chat.msgs.length;i++){
       if((i&2047)===0&&expired())return best;
       const m=chat.msgs[i];
-      if(firstMessages){
-        const first=firstMessages[m.a];
-        if(first==null||(chat.msgs[first].type!=='text'&&m.type==='text'))firstMessages[m.a]=i;
-      }
       if(m.type==='photo'){
         photos[m.a]+=m.photoCount??1;
-        if(firstMessages&&firstPhotos[m.a]==null&&m.photoCount!==0)firstPhotos[m.a]=i;
+        if(firstPhotos[m.a]==null&&m.photoCount!==0)firstPhotos[m.a]=i;
       }
     }
     photos.forEach((count,i)=>{
@@ -116,13 +112,16 @@
   function analyze(chat,{deadline=Infinity,now=()=>performance.now(),withQuotes=false}={}){
     const expired=()=>now()>=deadline;
     const evidence=withQuotes?new WeakMap():null,privateCopy=withQuotes?new WeakMap():null;
-    const windows=withQuotes?new WeakMap():null,firstMessages=withQuotes?[]:null;
-    const bind=(candidate,refs)=>{if(evidence)evidence.set(candidate,refs);return candidate;};
-    const staticHits=staticCandidates(chat,expired,bind,firstMessages);
-    const output=(complete,hits)=>({complete,evals:[...hits.values()],...(evidence?{
-      quoteFor:(candidate,person)=>quoteRows(chat,candidate?evidence.get(candidate):[firstMessages[person]]),
+    const windows=new WeakMap();
+    const bind=(candidate,refs,rows)=>{
+      if(evidence)evidence.set(candidate,refs);
+      windows.set(candidate,rows||refs.map(ref=>Number.isInteger(ref)?ref:ref?.index).filter(Number.isInteger));
+      return candidate;
+    };
+    const staticHits=staticCandidates(chat,expired,bind);
+    const output=(complete,hits)=>({complete,evals:[...hits.values()],windowFor:candidate=>windows.get(candidate)||[],...(evidence?{
+      quoteFor:(candidate,rows)=>quoteRows(chat,candidate?evidence.get(candidate):rows),
       citationFor:candidate=>privateCopy.get(candidate),
-      windowFor:candidate=>windows.get(candidate)
     }:{})});
     const finishStatic=()=>output(false,staticHits);
     if(expired())return finishStatic();
@@ -141,17 +140,18 @@
       const m=msgs[i];
       if(m.type!=='text')continue;
       const txt=m.text.trim(),near=txt.slice(0,512),p=people[m.a],day=dayOf(m.t);
-      if(SHORT.test(txt)){p.short++;p.days.add(day);if(withQuotes&&p.shortIndex==null)p.shortIndex=i;}
+      if(SHORT.test(txt)){p.short++;p.days.add(day);p.shortIndex??=i;}
       for(const [key,regex] of Object.entries(TAGS)){
         if(!regex.test(near))continue;
         posts[key].push(i);
-        if(key==='payment'){p.payments++;if(p.firstPayment==null){p.firstPayment=m.t;if(withQuotes)p.paymentIndex=i;}}
+        if(key==='payment'){p.payments++;if(p.firstPayment==null){p.firstPayment=m.t;p.paymentIndex=i;}}
       }
       const term=txt.length<=13?txt.normalize('NFC').replace(/^[\s,.!?~…]+|[\s,.!?~…]+$/gu,''):'';
       if(WORD.test(term)&&!COMMON.has(term)&&!names.has(term)){
         let row=lexical.get(term);
-        if(!row){row={count:0,days:new Set(),people:new Map()};lexical.set(term,row);}
+        if(!row){row={count:0,days:new Set(),people:new Map(),first:new Map()};lexical.set(term,row);}
         row.count++;row.days.add(day);row.people.set(m.a,(row.people.get(m.a)||0)+1);
+        if(!row.first.has(m.a))row.first.set(m.a,i);
       }
       for(let j=0;j<near.length;j++){
         const code=near.charCodeAt(j);
@@ -182,7 +182,7 @@
       const candidate=hit('C17',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',meme.uses],
           ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
           n(meme.people.size)+'명이 돌려 쓴 표현입니다. 이 정도면 단톡방 사전에 올려도 되겠습니다.');
-      add(candidate,[{kind:'text',text:meme.word}]);
+      add(candidate,[meme.first.get(i)]);
       privateCopy?.set(candidate,'「'+meme.word+'」 '+n(meme.count)+'회 중 '+n(meme.uses)+'회가 이분 몫. 단톡방 사전이 나온다면 이 항목에는 이름을 올리겠습니다.');
     }
     function scenes(seeds,visit){
@@ -246,8 +246,7 @@
       const candidate=hit(scene.award,scene.target,scene.score,[...scene.stats,...aggregate],scene.copy,scene.sequence);
       candidate.s={...candidate.s,crit:scene.criterion,sceneType:scene.sceneType,steps:scene.steps,sceneRank:scene.rank};
       if(scene.citation)privateCopy?.set(candidate,scene.citation);
-      windows?.set(candidate,scene.rows);
-      hits.set(scene.award+'/'+scene.target,bind(candidate,scene.quotes.map(quote=>({...quote,kind:'text'}))));
+      hits.set(scene.award+'/'+scene.target,bind(candidate,scene.quotes.map(quote=>({...quote,kind:'text'})),scene.rows));
     }
     return output(true,hits);
   }
@@ -265,6 +264,25 @@
       if(recurring)chosen[LIMIT-1]=recurring;
     }
     return chosen;
+  }
+  function assignRoom(evals,peopleCount,windowFor){
+    const options=Array.from({length:peopleCount},()=>[]);
+    const order=(a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id)||a.target-b.target;
+    for(const candidate of evals.slice().sort(order))options[candidate.target]?.push(candidate);
+    const assigned=options.map(()=>[]),types=new Set(),rows=new Set();
+    const recipients=options.map((pool,i)=>({pool,i})).filter(({pool})=>pool.length)
+      .sort((a,b)=>a.pool.length-b.pool.length||order(a.pool[0],b.pool[0]));
+    const available=candidate=>!types.has(candidate.s.id)&&!windowFor(candidate).some(id=>rows.has(id));
+    for(let round=0;round<LIMIT;round++){
+      for(const {pool,i} of recipients){
+        const candidate=pool.find(available);
+        if(!candidate)continue;
+        assigned[i].push(candidate);
+        types.add(candidate.s.id);
+        for(const id of windowFor(candidate))rows.add(id);
+      }
+    }
+    return {assigned,rows};
   }
   function highlights(evals) {
     const titles=new Set();
@@ -304,6 +322,6 @@
       if(e){e.s={...e.s,shareCopy:e.s.shareCopy||e.s.copy,copy:entry.joke.trim()};}
     }
   }
-  const api={catalog,analyze,choose,highlights,writerPlan,applyDrafts};
+  const api={catalog,analyze,choose,assignRoom,highlights,writerPlan,applyDrafts};
   if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Recap=api;
 })(typeof self!=='undefined'?self:globalThis);

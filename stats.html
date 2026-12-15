@@ -128,7 +128,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261215-personal1"></script>
+<script src="engine.js?v=20261215-personal2"></script>
 <script src="storage.js?v=20261211-pools1"></script>
 <script src="common.js?v=20261215-ads1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
@@ -150,22 +150,22 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     bottomAd.hidden=!(visible&&adPlacements.bottom);
   }
   async function openCertificates(){
-    const token=key==='upload'&&(privateQuotes||privateCitations||sceneCards.length)?await IBQuoteHandoff.send({quotes:privateQuotes,citations:privateCitations,scenes:sceneCards}).catch(()=>''):'';
+    const token=key==='upload'&&(privateQuotes||privateCitations||Object.keys(drafts).length)?await IBQuoteHandoff.send({quotes:privateQuotes,citations:privateCitations,drafts}).catch(()=>''):'';
     privateQuotes=null;
     privateCitations=null;
-    sceneCards=[];
-    location.href='certs.html?room='+key+'&v=20261215-personal1'+(token?'#q='+token:'');
+    drafts={};
+    location.href='certs.html?room='+key+'&v=20261215-personal2'+(token?'#q='+token:'');
   }
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
-  var worker, privateQuotes=null, privateCitations=null, sceneCards=[], sceneWaiting=sceneConsent, rendered=false, finished=false, navigating=false;
+  var worker, privateQuotes=null, privateCitations=null, drafts={}, sceneWaiting=sceneConsent, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
   function ready(){
     if(!rendered||!finished)return;
     syncAds();
-    if(sceneWaiting){stage.textContent='골라 둔 대화 장면의 수여 문구를 다듬는 중…';return;}
+    if(sceneWaiting){stage.textContent='개인별 인증서 이름과 수여 문구를 쓰는 중…';return;}
     bar.style.width='100%';
-    stage.textContent=requestedScenes&&!sceneCards.length?'AI 문구를 받지 못해 기기에서 만든 개인별 인증서를 준비했어요.':'심사 완료 · '+N+'명';
+    stage.textContent=requestedScenes&&!Object.keys(drafts).length?'AI 연결이 어려워 기기에서 만든 개인별 인증서를 준비했어요.':'심사 완료 · '+N+'명';
     btn.disabled=false;btn.textContent='인증서 보러 가기 →';
     btn.onclick=async()=>{
       if(navigating)return;
@@ -183,7 +183,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
-        worker=new Worker('analysis-worker.js?v=20261215-personal1');
+        worker=new Worker('analysis-worker.js?v=20261215-personal2');
         worker.onerror=()=>{
           if(!finished){abort(Error('심사 Worker 오류'));return;}
           sceneWaiting=false;worker.terminate();ready();
@@ -192,7 +192,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
           try{
             if(d.error)throw Error(d.error);
             if(d.sceneDone){
-              sceneCards=d.scenes||[];privateCitations={...privateCitations,...d.citations};sceneWaiting=false;worker.terminate();ready();return;
+              drafts=d.drafts||{};sceneWaiting=false;worker.terminate();ready();return;
             }
             if(d.stage){
               if(d.stage===1)monetization.recordStart(session);

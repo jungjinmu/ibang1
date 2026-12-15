@@ -135,6 +135,8 @@ Run `node unit-economics.js report.json` with the sums for that period. Supply p
 
 Compare actual contribution, break-even AI spend, and projected contribution at the planned spend. Use measured earnings and server usage before deciding on a public AI rollout.
 
-### Set A scene recap
+### Personal certificate writing
 
-Apply `20261215000100_scene_recap_quota.sql` and deploy `scene-recap` with `--no-verify-jwt` for the approved public opt-in route. The function accepts up to 40,000 bytes of scenes selected and masked in the browser. It reserves two calls per run for nomination and writing. Set `SCENE_RECAP_DAILY_CALLS` to 20 and `SCENE_RECAP_ENABLED=true` to accept opt-in uploads. Both the function and reservation reject limits above 20 calls per UTC day. `SCENE_RECAP_ORIGIN` defaults to the GitHub Pages origin and `SCENE_RECAP_MODEL` defaults to the A/B model, `gpt-6-luna`. The quota ledger keeps only a random run ID, UTC date, and reserved call count. Requests use `store:false`. OpenAI's data retention policies still apply.
+Apply `20261215000100_scene_recap_quota.sql` and then `20261215000300_scene_recap_personal_quota.sql` before deploying `scene-recap` with its existing public opt-in settings. The browser sends up to 24 assigned certificates in a request of at most 40,000 bytes, prioritizing one per recipient. The request contains anonymous participant aliases, local facts, and redacted evidence when available. One Luna call returns only a proposed title and citation for each allowed ID. The older Set A protocol still reserves up to two calls.
+
+Keep `SCENE_RECAP_DAILY_CALLS=20` and `SCENE_RECAP_ENABLED=true` for the opt-in deployment. The function accepts `https://thisbang.com` and the existing `SCENE_RECAP_ORIGIN`, which defaults to `https://knmseo.github.io`. `SCENE_RECAP_MODEL` defaults to `gpt-6-luna`. The quota ledger keeps the random run ID, UTC date, and reserved call count. Requests use `store:false`. OpenAI's data retention policies still apply.
