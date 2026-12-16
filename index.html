@@ -19,13 +19,20 @@ body{background:#004BFA;color:#fff;overflow-x:clip}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px max(4vw,18px)}
 .hd,.top{width:100%;max-width:1640px;margin-inline:auto;box-sizing:border-box;padding-inline:clamp(18px,4vw,64px)}
 @media(max-width:420px){.top h1{font-size:12vw}.top h1 span{margin-left:.5em}}
+@media(max-width:440px){.hd .brand{flex:none}html[lang="en"] .hd .brand span,html[lang="ja"] .hd .brand span{font-size:18px!important;letter-spacing:-.04em}html[lang="en"] .ver-tag i,html[lang="ja"] .ver-tag i{display:none}}
 .hd .brand{color:#fff}
 .hd .brand svg{width:46px;height:46px}.hd .brand span{font-size:30px}
 .hd-r{display:flex;align-items:center;gap:12px}
 .pill{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;background:#FFE45C;color:#272727;border:2px solid #272727;font-size:14px;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 #272727;cursor:pointer;font-family:inherit}
-.top{position:relative;z-index:6;padding:20px max(4vw,18px) 0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:28px 40px}
+.top{position:relative;z-index:6;padding:20px max(4vw,18px) 0;display:flex;flex-direction:column;align-items:flex-start;gap:28px}
 h1{margin:0;font-weight:900;font-size:clamp(52px,10.4vw,150px);line-height:1.08;letter-spacing:-.055em}
 h1 span{display:inline-block;margin-left:1.1em}
+/* 언어마다 제목 폭이 한국어와 비슷하게 (글자 수가 달라서 크기만 맞춤) */
+html[lang="ja"] h1 span{margin-left:.8em}
+:lang(ja) .safe span>span,:lang(ja) .up-safe span>span,:lang(ja) .safe b,:lang(ja) .up-safe b{word-break:normal;line-break:strict}
+/* 로고: 마우스를 올리면 반시계로 살짝 */
+.hd .brand svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.hd .brand:hover svg,.hd .brand:focus-visible svg{transform:rotate(-12deg)}
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:16px;min-height:88px;padding:0 44px;background:#F86227;color:#272727;border:2.5px solid #272727;font-weight:900;font-size:28px;letter-spacing:-.8px;text-decoration:none;box-shadow:8px 8px 0 #272727;white-space:nowrap;cursor:pointer;font-family:inherit}
 .cta-g{display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
 .safe{display:flex;align-items:flex-start;gap:12px;margin:6px 0 0;max-width:400px;color:#fff;text-decoration:none;border-radius:14px;padding:6px 8px 6px 0;font-size:14px;line-height:1.45}
@@ -199,7 +206,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
-<script src="i18n.js?v=20261216-hero2"></script>
+<script src="i18n.js?v=20261216-hero3"></script>
 </head>
 <body>
 <section class="hero">

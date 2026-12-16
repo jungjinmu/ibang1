@@ -314,7 +314,7 @@
     '.ib-lang.float{position:fixed;left:12px;bottom:12px;z-index:40}' +
     '.ib-lang button{min-width:34px;min-height:30px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:#fff;font:700 12px/1 "Noto Sans KR",system-ui,sans-serif;cursor:pointer;opacity:.75}' +
     '.ib-lang button[aria-pressed=true]{background:#fff;color:#272727;opacity:1}' +
-    'html:lang(ja) body{font-family:"Noto Sans JP","Noto Sans KR",system-ui,sans-serif}html:lang(en) .top h1{font-size:clamp(36px,6.6vw,104px);letter-spacing:-.04em}html:lang(ja) .top h1{font-size:clamp(32px,7.4vw,112px);letter-spacing:-.04em}@media(max-width:700px){html:lang(ja) .top h1{font-size:8.6vw}html:lang(en) .top h1{font-size:9.6vw}}';
+    'html:lang(ja) body{font-family:"Noto Sans JP","Noto Sans KR",system-ui,sans-serif}html:lang(en) .top h1{font-size:clamp(44px,9.2vw,134px);letter-spacing:-.045em}html:lang(ja) .top h1{font-size:clamp(34px,6.6vw,96px);letter-spacing:-.04em}@media(max-width:700px){html:lang(ja) .top h1{font-size:7.4vw}html:lang(en) .top h1{font-size:9.6vw}}';
   document.head.appendChild(css);
   if (lang === 'ja') { var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap'; document.head.appendChild(lk); }
 
