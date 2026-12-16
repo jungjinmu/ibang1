@@ -102,6 +102,8 @@ ol.how b{color:#fff}
 .d-grid{display:grid;grid-template-columns:repeat(16,9px);gap:3px}.d-grid i{width:9px;height:9px;border-radius:2px;background:#2A2A2A}.d-grid i.on{background:#FFE45C}
 .d-vec{display:flex;align-items:flex-end;gap:3px;height:42px}.d-vec i{width:7px;border-radius:2px;background:#4E7BFF}.d-vec.sm{height:30px}.d-vec.sm i{width:6px}
 .d-cap{color:#B7AC9E;font-size:12px}
+.d-bi{width:100%;display:grid;grid-template-columns:18px 1fr 18px;gap:10px;align-items:stretch}
+.d-arr{width:18px;height:100%;overflow:visible}.d-arr path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.d-arr.down path{stroke:#FFE45C}.d-arr.up path{stroke:#4E7BFF}
 .d-dir{align-self:flex-start;color:#FFE45C;font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:11px}.d-dir.r{align-self:flex-end}
 .d-conv{width:100%;display:flex;flex-direction:column;gap:4px;padding:8px 10px;background:#B9CADB;border-radius:12px}
 .d-conv span{max-width:70%;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:700;color:#272727;background:#fff}.d-conv .l{align-self:flex-start}.d-conv .r{align-self:flex-end;background:#FDE76E}
@@ -158,9 +160,7 @@ ol.how b{color:#fff}
         <li>메시지 64개를 처음에서 끝으로, 끝에서 처음으로 두 번 읽습니다(양방향 GRU).</li>
         <li>읽으면서 말한 사람이 바뀌었는지, 답이 이 방의 평소보다 늦었는지, 몇 시인지, 1:1인지 단체방인지도 함께 봅니다.</li>
         <li>그 결과 메시지마다 앞뒤 흐름이 담긴 숫자 48개가 생깁니다.</li></ol></div><div class="dia" aria-hidden="true">
-  <div class="d-dir">→ 처음부터</div>
-  <div class="d-conv"><span class="l">갈래?</span><span class="r">어디?</span><span class="l">치킨집</span><span class="r hl">ㅇㅇ</span></div>
-  <div class="d-dir r">끝에서부터 ←</div></div></div>
+  <div class="d-bi"><svg class="d-arr down" viewBox="0 0 16 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 2V96M2 88l6 9 6-9" vector-effect="non-scaling-stroke"/></svg><div class="d-conv"><span class="l">갈래?</span><span class="r">어디?</span><span class="l">치킨집</span><span class="r hl">ㅇㅇ</span></div><svg class="d-arr up" viewBox="0 0 16 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 98V4M2 12l6-9 6 9" vector-effect="non-scaling-stroke"/></svg></div></div></div>
     <div class="dn">↓</div>
     <div class="lay"><div class="tag"><b>판정</b></div>
       <div><p class="what">인증서 후보 하나가 실제로 말이 되는 장면인지 판단합니다.</p><ol class="how">
