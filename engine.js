@@ -466,12 +466,12 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=18;
+  const SNAPSHOT_VERSION=19;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
     const fp=fnv('ibang-salt|'+chat.msgs.slice(0,50).map(m=>m.a+'@'+m.t).join(',')).toString(16);
-    const {evals,quoteFor,citationFor,windowFor}=recap.analyze(chat,{deadline,withQuotes});
+    const {evals,quoteFor,citationFor,windowFor}=recap.analyze(chat,{deadline,withQuotes,fp,book:db?(db.issued=db.issued||{}):null});
     stage(3);
     const {assigned,rows:claimed}=recap.assignRoom(evals,chat.people.length,windowFor);
     const people=chat.people.map((name,i)=>({name,i,msgs:M[i].msgs,days:M[i].days.size,eligible:M[i].msgs>0,

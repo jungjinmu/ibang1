@@ -3,6 +3,8 @@
   'use strict';
   const sceneAwards=typeof module!=='undefined'&&module.exports?require('./scene-awards'):root.SceneAwards;
   const sceneBank=typeof module!=='undefined'&&module.exports?require('./scene-bank'):root.SceneBank;
+  const moments=typeof module!=='undefined'&&module.exports?require('./moments'):root.Moments;
+  if(moments&&sceneAwards)Object.assign(sceneAwards.labels,moments.labels);
   /* 장면 사전의 그림 캡션(역할 이름)을 기존 장면과 같은 자리에서 쓰도록 합침 */
   if(sceneBank&&sceneAwards)Object.assign(sceneAwards.labels,sceneBank.labels);
   const entries=[
@@ -47,7 +49,7 @@
     consequence:/다음.{0,6}(?:정거장|정류장|역)|와\s*버림|돌아가|걸어가야/u
   };
   const OUTSIDE_NOISE=/공사장|공사\s*소리|층간\s*소음|스피커\s*음량|콘서트장|노래방|도로\s*소음/u;
-  const LIMIT=5;
+  const LIMIT=5,FILL=3;
   const timeOf=m=>Number.isInteger(m.second)?m.t+m.second/60:m.t;
   const since=(end,start)=>Math.max(0,Math.round(end-start));
   const minutes=m=>m>=60?(Math.floor(m/60)+'시간'+(m%60?' '+m%60+'분':'')):m+'분';
@@ -91,7 +93,7 @@
     }
     return -1;
   }
-  function analyze(chat,{deadline=Infinity,now=()=>performance.now(),withQuotes=false}={}){
+  function analyze(chat,{deadline=Infinity,now=()=>performance.now(),withQuotes=false,fp='',book=null}={}){
     const expired=()=>now()>=deadline;
     const evidence=withQuotes?new WeakMap():null,privateCopy=withQuotes?new WeakMap():null;
     const windows=new WeakMap();
@@ -107,6 +109,14 @@
     }:{})});
     const finishStatic=()=>output(false,staticHits);
     if(expired())return finishStatic();
+    /* 새 발급: 규칙이 순간을 찾고, 점수 모델이 고르고, 이름과 문구를 붙임. 시간의 3분의 2까지만 씀 */
+    const started=now(),share=Number.isFinite(deadline)?started+(deadline-started)*.66:Infinity;
+    for(const m of moments?.issue(chat,{fp,book,deadline:share,now})||[]){
+      const candidate={s:{id:m.id,name:m.name,type:'인증서',issuers:m.issuer,crit:m.crit,copy:m.copy,sceneType:m.sceneType,steps:m.steps,moment:m.family,viz:m.viz},
+        it:{id:m.id,key:m.id,scope:'person',kind:'story',unit:'',est:'내보내기 파일에서 확인한 기록'},target:m.target,v:m.score,score:m.score,pass:true,reason:'',stats:m.stats,sequence:m.sequence};
+      privateCopy?.set(candidate,m.cite);
+      staticHits.set(m.id+'/'+m.target,bind(candidate,m.quotes.map(quote=>({...quote,kind:'text'})),m.rows));
+    }
     const msgs=chat.msgs;
     const hits=new Map(staticHits);
     function add(candidate,refs){
@@ -234,14 +244,19 @@
   function assignRoom(evals,peopleCount,windowFor){
     const options=Array.from({length:peopleCount},()=>[]);
     const order=(a,b)=>b.score-a.score||a.sequence-b.sequence||a.s.id.localeCompare(b.s.id)||a.target-b.target;
-    for(const candidate of evals.slice().sort(order))options[candidate.target]?.push(candidate);
     const assigned=options.map(()=>[]),types=new Set(),rows=new Set(),used=new Map();
+    /* 새 발급 카드는 이미 사람마다 골라져 있으므로 그대로 먼저 줌. 예전 장면은 3장이 안 될 때만 빈자리를 채움 */
+    const same={상습:'complaint',들킴:'resolution'},skip=c=>c.s.family&&assigned[c.target].some(m=>same[m.s.moment]===c.s.family);
+    for(const candidate of evals.filter(c=>c.s.moment).sort(order)){assigned[candidate.target]?.push(candidate);types.add(candidate.s.id);for(const id of windowFor(candidate))rows.add(id);}
+    const room=assigned.map(mine=>mine.length?Math.max(0,FILL-mine.length):LIMIT);
+    for(const candidate of evals.slice().sort(order))if(!candidate.s.moment&&options[candidate.target]&&room[candidate.target]&&!skip(candidate))options[candidate.target].push(candidate);
     const caps=sceneBank?.caps,over=c=>caps&&((c.s.family&&(used.get('f:'+c.s.family)||0)>=caps.family)||(c.s.kind&&caps.kind[c.s.kind]!=null&&(used.get('k:'+c.s.kind)||0)>=caps.kind[c.s.kind]));
     const recipients=options.map((pool,i)=>({pool,i})).filter(({pool})=>pool.length)
       .sort((a,b)=>a.pool.length-b.pool.length||order(a.pool[0],b.pool[0]));
     const available=candidate=>!types.has(candidate.s.id)&&!over(candidate)&&!windowFor(candidate).some(id=>rows.has(id));
     for(let round=0;round<LIMIT;round++){
       for(const {pool,i} of recipients){
+        if(round>=room[i])continue;
         const candidate=pool.find(available);
         if(!candidate)continue;
         assigned[i].push(candidate);

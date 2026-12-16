@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500&family=Black+Han+Sans&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261216-chat1">
-<link rel="stylesheet" href="ticket.css?v=20261216-chat1">
+<link rel="stylesheet" href="ticket.css?v=20261217-moment1">
 <link rel="stylesheet" href="battle.css?v=20261211-pal1">
 <style>
 /* VOICE 내부 검토 도구지만 결과는 실제 서비스처럼. IDEA 발급 창구: 대화를 넣으면 인증서가 나오는 접수처.
@@ -126,15 +126,19 @@ main.wrap>section{margin-block:24px}
 
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261216-ctx1"></script>
+<script src="engine.js?v=20261217-moment1"></script>
 <script src="scene-seeds.js?v=1"></script>
 <script src="scene-selector.js?v=2"></script>
 <script src="scene-awards.js?v=5"></script>
 <script src="scene-bank.js?v=3"></script>
-<script src="recap.js?v=9"></script>
+<script src="moment-rules.js?v=1"></script>
+<script src="moment-model.js?v=1"></script>
+<script src="issue-text.js?v=1"></script>
+<script src="moments.js?v=1"></script>
+<script src="recap.js?v=10"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
-<script src="recap-viz.js?v=4"></script>
+<script src="recap-viz.js?v=5"></script>
 <script src="lab-artwork.js?v=3"></script>
 <script src="ticket.js?v=20261216-chat1"></script>
 <script src="battle.js?v=20261211-legal1"></script>
@@ -179,7 +183,7 @@ main.wrap>section{margin-block:24px}
     if (rid === 'C00') detail.privateTitle = name + '의 대화 참여 인증서';
     if (privateQuotes?.[quoteKey]?.length) detail.quotes = privateQuotes[quoteKey];
     if (privateCitations?.[quoteKey]) detail.privateCopy = privateCitations[quoteKey];
-    if (m?.s.sceneType) { detail.sceneType = m.s.sceneType; detail.steps = m.s.steps; }
+    if (m?.s.sceneType) { detail.sceneType = m.s.sceneType; detail.steps = m.s.steps; if (m.s.viz) detail.viz = m.s.viz; }
     const room = R.chat.room && R.chat.room.name !== name ? R.chat.room.name : '';
     return '<div class="it" data-ib-box>' + IB.ticket({ look: x.look, type: doc.type, issuer: doc.issuer, title: doc.title, name, room, rid, copy: doc.copy, detail, shareCopy: m?.s.shareCopy,
       titleFirst: true, stats: (doc.stats || []).map(s => [s[0], E.fmt(s[1])]) }) +
