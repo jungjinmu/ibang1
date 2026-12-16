@@ -111,7 +111,8 @@
   }
   function layout(which) {
     G = geo(); var g = G;
-    scene.style.height = g.H + 'px'; stage.classList.toggle('pk-wide', g.wide);
+    var tall = which === 'review' && g.wide ? Math.max(g.H, 670) : g.H; /* 정보판이 잘리지 않고 한눈에 보이게 */
+    scene.style.height = tall + 'px'; stage.classList.toggle('pk-wide', g.wide);
     var bagP = which === 'review' ? g.rBag : g.sBag, stP = which === 'review' ? g.rStack : g.sStack;
     [back, front].forEach(function (b) { place(b, bagP, g.PW, g.PH); });
     place(stack, stP, g.CW, g.CH);
@@ -119,7 +120,7 @@
     strip.style.clipPath = teeth(g.PW, sh, 'bottom'); body.style.clipPath = teeth(g.PW, g.PH - sh, 'top');
     stack.querySelectorAll('.tkx').forEach(function (x) { x.style.zoom = Math.min(1, g.CW / 360).toFixed(4); });
     place(next, g.next);
-    if (g.info) { place(info, { x: g.info.x + scene.offsetLeft, y: g.info.y + scene.offsetTop }); info.style.width = Math.min(540, g.W - g.info.x) + 'px'; info.style.maxHeight = (g.H - 52) + 'px'; }
+    if (g.info) { place(info, { x: g.info.x + scene.offsetLeft, y: g.info.y + scene.offsetTop }); info.style.width = Math.min(720, g.W - g.info.x) + 'px'; info.style.maxHeight = (tall - 34) + 'px'; }
     else { info.style.left = info.style.top = info.style.width = info.style.maxHeight = ''; }
   }
 

@@ -202,7 +202,6 @@
     const close = pick(closeList, v, seed >>> 3, used.line, unit);
     if (!open || !close) return null;
     const issuers = ISSUER[m.family], rep = REPORT.write(m, seed ^ 0x5bd1e995, used.line, { fill, code, josa }), end = fill(close.t, v);
-    rep.report[rep.report.length - 1].t += ' ' + end;
     const fact = TRIVIA.pick(m.topic || m.kind, m.family, seed >>> 6, used.line, code);
     return { name: choice.name, core: choice.core, copy: [fill(open.t, v), rep.facts[0], end].filter(Boolean).join(' '), report: rep.report, fact,
       issuer: issuers[(seed >>> 11) % issuers.length], crit: CRIT[m.family], codes: { name: [code(choice.core)], line: [code(open.t), code(close.t), ...rep.codes, ...(fact ? [code(fact)] : [])] } };

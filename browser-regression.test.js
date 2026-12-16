@@ -203,8 +203,8 @@ async function verify(browser,base,width,archive){
     sharedHasSameArt:IB.labArtwork.badge(shared).art===card.art};
   },memeWinner);
   assert.deepEqual(meme.quotes.map(({who,text})=>({who,text})),[{who:memeWinner,text:'구름콕'}]);
-  assert.match(meme.markup,/class="ibc-b">구름콕<\/p>/);
-  assert.match(meme.markup,/class="ti-quotes ti-chat" data-snap-hide/);
+  assert.match(meme.markup,/<li[^>]*><small>.*<p>구름콕<\/p><\/li>/);
+  assert.match(meme.markup,/class="ti-quotes ti-stack" data-snap-hide/);
   assert.doesNotMatch(JSON.stringify(meme.shared),/구름콕|"quotes"/);
   assert.match(meme.art,/lab-shape/);
   assert.equal(meme.print,undefined);

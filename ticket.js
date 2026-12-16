@@ -315,8 +315,18 @@
     }).join('') + '</div><p class="ti-line">' + T('단위') + ': ' + esc(d.unit || '건') + '</p></div>';
   }
   var VIZ = { '표창장': podium, '칭호': share, '인증서': pass, '질병': monitor, '고발서': lineup };
-  function quoteSection(rows,sceneType,me) {
+  function quoteStack(rows, sceneType, more) {
+    var names = window.SceneAwards?.labels[sceneType]?.[1], MAX = 4, shown = rows.length > MAX ? rows.slice(0, MAX - 1).concat(rows[rows.length - 1]) : rows, left = more || rows.length - shown.length;
+    return '<section class="ti-quotes ti-stack" data-snap-hide><h3 class="recap-label">' + T('본인 발언') + '</h3><ol>' + shown.map(function (r, i) {
+      var m = /^(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?/.exec(r.at || ''), when = m ? (+m[1]) + '월 ' + (+m[2]) + '일' + (m[3] ? ' ' + m[3] : '') : r.at || '', role = names && r.role && names[r.role];
+      return '<li style="--i:' + i + '"><small>' + (role ? '<b>' + esc(T(role)) + '</b>' : '') + (when ? '<time>' + esc(when) + '</time>' : '') + '</small><p>' + esc(r.text) + '</p></li>';
+    }).join('') + '</ol>' + (left > 0 ? '<span class="ti-stack-more">' + T(more ? '외 {n}일 더' : '외 {n}번 더', { n: left }) + '</span>' : '') + '</section>';
+  }
+  function quoteSection(rows,sceneType,me,more) {
     if (!rows || !rows.length) return '';
+    /* 한 사람 말만 모은 인용은 대화방이 아니라 말풍선 더미로 */
+    var who = rows[0].who;
+    if (rows.every(function (r) { return r.text && r.who === who; })) return quoteStack(rows, sceneType, more);
     /* 대화방처럼 보여 주기 (기기 안에서만, 저장 이미지에서는 빠짐) */
     if (IB.chat && rows.some(function (r) { return r.who; })) {
       var roleNames = window.SceneAwards?.labels[sceneType]?.[1];
@@ -341,20 +351,19 @@
     var stats = recap ? (o.stats || []) : (o.stats || []).slice(0, 4);
     /* 그림 위에 숫자 세 개(kpi)를 이미 보여 준 카드는 통계자료를 되풀이하지 않음 */
     var moreStats = d.viz && d.viz.kpi ? [] : recap && IB.recapStatRows ? IB.recapStatRows(stats, d) : stats;
+    var statRows = moreStats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + moreStats.map(function (s) { return '<div' + (recap && /날짜$|^(첫|마지막) 사용일$/.test(s[0]) ? ' class="ti-stat-date"' : '') + '><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '';
+    var sense = (d.report || []).find(function (r) { return r.h === '상식 대조' && r.t; });
+    var fact = d.fact ? '<aside class="ti-fact"><b>' + T('알면 좋은 상식') + '</b><p>' + (sense ? '<span data-snap-hide>' + esc(sense.t) + ' </span>' : '') + esc(d.fact) + '</p></aside>' : '';
     return '<div class="ti ti-' + SHAPE[type] + (recap ? ' ti-recap' : '') + '" style="--ink:' + INK[type] + '">' +
-      '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
+      '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, recap ? 40 : 56) + '</span>' : '') +
         '<span class="ti-org"><b>' + esc(o.issuerName || C(o.issuer || '')) + '</b><span>' + esc(T(dc.name.replace(/ /g, ''))) + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
         (opt.total ? '<span class="ti-n">' + opt.i + ' / ' + opt.total + '</span>' : '') + '</div>' +
       '<h2 class="ti-title">' + esc(displayedTitle(o)) + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
-      (recap ? recap(o.rid, stats, d) : '') +
-      (d.report ? '<h3 class="recap-label">' + T('수여 사유') + '</h3><dl class="ti-report" data-snap-hide>' + d.report.map(function (r) { return '<div><dt>' + esc(T(r.h)) + '</dt><dd>' + esc(r.t) + '</dd></div>'; }).join('') + '</dl>' :
-        o.copy || d.privateCopy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') +
-        '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
-      (recap ? quoteSection(d.quotes,d.sceneType,o.name) : (VIZ[type] || bigNum)(o)) +
-      (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') :
-        moreStats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + moreStats.map(function (s) { return '<div' + (recap && /날짜$|^(첫|마지막) 사용일$/.test(s[0]) ? ' class="ti-stat-date"' : '') + '><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
-      (d.fact ? '<aside class="ti-fact"><b>' + T('알면 좋은 상식') + '</b><p>' + esc(d.fact) + '</p></aside>' : '') +
+      (d.report ? '<dl class="ti-lead" data-snap-hide>' + d.report.filter(function (r) { return r.h !== '상식 대조'; }).map(function (r) { return '<div><dt>' + esc(T(r.h)) + '</dt><dd>' + esc(r.t) + '</dd></div>'; }).join('') + '</dl>' :
+        o.copy || d.privateCopy ? '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
+      (recap ? '<div class="ti-cols">' + [recap(o.rid, stats, d) + (d.scene && !d.sceneType ? '' : statRows), quoteSection(d.quotes, d.sceneType, o.name, d.viz && d.viz.t === 'days' ? d.viz.v.length - (d.quotes || []).length : 0) + fact].filter(Boolean).map(function (x) { return '<div class="ti-col">' + x + '</div>'; }).join('') + '</div>' : (VIZ[type] || bigNum)(o)) +
+      (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') : recap ? '' : statRows) +
       (d.crit ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
       (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
       (d.est ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
