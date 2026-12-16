@@ -10,15 +10,15 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500;700&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261216-chat1">
 <style>
-body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-all}
+body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-all;font-family:'Space Grotesk','Noto Sans KR',sans-serif}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;max-width:1520px;margin:0 auto;padding:22px max(4vw,18px);box-sizing:border-box}
 .hd .brand{color:#fff}.hd .brand svg{width:42px;height:42px}.hd .brand span{font-size:26px;white-space:nowrap}
 .hd-r{display:flex;align-items:center;gap:12px}
 .pill{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;background:#FFE45C;color:#272727;border:2px solid #272727;font-size:14px;font-weight:800;text-decoration:none;box-shadow:3px 3px 0 #272727}
-.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.mono{font-family:'Space Grotesk','Noto Sans KR',sans-serif;letter-spacing:.02em}
 .in{max-width:1080px;margin:0 auto;padding:28px max(4vw,18px) 110px}
 .in h1{margin:0 0 18px;font-weight:900;font-size:clamp(40px,7vw,96px);line-height:1.04;letter-spacing:-.055em;color:#fff}
 .lead{max-width:680px;margin:0 0 56px;font-size:18px;line-height:1.6;color:#D9CDBD}
@@ -38,9 +38,9 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-a
 /* 신경망 구조 */
 .arch{display:grid;gap:10px}
 .lay{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start;background:#1A1A1A;border:2px solid #333;border-radius:18px;padding:20px 22px}
-.lay .tag{font-size:13px;color:#FFE45C;line-height:1.5}.lay .tag b{display:block;font-family:'Noto Sans KR',sans-serif;font-size:18px;font-weight:900;color:#fff}
+.lay .tag{font-size:13px;color:#FFE45C;line-height:1.5}.lay .tag b{display:block;font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:18px;font-weight:900;color:#fff}
 .lay p{margin:0;font-size:15px;color:#D9CDBD}
-.lay code,.in td code{font-family:'JetBrains Mono',monospace;font-size:.88em;background:#2E2E2E;color:#FFEEDB;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.lay code,.in td code{font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:.88em;background:#2E2E2E;color:#FFEEDB;padding:1px 6px;border-radius:6px;white-space:nowrap}
 .dn{display:flex;justify-content:center;color:#6E665B;font-size:18px;line-height:1}
 .eq{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#111;color:#CFE0FF;font-size:13px;line-height:1.7;overflow-x:auto;white-space:pre}
 /* 표 */
@@ -48,7 +48,7 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-a
 .tbl th{text-align:left;font-size:12px;font-weight:700;color:#B7AC9E;padding:0 12px 10px 0;border-bottom:2px solid #444}
 .tbl td{padding:12px 12px 12px 0;border-bottom:1px solid #3A3A3A;vertical-align:top;color:#D9CDBD}
 .tbl td:first-child{color:#fff;font-weight:700;white-space:nowrap}
-.tbl td.v{font-family:'JetBrains Mono',monospace;color:#FFE45C;white-space:nowrap}
+.tbl td.v{font-family:'Space Grotesk','Noto Sans KR',sans-serif;color:#FFE45C;white-space:nowrap}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .box{background:#1A1A1A;border:2px solid #333;border-radius:18px;padding:20px 22px}
 .box ul{margin:0;padding:0;list-style:none}.box li{padding:9px 0;border-bottom:1px solid #333;font-size:15px;line-height:1.55;color:#D9CDBD}.box li:last-child{border-bottom:0}
@@ -65,9 +65,9 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-a
 .tag .math{display:block;margin-top:6px;font-family:'Instrument Serif','Noto Serif KR',serif;font-size:30px;line-height:1.15;color:#FFE45C;letter-spacing:.01em}
 .tag .math sup{font-size:.55em;margin-left:1px}
 .what{margin:0 0 10px!important;color:#fff!important;font-weight:700}
-ol.how{margin:0;padding:0 0 0 20px;display:grid;gap:7px}ol.how li{font-size:15px;line-height:1.6;color:#D9CDBD;padding-left:2px}ol.how li::marker{color:#FFE45C;font-family:'JetBrains Mono',monospace;font-size:13px}
+ol.how{margin:0;padding:0 0 0 20px;display:grid;gap:7px}ol.how li{font-size:15px;line-height:1.6;color:#D9CDBD;padding-left:2px}ol.how li::marker{color:#FFE45C;font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:13px}
 ol.how b{color:#fff}
-.ex{display:inline-block;margin-top:2px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#CFE0FF}
+.ex{display:inline-block;margin-top:2px;font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:13px;color:#CFE0FF}
 .learn{display:grid;gap:14px}.sub0{margin:-2px 0 14px;color:#B7AC9E;font-size:15px}
 .box h3{margin-bottom:6px}.note{margin:14px 0 0;font-size:14px;color:#B7AC9E;line-height:1.6}
 @media(max-width:1000px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
@@ -97,18 +97,18 @@ ol.how b{color:#fff}
 .lay{grid-template-columns:170px minmax(0,1fr) 300px!important;align-items:center!important}
 .dia{background:#111;border-radius:14px;padding:16px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px}
 .d-msg{background:#FFEEDB;color:#272727;font-weight:800;border-radius:12px;padding:6px 12px}
-.d-ar{color:#6E665B;font-size:12px;font-family:'JetBrains Mono',monospace}
+.d-ar{color:#6E665B;font-size:12px;font-family:'Space Grotesk','Noto Sans KR',sans-serif}
 .d-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.d-chips i{font-style:normal;background:#2E2E2E;color:#FFEEDB;border-radius:6px;padding:2px 7px;font-size:12px}
 .d-grid{display:grid;grid-template-columns:repeat(16,9px);gap:3px}.d-grid i{width:9px;height:9px;border-radius:2px;background:#2A2A2A}.d-grid i.on{background:#FFE45C}
 .d-vec{display:flex;align-items:flex-end;gap:3px;height:42px}.d-vec i{width:7px;border-radius:2px;background:#4E7BFF}.d-vec.sm{height:30px}.d-vec.sm i{width:6px}
 .d-cap{color:#B7AC9E;font-size:12px}
-.d-dir{align-self:flex-start;color:#FFE45C;font-family:'JetBrains Mono',monospace;font-size:11px}.d-dir.r{align-self:flex-end}
+.d-dir{align-self:flex-start;color:#FFE45C;font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:11px}.d-dir.r{align-self:flex-end}
 .d-conv{width:100%;display:flex;flex-direction:column;gap:4px;padding:8px 10px;background:#B9CADB;border-radius:12px}
 .d-conv span{max-width:70%;padding:3px 9px;border-radius:10px;font-size:12px;font-weight:700;color:#272727;background:#fff}.d-conv .l{align-self:flex-start}.d-conv .r{align-self:flex-end;background:#FDE76E}
 .d-conv .hl{outline:2px solid #004BFA;outline-offset:2px}
 .d-out{display:flex;align-items:center;gap:10px;color:#B7AC9E;font-size:12px}
 .d-q{width:100%;background:#FFEEDB;color:#272727;border-radius:10px;padding:6px 10px;font-weight:800;font-size:13px}.d-q em{font-style:normal;font-size:10px;font-weight:800;background:#272727;color:#FFE45C;border-radius:5px;padding:1px 5px;margin-right:6px;vertical-align:1px}
-.d-gap{font-family:'JetBrains Mono',monospace;font-size:11px;color:#B7AC9E;border-left:2px dashed #555;padding:2px 0 2px 10px;align-self:flex-start;margin-left:18px}
+.d-gap{font-family:'Space Grotesk','Noto Sans KR',sans-serif;font-size:11px;color:#B7AC9E;border-left:2px dashed #555;padding:2px 0 2px 10px;align-self:flex-start;margin-left:18px}
 .d-score{width:100%;display:grid;grid-template-columns:52px 1fr;align-items:center;gap:8px;color:#FFEEDB;font-weight:700;font-size:12px}.d-score b{display:block;height:10px;border-radius:5px;background:#2A2A2A;overflow:hidden}.d-score i{display:block;height:100%;background:#FFE45C;border-radius:5px}
 @media(max-width:1000px){.lay{grid-template-columns:1fr!important}.dia{max-width:360px;width:100%;box-sizing:border-box}}
 </style>
