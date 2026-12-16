@@ -398,3 +398,4 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [design] inside.html 문맥 읽기 그림: '처음부터 · 끝에서부터' 글자 빼고 대화 양옆 화살표만(왼쪽 노랑 ↓, 오른쪽 파랑 ↑).
 - [design] 홈 히어로 배경에 아주 옅은 펄린 노이즈(SVG feTurbulence fractalNoise): 큰 흰 구름으로 군데군데 밝게 + 고운 입자. 이미지 파일 없이 CSS data URI, 화면에 고정(background-attachment:fixed).
 - [design] 히어로 배경 노이즈 되돌림 (Hans 요청, 다른 방식 검토 중).
+- [design] 신뢰 문구 강화(합니다체 단정): 홈 '대화는 한 글자도 이 폰을 떠나지 않습니다', 업로드 창 검은 띠 아래 선언 3줄(외부 AI 안 씀 · 엔진 직접 개발 · 저희도 볼 수 없음), inside.html 맨 위 선언 4개(+ '네트워크 탭에서 직접 확인'). 확인: 분석 시작 집계는 임의 ID만 보냄(stats-monetization.js recordStart). 비행기 모드 분석은 지금 안 됨(분석 워커를 업로드 때 내려받음) → 문구에 넣지 않음. EN · JA 번역 추가.
