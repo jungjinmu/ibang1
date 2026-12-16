@@ -149,6 +149,10 @@ async function instagramThreads(input){
   id,title,entries:(json.length?json:html).sort((a,b)=>a.index-b.index)
  }));
 }
-const api={readChat,readEntry,instagramThreads,crc32,MAX_TEXT};
+/* 카카오톡 모바일 내보내기 ZIP: 사진 · 동영상은 건드리지 않고 .txt · .csv 만 */
+async function kakaoEntries(input){
+ return (await findEntries(input,name=>/\.(?:txt|csv)$/i.test(name)&&!/(?:^|\/)(?:\._|_chat\.txt$)/i.test(name),{allowZip64:true,maxEntries:250000})).filter(e=>!e.name.startsWith('/')&&!e.name.split('/').includes('..'));
+}
+const api={readChat,readEntry,instagramThreads,kakaoEntries,INSTAGRAM,crc32,MAX_TEXT};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatZip=api;
 })(typeof self!=='undefined'?self:this);

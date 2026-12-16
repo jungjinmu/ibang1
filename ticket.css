@@ -314,9 +314,23 @@
 .ti-chat .ibc{margin-top:8px}
 /* 발급 엔진 인포그래픽 (recap-viz.js momentChart) */
 .mv{display:block;width:100%;height:auto;overflow:visible}
-.mv-gap{margin:0 0 10px;font-size:clamp(34px,6vw,48px);font-weight:900;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
 .mv-ends{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 .mv-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px;font-weight:700}
 .mv-key span{display:flex;align-items:center;gap:6px}
 .mv-key i{width:10px;height:10px;border-radius:3px;background:currentColor;opacity:.28}
 .mv-key i.me{background:var(--ti-accent,#F86227);opacity:1}
+.mv-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.mv-kpi span{display:block;font-size:12px;font-weight:700;opacity:.7}
+.mv-kpi b{display:block;margin-top:2px;font-size:clamp(18px,4.6vw,24px);font-weight:900;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;word-break:keep-all}
+.mv-gapline{height:14px}
+.mv-note{margin:14px 0 0;font-size:14px;font-weight:700;line-height:1.55;word-break:keep-all}
+/* 수여 사유 보고서 · 상식 */
+.ti-report{margin:6px 0 0}
+.ti-report>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--ti-line)}
+.ti-report>div:first-child{border-top:0;padding-top:4px}
+.ti-report dt{font-size:13px;font-weight:800;line-height:1.7;color:var(--ti-sub)}
+.ti-report dd{margin:0;font-size:15px;font-weight:500;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:480px){.ti-report>div{grid-template-columns:1fr;gap:2px}}
+.ti-fact{margin:18px 0 0;padding:16px 18px;border-radius:16px;background:#FFE45C;color:#272727}
+.ti-fact b{font-size:13px;font-weight:900}
+.ti-fact p{margin:4px 0 0;font-size:15px;font-weight:600;line-height:1.6;word-break:keep-all}

@@ -3,6 +3,7 @@
    The same numbers always give the same degree, so "상습" on a card is a measurement, not decoration. */
 (function (root) {
   'use strict';
+  const node = typeof module !== 'undefined' && module.exports, REPORT = node ? require('./issue-report') : root.IssueReport, TRIVIA = node ? require('./trivia') : root.Trivia;
   const L = s => s.split(',').map(x => x.trim()).filter(Boolean);
 
   /* ---------- 1. 정도: 숫자가 고르는 앞말 ---------- */
@@ -128,7 +129,7 @@
   const GROUP = {};
   for (const [g, list] of Object.entries({ 사랑: '연애, 짝사랑, 소개팅', 돈: '돈, 주식, 쇼핑, 택시', 학교: '공부, 시험, 과제, 팀플, 수업, 학점, 입시, 학원', 일: '알바, 직장, 취업, 군대', 몸: '다이어트, 운동, 음식, 술, 잠, 커피, 담배, 머리·피부, 고칼로리', 만남: '약속, 지각, 여행, 생일·선물, 버스·지하철, 노래방, 놀기', 화면: '인스타, 릴스, 유튜브, 게임, 덕질, 카톡, 전화, 사진, 폰, AI, 영화·드라마, SNS, 영상', 생활: '가족, 반려동물, 날씨, 자취, 옷, 운세, 스포츠' })) for (const t of L(list)) GROUP[t] = g;
   const CLOSE = {
-    '*': [O('이의 신청은 받지 않는다.'), O('본 문서의 유효기간은 다음 발언까지로 한다.'), O('원본은 이 방에 영구 보존한다.'), O('본인 확인은 생략한다.'), O('추가 발언이 접수되면 2부를 발급한다.'), O('이에 그 사실을 인증한다.'), O('본 기관은 양쪽 입장을 모두 존중한다.'), O('재발급 수수료는 없으며, 재발은 예상된다.'), O('관련 서류는 이것으로 충분하다.'), O('본 건은 별도의 조사 없이 종결한다.')],
+    '*': [O('이의 신청은 받지 않는다.'), O('본 문서의 유효기간은 다음 발언까지로 한다.'), O('원본은 이 방에 영구 보존한다.'), O('본인 확인은 생략한다.'), O('추가 발언이 접수되면 2부를 발급한다.'), O('이에 그 사실을 인증한다.'), O('본 기관은 양쪽 입장을 모두 존중한다.'), O('재발급 수수료는 없으며, 재발은 예상된다.'), O('관련 서류는 이것으로 충분하다.')],
     사랑: [O('마음의 주소 변경은 별도로 신고하여야 한다.'), O('감정의 유효기간은 본 기관 소관이 아니다.'), O('상대방에게는 통보하지 않는다.'), O('두근거림은 측정 단위가 없어 기재하지 않는다.')],
     돈: [O('통장의 의견은 접수되지 않았다.'), O('영수증은 첨부하지 않아도 된다.'), O('잔액은 본인만 열람할 수 있다.'), O('카드사에는 감사장이 별도로 발송된다.'), O('정책 효과는 다음 명세서에서 확인할 수 있다.')],
     학교: [O('교재는 새것에 가까운 상태로 확인되었다.'), O('본 문서는 출석으로 인정되지 않는다.'), O('학업 성취도는 별도로 공개하지 않는다.'), O('책상은 계속 비워 두기로 하였다.'), O('다음 학기에도 같은 양식을 사용한다.')],
@@ -143,20 +144,11 @@
     유행어: [O('저작권은 본인에게 있다.'), O('무단 사용 시 이 방에서 금방 들통난다.'), O('맞춤법 검사기는 자문을 사양하였다.'), O('후대에 전승할 의무는 없다.')],
     폭주: [O('자판의 상태는 확인하지 않았다.'), O('다음 발언은 물 한 잔 이후로 권고한다.'), O('청중의 기립 여부는 확인되지 않는다.'), O('회의록은 별책으로 보관한다.')]
   };
-  /* 기기 안에서만 보이는 수여 사유: 인용이 농담을 하므로 설명하지 않음 */
-  const CITE = {
-    들킴: ['{Q1}. {gap} 뒤, {Q2}.', '{Q1} 그리고 {gap} 뒤 {Q2}. 두 건 모두 접수하였다.', '{first} {Q1}. {last} {Q2}. 이상 원문 그대로이다.', '{Q1}에서 {Q2}까지 걸린 시간은 {gap}이다.'],
-    상습: ['{Q1}, {Q2}, {Q3}. {d}일 동안 {n}일에 걸쳐 접수되었다.', '{first} {Q1}부터 {last} {Q4}까지. 중간 기록은 별첨한다.', '{Q1:로} 시작된 기록은 {n}일째 {Q4}에 이르렀다.'],
-    잠수: ['{d}일 만의 첫마디는 {Q1:였다}.', '{n}개의 메시지가 지나간 뒤 도착한 말: {Q1}.', '{Q0:라는} 말을 남기고 사라져 {d}일 뒤 {Q1:로} 돌아왔다.'],
-    무시당함: ['{Q1}. 응답 없음. {gap} 뒤 {Q2}. 응답 없음.', '{Q1}에서 {Q2}까지 {gap}. 그 사이 다른 이야기 {m}개가 오갔다.'],
-    유행어: ['{W}. 본인 {n}번, 나머지 전원 {m}번.', '{W}의 실제 사용 예: {Q1}, {Q2}.', '{W:은} 이 방에서 {n}번 사용되었다. 원작자 확인을 마쳤다.'],
-    폭주: ['{Q1:로} 시작해 {n}개 뒤 {Q2:로} 끝났다.', '첫마디 {Q1}. 마지막 말 {Q2}. 그 사이 {n}개.']
-  };
   const ISSUER = { 들킴: L('대화징계위원회, 말빚청산사무소, 디지털기록관리청, 대화취향조사원'), 상습: L('채팅질병관리청, 디지털기록관리청, 대화취향조사원'), 잠수: L('단톡방 인사처, 읽씹피해자연대, 디지털기록관리청'), 무시당함: L('읽씹피해자연대, 단톡방 인사처'), 유행어: L('국립채팅언어원, ㅋㅋ학회'), 폭주: L('새벽대화보존회, 국립채팅언어원, 디지털기록관리청') };
   const CRIT = { 들킴: '한 사람이 남긴 두 발언과 그 사이 시간', 상습: '같은 취지의 발언이 서로 다른 4일 이상 확인', 잠수: '5일 이상 부재, 그 사이 다른 참여자의 메시지 80개 이상', 무시당함: '같은 요청을 반복하는 동안 다른 이야기가 이어진 기록', 유행어: '방 안 사용량의 60% 이상을 한 사람이 차지한 표현', 폭주: '한 시간 반 동안 평소 하루의 3배 이상 발언' };
 
   /* ---------- 4. 채우기 ---------- */
-  const FINAL = { 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'], 로: ['으로', '로'], 라는: ['이라는', '라는'], 였다: ['이었다', '였다'] };
+  const FINAL = { 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'], 로: ['으로', '로'], 라는: ['이라는', '라는'], 였다: ['이었다', '였다'], 라고: ['이라고', '라고'], 이다: ['이다', '이다'], 에: ['에', '에'] };
   function josa(word, j) {
     const c = Array.from(String(word).replace(/[^가-힣0-9A-Za-z]/gu, '')).pop() || '', code = c.charCodeAt(0);
     let fin = 0;
@@ -177,6 +169,8 @@
   /* 이름 후보를 좋은 순서로: 주제 전용 → 공통, 각각 정도 앞말 붙인 것과 안 붙인 것 */
   function names(m, seed) {
     const tier = tierOf(m.family, m.degree), words = DEGREE[m.family][tier][1], v = Object.assign({ G: words[seed % words.length] }, m.vars), out = [];
+    /* 올해의: 방에서 그 종류 1등인 카드에만. 숫자가 들어간 이름에는 붙이지 않음 */
+    if (m.year) for (const list of coresFor(m)) for (let i = 0; i < list.length; i++) { const x = list[((seed >>> 4) + i) % list.length].replace(/^!/, ''); if (!/\{/.test(x)) out.push({ core: x, name: '올해의 ' + x }); }
     coresFor(m).forEach((list, k) => {
       const at = list.length ? (seed >>> (3 + k * 7)) % list.length : 0;
       for (let i = 0; i < list.length; i++) {
@@ -207,9 +201,11 @@
     const closeList = m.family === '들킴' ? [...(CLOSE[GROUP[m.topic]] || []), ...CLOSE['*']] : [...CLOSE[m.family], ...CLOSE['*']];
     const close = pick(closeList, v, seed >>> 3, used.line, unit);
     if (!open || !close) return null;
-    const cites = CITE[m.family].filter(t => ready(t, Object.assign({}, v, m.quotes))), issuers = ISSUER[m.family];
-    return { name: choice.name, core: choice.core, copy: fill(open.t, v) + ' ' + fill(close.t, v), cite: (cites.length ? fill(cites[(seed >>> 9) % cites.length], Object.assign({}, v, m.quotes)) + ' ' : '') + fill(close.t, v),
-      issuer: issuers[(seed >>> 11) % issuers.length], crit: CRIT[m.family], codes: { name: [code(choice.core)], line: [code(open.t), code(close.t)] } };
+    const issuers = ISSUER[m.family], rep = REPORT.write(m, seed ^ 0x5bd1e995, used.line, { fill, code, josa }), end = fill(close.t, v);
+    rep.report[rep.report.length - 1].t += ' ' + end;
+    const fact = TRIVIA.pick(m.topic || m.kind, m.family, seed >>> 6, used.line, code);
+    return { name: choice.name, core: choice.core, copy: [fill(open.t, v), rep.facts[0], end].filter(Boolean).join(' '), report: rep.report, fact,
+      issuer: issuers[(seed >>> 11) % issuers.length], crit: CRIT[m.family], codes: { name: [code(choice.core)], line: [code(open.t), code(close.t), ...rep.codes, ...(fact ? [code(fact)] : [])] } };
   }
   function count() {
     const cores = new Set(), lines = new Set(); let named = 0;
@@ -219,8 +215,8 @@
     let cards = 0; const shapes = Object.entries(CAUGHT);
     for (const [, S] of shapes) for (const [t, s] of Object.entries(S)) cards += L(s).length * OPEN.들킴.length * (CLOSE['*'].length + (CLOSE[GROUP[t]] || []).length);
     for (const [f, S] of Object.entries(CORES)) { const deg = DEGREE[f].reduce((a, d) => a + d[1].length, 0); for (const s of Object.values(S)) cards += L(s).length * deg * OPEN[f].length * (CLOSE['*'].length + CLOSE[f].length); }
-    return { cores: cores.size, names: shapes.reduce((a, [, S]) => a + Object.values(S).reduce((b, s) => b + L(s).length, 0), 0) + named, lines: lines.size, cards };
+    return { ...REPORT.count(), trivia: TRIVIA.count(), cores: cores.size, names: shapes.reduce((a, [, S]) => a + Object.values(S).reduce((b, s) => b + L(s).length, 0), 0) + named, lines: lines.size, cards };
   }
-  const api = { write, names, tierOf, josa, fill, code, fnv, count, groupOf: t => GROUP[t] || '', DEGREE, CAUGHT, CORES, OPEN, CLOSE, CITE };
+  const api = { conceptName: REPORT.conceptName, write, names, tierOf, josa, fill, code, fnv, count, groupOf: t => GROUP[t] || '', DEGREE, CAUGHT, CORES, OPEN, CLOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.IssueText = api;
 })(typeof self !== 'undefined' ? self : globalThis);

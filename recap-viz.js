@@ -75,25 +75,28 @@
   /* 발급 엔진이 잰 숫자만 그림 (viz). 장식용 모양은 없음 */
   function momentChart(id, detail) {
     const v = detail.viz, story = window.SceneAwards?.labels[detail.sceneType]; if (!v || !story) return '';
-    const A = 'var(--ti-accent,#F86227)', ends = (a, b) => '<div class="mv-ends"><span>' + escape(a) + '</span><span>' + escape(b) + '</span></div>';
+    const A = 'var(--ti-accent,#F86227)', ends = (a, b) => '<div class="mv-ends"><span>' + a + '</span><span>' + b + '</span></div>';
     const svg = (w, h, inner, alt) => '<svg class="mv" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' + escape(alt) + '">' + inner + '</svg>';
-    const bars = (list, hot) => { const max = Math.max(1, ...list), w = 320 / list.length; return list.map((n, i) => '<rect x="' + (i * w + 1.5).toFixed(1) + '" y="' + (84 - n / max * 76).toFixed(1) + '" width="' + (w - 3).toFixed(1) + '" height="' + Math.max(n ? 3 : 0, n / max * 76).toFixed(1) + '" rx="2" fill="' + (hot && n === max ? A : 'currentColor') + '" opacity="' + (hot && n === max ? 1 : hot ? .55 : .28) + '"/>').join(''); };
+    const peak = list => list.indexOf(Math.max(...list)), tag = (x, text) => '<text x="' + Math.max(14, Math.min(306, x)).toFixed(1) + '" y="10" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">' + escape(text) + '</text>';
+    /* 막대: 가장 높은 칸에 숫자를 적고 색을 줌 */
+    const plot = (list, low) => { const max = Math.max(1, ...list), w = 320 / list.length, top = peak(list); return tag((top + .5) * w, list[top]) + list.map((n, i) => '<rect x="' + (i * w + 1.5).toFixed(1) + '" y="' + (104 - n / max * 88).toFixed(1) + '" width="' + (w - 3).toFixed(1) + '" height="' + (n ? Math.max(3, n / max * 88) : 0).toFixed(1) + '" rx="2" fill="' + (i === top ? A : 'currentColor') + '" opacity="' + (i === top ? 1 : low) + '"/>').join(''); };
     let html = '';
-    if (v.t === 'two') html = '<div class="mv-gap">' + escape(v.g) + '</div>' + svg(320, 26, '<line x1="10" x2="310" y1="13" y2="13" stroke="currentColor" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" opacity=".5"/><circle cx="10" cy="13" r="9" fill="currentColor"/><circle cx="310" cy="13" r="9" fill="' + A + '"/>', v.g) + ends(v.a, v.b);
-    else if (v.t === 'gap') {
-      const marks = (v.p || []).map(p => '<circle cx="' + (7 + p * 306).toFixed(1) + '" cy="96" r="6" fill="' + A + '"/>').join('');
-      html = svg(320, 106, bars(v.v) + '<line x1="4" x2="316" y1="96" y2="96" stroke="' + A + '" stroke-width="3" stroke-linecap="round"/>' + (v.p ? marks : '<circle cx="7" cy="96" r="6" fill="' + A + '"/><circle cx="313" cy="96" r="6" fill="' + A + '"/>'), '다른 사람들의 메시지와 본인 기록') + ends(v.a, v.b) +
-        '<div class="mv-key"><span><i></i>' + label('다른 참여자') + '</span><span><i class="me"></i>' + label('본인') + '</span></div>';
-    } else if (v.t === 'days') {
-      const on = new Set(v.v), from = Math.floor(v.v[0] / 7), to = Math.max(from + 12, Math.floor(v.v[v.v.length - 1] / 7)), n = to - from + 1, w = 320 / n, size = Math.min(w - 1.2, 14); let cells = '';
-      for (let k = 0; k < n; k++) for (let d = 0; d < 7; d++) { const day = (from + k) * 7 + d, hit = on.has(day); cells += '<rect x="' + (k * w).toFixed(1) + '" y="' + (d * (size + 2)).toFixed(1) + '" width="' + size.toFixed(1) + '" height="' + size.toFixed(1) + '" rx="' + Math.min(3, size / 4).toFixed(1) + '" fill="' + (hit ? A : 'currentColor') + '" opacity="' + (hit ? 1 : .13) + '"/>'; }
-      const name = d => { const x = new Date(Date.UTC(2026, 0, 1 + d)); return (x.getUTCMonth() + 1) + '월 ' + x.getUTCDate() + '일'; };
-      html = svg(320, Math.ceil(7 * (size + 2)), cells, on.size + '일') + ends(name(v.v[0]), name(v.v[v.v.length - 1]));
+    if (v.t === 'two') html = svg(320, 126, plot(v.v, .28) + '<line x1="8" x2="312" y1="116" y2="116" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" opacity=".5"/><circle cx="8" cy="116" r="8" fill="currentColor"/><circle cx="312" cy="116" r="8" fill="' + A + '"/>', '두 발언 사이의 방 전체 메시지') + ends(label('첫 발언') + ' ' + v.a, label('다음 발언') + ' ' + v.b);
+    else if (v.t === 'gap') html = svg(320, 126, plot(v.v, .28) + '<line x1="4" x2="316" y1="116" y2="116" stroke="' + A + '" stroke-width="3" stroke-linecap="round"/>' + (v.p || [0, 1]).map(p => '<circle cx="' + (8 + p * 304).toFixed(1) + '" cy="116" r="7" fill="' + A + '"/>').join(''), '다른 사람들의 메시지와 본인 기록') + ends(v.a, v.b) +
+        '<div class="mv-key"><span><i></i>' + label('다른 참여자의 메시지') + '</span><span><i class="me"></i>' + label(v.p ? '본인의 요청' : '본인의 침묵') + '</span></div>';
+    else if (v.t === 'days') {
+      const on = new Set(v.v), from = Math.floor(v.v[0] / 7), to = Math.max(from + 12, Math.floor(v.v[v.v.length - 1] / 7)), n = to - from + 1, w = 320 / n, size = Math.min(w - 1.2, 16); let cells = '', last = -1, lastX = -40;
+      const at = d => new Date(Date.UTC(2026, 0, 1 + d)), name = d => (at(d).getUTCMonth() + 1) + '월 ' + at(d).getUTCDate() + '일';
+      for (let k = 0; k < n; k++) { const mo = at((from + k) * 7).getUTCMonth(); if (mo !== last) { last = mo; if (k * w - lastX >= 26 && k * w < 300) { lastX = k * w; cells += '<text x="' + lastX.toFixed(1) + '" y="10" font-size="11" font-weight="800" fill="currentColor" opacity=".7">' + (mo + 1) + '월</text>'; } }
+        for (let d = 0; d < 7; d++) { const hit = on.has((from + k) * 7 + d); cells += '<rect x="' + (k * w).toFixed(1) + '" y="' + (18 + d * (size + 2)).toFixed(1) + '" width="' + size.toFixed(1) + '" height="' + size.toFixed(1) + '" rx="' + Math.min(3, size / 4).toFixed(1) + '" fill="' + (hit ? A : 'currentColor') + '" opacity="' + (hit ? 1 : .13) + '"/>'; } }
+      html = svg(320, Math.ceil(18 + 7 * (size + 2)), cells, on.size + '일') + ends(label('첫 발언') + ' ' + name(v.v[0]), label('최근 발언') + ' ' + name(v.v[v.v.length - 1]));
     } else if (v.t === 'share') {
-      const all = v.v[0] + v.v[1], pct = v.v[0] / all * 100;
-      html = svg(320, 30, '<rect width="320" height="30" rx="6" fill="currentColor" opacity=".2"/><rect width="' + (pct * 3.2).toFixed(1) + '" height="30" rx="6" fill="' + A + '"/>', Math.round(pct) + '%') +
-        '<div class="mv-key"><span><i class="me"></i>' + label('본인') + ' ' + v.v[0] + '</span><span><i></i>' + label('다른 참여자') + ' ' + v.v[1] + '</span></div>';
-    } else if (v.t === 'burst') html = svg(320, 86, bars(v.v, true), '5분마다 보낸 메시지') + ends(v.a, v.b);
+      const all = v.v[0] + v.v[1], pct = v.v[0] / all * 100, m = v.m || [], used = m.map((x, i) => x ? i : -1).filter(i => i >= 0);
+      html = svg(320, 34, '<rect width="320" height="34" rx="7" fill="currentColor" opacity=".2"/><rect width="' + (pct * 3.2).toFixed(1) + '" height="34" rx="7" fill="' + A + '"/><text x="12" y="23" font-size="15" font-weight="900" fill="#fff">' + Math.round(pct) + '%</text>', Math.round(pct) + '%') +
+        '<div class="mv-key"><span><i class="me"></i>' + label('본인') + ' ' + v.v[0] + '</span><span><i></i>' + label('다른 참여자') + ' ' + v.v[1] + '</span></div>' + (used.length > 1 ? '<div class="mv-gapline"></div>' + svg(320, 108, plot(m, .5), '월별 사용 횟수') + ends('1월', '12월') : '');
+    } else if (v.t === 'burst') html = svg(320, 106, plot(v.v, .5), '5분마다 보낸 메시지') + ends(label('시작') + ' ' + v.a, label('90분 뒤') + ' ' + v.b);
+    if (html && v.kpi) html = '<div class="mv-kpi">' + v.kpi.map(([k, x]) => '<div><span>' + label(k) + '</span><b>' + escape(x) + '</b></div>').join('') + '</div>' + html;
+    if (html && v.note) html += '<p class="mv-note">' + escape(v.note) + '</p>';
     return html ? figure(id, story[0], html) : '';
   }
 

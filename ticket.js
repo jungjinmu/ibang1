@@ -339,7 +339,8 @@
     opt = opt || {}; var d = o.detail || {}, type = DOCS[o.type] ? o.type : '인증서', dc = DOCS[type], sc = Number(d.score), has = isFinite(sc) && d.score != null;
     var recap = /^C\d{2,3}$/.test(o.rid || '') && IB.recapChart;
     var stats = recap ? (o.stats || []) : (o.stats || []).slice(0, 4);
-    var moreStats = recap && IB.recapStatRows ? IB.recapStatRows(stats, d) : stats;
+    /* 그림 위에 숫자 세 개(kpi)를 이미 보여 준 카드는 통계자료를 되풀이하지 않음 */
+    var moreStats = d.viz && d.viz.kpi ? [] : recap && IB.recapStatRows ? IB.recapStatRows(stats, d) : stats;
     return '<div class="ti ti-' + SHAPE[type] + (recap ? ' ti-recap' : '') + '" style="--ink:' + INK[type] + '">' +
       '<div class="ti-hd">' + (o.issuer && IB.issuerBadge ? '<span class="ti-badge">' + IB.issuerBadge(o.issuer, 56) + '</span>' : '') +
         '<span class="ti-org"><b>' + esc(o.issuerName || C(o.issuer || '')) + '</b><span>' + esc(T(dc.name.replace(/ /g, ''))) + (IB.issuerTag && o.issuer ? ' · ' + esc(IB.issuerTag(o.issuer)) : '') + '</span></span>' +
@@ -347,11 +348,13 @@
       '<h2 class="ti-title">' + esc(displayedTitle(o)) + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
       (recap ? recap(o.rid, stats, d) : '') +
-      (o.copy || d.privateCopy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') +
+      (d.report ? '<h3 class="recap-label">' + T('수여 사유') + '</h3><dl class="ti-report" data-snap-hide>' + d.report.map(function (r) { return '<div><dt>' + esc(T(r.h)) + '</dt><dd>' + esc(r.t) + '</dd></div>'; }).join('') + '</dl>' :
+        o.copy || d.privateCopy ? (recap ? '<h3 class="recap-label">' + T('수여 사유') + '</h3>' : '') +
         '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
       (recap ? quoteSection(d.quotes,d.sceneType,o.name) : (VIZ[type] || bigNum)(o)) +
       (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') :
         moreStats.length ? (recap ? '<h3 class="recap-label">' + T('통계자료') + '</h3>' : '') + '<div class="ti-stats">' + moreStats.map(function (s) { return '<div' + (recap && /날짜$|^(첫|마지막) 사용일$/.test(s[0]) ? ' class="ti-stat-date"' : '') + '><span>' + esc(recap ? T(s[0]) : s[0]) + '</span><b' + (recap ? '' : ' data-count') + '>' + esc(s[1]) + '</b></div>'; }).join('') + '</div>' : '') +
+      (d.fact ? '<aside class="ti-fact"><b>' + T('알면 좋은 상식') + '</b><p>' + esc(d.fact) + '</p></aside>' : '') +
       (d.crit ? '<div class="ti-crit"><span>' + T(recap ? '판단기준' : '발급 기준') + '</span>' + esc(d.crit) + '</div>' : '') +
       (recap ? '' : '<div class="ti-more">' + streak(d) + compose(d, sc, has) + '</div>') +
       (d.est ? '<p class="ti-est">' + esc(d.est) + '</p>' : '') +
