@@ -13,7 +13,7 @@ window.IB = Object.assign(window.IB || {}, {
       '<div class="s"><span>이방뭐야 발급</span><b>#' + o.serial.toLocaleString('ko-KR') + '</b></div></div>';
   },
   /* 맥락 신경망(ctx-model.bin)이 사이트에 들어가면 true 로. 홈 · 업로드 창의 보안 문구가 신경망 문장으로 바뀜 */
-  contextModel: false,
+  contextModel: true,
   isProductionSite: function(url=location){
     return url.origin==='https://thisbang.com'||(url.origin==='https://knmseo.github.io'&&url.pathname.startsWith('/ibang/'));
   },
