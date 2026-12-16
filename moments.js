@@ -1,0 +1,258 @@
+/* Issuing pipeline: rules find moments → a small model scores them → up to 5 per person are named and worded.
+   Runs on the device. Public fields (name, copy, stats, viz) never contain chat text; quotes and citations stay local. */
+(function (root) {
+  'use strict';
+  const node = typeof module !== 'undefined' && module.exports;
+  const D = node ? require('./moment-rules') : root.MomentRules, MODEL = node ? require('./moment-model') : root.MomentModel, TEXT = node ? require('./issue-text') : root.IssueText;
+  const X = s => new RegExp(s, 'u'), BASE = Date.UTC(2026, 0, 1), DAY = 1440;
+  const R = { no: X(D.no), bad: X(D.bad), priv: X(D.priv), neg: X(D.neg), o2: X(D.o2), broke: X(D.broke), spend: X(D.spend), badev: X(D.badev), pos: X(D.pos), ot: X(D.ot), bad0: X(D.bad0), ask: X(D.ask), me: X(D.me), hi: X(D.hi), bday: X(D.bday), low: X(D.low) };
+  const TOP = Object.entries(D.top).map(([k, p]) => [k, X(p)]);
+  const SHAPES = D.shapes.map(([k, a, b, lo, hi, neg]) => ({ k, a: X(a), b: X(b), lo: lo * 60, hi: hi * 60, neg }));
+  const DEN = D.den.map(([t, a, b]) => [t, X(a), X(b)]), ADV = D.adv.map(([t, a, b]) => [t, X(a), b && X(b)]);
+  const THEMES = D.themes.map(([k, say, p, v]) => ({ k, say, re: X(p), v }));
+  const KB = { words: new Map(Object.entries(D.kb.words)), expr: Object.entries(D.kb.expr).map(([k, p]) => [k, X(p)]), violate: D.kb.violate, p: Object.fromEntries(Object.entries(D.kb.p).map(([k, p]) => [k, X(p)])), ng: X(D.kb.ng), ot: X(D.kb.ot) };
+  const TAIL = /^(?:이|가|은|는|을|를|도|만|에|에서|이랑|랑|로|으로|까지|부터|나|이나|의|나도|이라|라|집|좀|한잔|한판|ㄱ+|고|하\S*|해\S*|했\S*|함|할\S*|한\S*|먹\S*|마\S*|사\S*|샀\S*|시\S*|땡\S*|끊\S*|접\S*|타\S*|탔\S*|보\S*|봤\S*|볼\S*|가\S*|갔\S*|갈\S*|ㅋ+|ㅠ+)?$/u;
+  const OWN = new Map(Object.entries(D.own));
+  const INVITE = /(?:할|갈|볼|놀|먹을|마실|살) ?사람|놀아줘|심심|(?:^|\s)ㄱ\?|[하가먹보]자$|할래\??$|갈래\??$|ㄱㄱ\?|오세요|모집|구함|구해요|배고프|배고파|졸려|만나자/u;
+  const START = /(?:할|갈|볼|놀|먹을|마실|살) ?사람|놀아줘|심심|ㄱ\?|할래|갈래|ㄱㄱ\?|오세요|모집|구함|구해요|들어와|하자$|가자$|해볼까|할까\??$/u;
+  const END = /안 ?(?:켜|됨|돼|되|나와|들어|해|할)|못 ?|나가[졌짐]|아무도|없(?:냐|네|음|어)|포기|자야|잔다|담에|다음에|귀찮|ㅠ|망|걍 |결국|끝|그냥|혼자|내일 ?하/u;
+  const CALL = ['심심', '배고', '졸려', '놀아', '배그', '롤', '술', '밥', '피방', '축구', '볼링', '영화', '노래방', '마크', '발로'];
+  const WHY = { 그만둠: '그만두겠다고 해놓고 다시 함', 싫다면서: '싫다고 해놓고 계속함', 계획: '하겠다고 해놓고 안 함', '긍정 해석': '안 좋은 상황을 억지로 좋게 봄', 부정: '아니라고 해놓고 스스로 증명함', 조언: '남에게 조언해 놓고 본인은 반대로 함', '남 욕': '남을 흉봐 놓고 본인도 똑같이 함', 마지막: '마지막이라고 해놓고 또 함', '돈 없음': '돈 없다고 해놓고 돈을 씀',
+    부탁: '사라졌다 돌아와서 부탁부터 함', 인사: '사라졌다 돌아와서 태연하게 인사함', 참견: '사라졌다 돌아오자마자 끼어듦', 기타: '한참 사라졌다가 뜬금없는 말로 돌아옴' };
+  /* 상식 사전의 관계 → 이름에 쓸 틀과 주제 */
+  const KBSHAPE = { 금주: ['그만둠', '술'], 금연: ['그만둠', '담배'], '게임 끊기': ['그만둠', '게임'], 'SNS 끊기': ['그만둠', '인스타'], '다이어트 → 먹음': ['이탈', '고칼로리'], '다이어트 → 술': ['이탈', '고칼로리'], '절약 → 지출': ['돈 없음', '돈'], '절약 → 비싼 것': ['돈 없음', '쇼핑'], '절약 → 술': ['돈 없음', '술'], '절약 → 외식': ['돈 없음', '음식'],
+    '공부 → 게임': ['이탈', '게임'], '공부 → SNS': ['이탈', 'SNS'], '공부 → 영상': ['이탈', '영상'], '공부 → 놀기': ['이탈', '놀기'], '공부 → 술': ['이탈', '술'], '주식 끊기': ['그만둠', '주식'], '운동 → 포기': ['이탈', '운동'], '운동 → 먹음': ['이탈', '고칼로리'], '카페인 끊기': ['그만둠', '커피'], '솔로 선언 → 연애': ['이탈', '연애'], '야식 끊기': ['그만둠', '음식'] };
+
+  /* ---------- 점수 모델 ---------- */
+  const W = {};
+  for (const k of ['funny', 'sense']) { const s = typeof atob === 'function' ? atob(MODEL[k].w) : Buffer.from(MODEL[k].w, 'base64').toString('latin1'), a = new Int8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); W[k] = a; }
+  const MASK = (1 << MODEL.bits) - 1;
+  const hash = (s, h = 0x811c9dc5) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
+  const QSEED = hash('q');
+  function logits(head, quotes) {
+    const tf = new Map();
+    for (const word of quotes.join(' ').split(/\s+/)) {
+      if (!word) continue; const a = [' ', ...word, ' '];
+      for (let n = 1; n <= 4; n++) for (let i = 0; i + n <= a.length; i++) { if (n === 1 && a[i] === ' ') continue; const g = a.slice(i, i + n).join(''); tf.set(g, (tf.get(g) || 0) + 1); }
+    }
+    const v = new Map(); for (const [g, n] of tf) { const b = hash(g, QSEED) & MASK; v.set(b, (v.get(b) || 0) + 1 + Math.log(n)); }
+    let norm = 0; for (const x of v.values()) norm += x * x; norm = Math.sqrt(norm) || 1;
+    const r = {};
+    for (const k of ['funny', 'sense']) { let z = 0; for (const [b, x] of v) z += W[k][b] * x / norm; for (const h of head) if (h) z += W[k][hash('h' + h) & MASK] * .4; r[k] = z * MODEL[k].s + MODEL[k].b; }
+    return r;
+  }
+  const sig = z => 1 / (1 + Math.exp(-z));
+  /* 합격선. 사람과 함께 판정한 순간 3,146개에서 고름. 폭주 · 무시당함은 사례가 적어 규칙 조건을 더 좁힘 */
+  const GATE = { 들킴: { funny: .3, sense: .5 }, 상습: { funny: .3, sense: .5 }, 유행어: { funny: .4, sense: 0 }, 잠수: { funny: .6, sense: 0 }, 무시당함: { funny: .3, sense: 0 }, 폭주: { funny: .55, sense: 0 } };
+  /* 종류마다 점수의 뜻이 달라서, 실제로 웃겼던 비율로 맞춤 */
+  const CAL = { 들킴: [.10, .75], 상습: [.30, .45], 유행어: [.20, .5], 잠수: [.05, .36], 무시당함: [.15, .1], 폭주: [.05, .5] };
+
+  /* 누가 봐도 어긋난 두 말은 점수가 낮아도 통과. 판정한 순간들에서 이 꼴은 14개 중 13개가 웃김 (표본이 작음) */
+  const SURE = { 그만둠: [/(?:끊는다|끊을 ?(?:거|래|게)|끊었|끊어야|끊음|접는다|접을 ?(?:거|래|게)|접었|접음|은퇴|지웠|지움|삭제했)/u, /(?:(?<![ㄱ-ㅎ])ㄱㄱ?$|[가하먹마보]자|마시자|땡[기긴김]|[하먹마]고 ?싶|마시고 ?싶|하러|먹으러|마시러|는 ?중|마심|한 ?판|한잔)/u],
+    계획: [/(?:부터 |이제 |오늘은 |꼭 |진짜 ).{0,12}(?:한다|할 ?거|할게|해야|시작|간다|갈 ?거|가야|뺀다|뺄)|시작한다|부터 ?시작/u, /(?:안 ?(?:했|갔)|하기 ?싫|가기 ?싫|하나도 ?안|못 ?(?:했|갔))/u],
+    조언: [/^(?:.{0,12} )?(?:공부 ?(?:해라|하셈|해$)|술.{0,4}적당히|일찍 ?자(?:라|셈))/u, /(?:하기 ?싫|안 ?잤|못 ?잤|마시|소주|한잔)/u] };
+  const MAYBE = /면$|면 |라고|라며|했던|어제|예전|\?|너 |니가|형 |애들|걔|쟤|[가-힣]{2,3}(?:야|아) /u;
+  const TOPRE = new Map(TOP);
+  const sure = (shape, topic, a, b) => { const r = SURE[shape], t = TOPRE.get(topic); return !!r && !!t && t.test(a) && (t.test(b) || shape === '조언') && r[0].test(a) && r[1].test(b) && !MAYBE.test(a) && !MAYBE.test(b); };
+
+  const span = m => m < 60 ? Math.max(1, Math.round(m)) + '분' : m < DAY ? Math.round(m / 60) + '시간' : Math.round(m / DAY) + '일';
+  const dayOf = m => Math.floor(m.t / DAY), num = n => new Intl.NumberFormat('ko-KR').format(n);
+  const dateLabel = m => { const d = new Date(BASE + m.t * 60000); return (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일'; };
+  const pad = n => String(n).padStart(2, '0');
+  const stampOf = m => { const d = new Date(BASE + m.t * 60000 + (m.second || 0) * 1000); return pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ':' + pad(d.getUTCSeconds()); };
+  const clock = m => pad(Math.floor(m.t % DAY / 60)) + ':' + pad(Math.floor(m.t % 60));
+  const timeOf = m => m.t + (Number.isInteger(m.second) ? m.second / 60 : 0);
+
+  /* ---------- 1. 규칙으로 후보 찾기 ---------- */
+  function find(chat, { deadline = Infinity, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) } = {}) {
+    const out = [], late = () => now() >= deadline;
+    const names = new Set();
+    for (const p of chat.people) { const n = String(p).trim(); for (const w of [n, ...n.split(/[\s/_·()-]+/u)]) { if (w.length >= 2) names.add(w); if (/^[가-힣]{3}$/u.test(w)) names.add(w.slice(1)); } }
+    const nameRe = names.size ? new RegExp([...names].sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gu') : null;
+    const clean = t => { t = t.replace(/https?:\/\/\S+/g, '[링크]').replace(/[\w.+-]+@[\w-]+\.\w+/g, '[메일]').replace(/\d[\d\- ]{6,}\d/g, '[번호]').replace(/@\S+/g, '@○○'); if (nameRe) t = t.replace(nameRe, '○○'); return Array.from(t.replace(/(○○){2,}/g, '○○')).slice(0, 90).join(''); };
+    // 글이 있는 메시지만. row = 원래 위치
+    const M = [];
+    for (let i = 0; i < chat.msgs.length; i++) { const m = chat.msgs[i]; if (m.type !== 'text' || !m.text) continue; const x = m.text.trim(); if (!x || R.no.test(x) || /선물 ?받(?:기|으러)|지금 바로 .{0,12}가기/u.test(x)) continue; M.push({ a: m.a, t: timeOf(m), x, row: i, m }); }
+    const N = M.length; if (N < 100) return out;
+    const mine = new Map(), at = new Int32Array(N); for (let i = 0; i < N; i++) { const a = M[i].a; if (!mine.has(a)) mine.set(a, []); at[i] = mine.get(a).length; mine.get(a).push(i); }
+    const people = [...mine].filter(([, l]) => l.length >= 10).length, group = people > 2;
+    const closed = new Map(), GRAVE = /죽어 ?버리고 ?싶|자해|뛰어내리|목숨/u,
+      hush = i => { let v = closed.get(i); if (v === undefined) closed.set(i, v = R.bad.test(M[i].x) || R.priv.test(M[i].x) || GRAVE.test(M[i].x)); return v; };
+    const near = (i, n = 5) => { for (let j = Math.max(0, i - n); j <= Math.min(N - 1, i + n); j++) if (hush(j)) return true; return false; };
+    const inline = i => '「' + Array.from(M[i].x.replace(/\s+/g, ' ').replace(/[「」]/g, '').replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d[\d\- ]{7,}\d/g, '[가림]')).slice(0, 40).join('') + '」';
+    const quote = (i, role) => ({ role, who: chat.people[M[i].a] || '', text: Array.from(M[i].x.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d[\d\- ]{7,}\d/g, '[가림]')).slice(0, 140).join(''), at: stampOf(M[i].m) });
+    const G = (a, b) => M[b].t - M[a].t;
+    function emit(o, head, idx, roles) {
+      const z = logits(head, idx.map(i => clean(M[i].x))), plain = o.family === '들킴' && sure(o.shape, o.topic, M[idx[0]].x, M[idx[1]].x), f = plain ? Math.max(.7, sig(z.funny)) : sig(z.funny), s = sig(z.sense), g = GATE[o.family], c = CAL[o.family];
+      if (f < g.funny || (!plain && s < g.sense)) return false;
+      out.push(Object.assign(o, { target: M[idx[o.own ?? 0]].a, funny: f, sense: s, score: c[0] + c[1] * f, rows: [...new Set(idx.map(i => M[i].row))], quotes: idx.map((i, k) => quote(i, roles[k])) }));
+      return true;
+    }
+
+    /* 잠수 */
+    if (group) for (const [, I] of mine) {
+      if (I.length < 8 || late()) continue;
+      for (let k = 1; k < I.length; k++) {
+        const a = I[k - 1], b = I[k], d = G(a, b) / DAY, o = b - a - 1; if (d < 5 || o < 80) continue;
+        const q = []; for (let j = b; j < N && j < b + 10 && q.length < 4; j++) if (M[j].a === M[b].a && G(b, j) < 6) q.push(j);
+        const t = q.find(j => !R.low.test(M[j].x) && M[j].x.length >= 3 && M[j].x.length <= 40); if (t === undefined || q.some(j => R.bday.test(M[j].x)) || near(t)) continue;
+        const kind = R.ask.test(M[t].x) ? '부탁' : R.hi.test(M[t].x) ? '인사' : R.me.test(M[t].x) ? '참견' : '기타';
+        let prev = -1; for (let j = a, c = 0; j >= 0 && c < 12; j--, c++) if (M[j].a === M[b].a && M[j].x.length >= 2 && !R.low.test(M[j].x)) { prev = j; break; }
+        if (prev >= 0 && (M[prev].x.length > 60 || hush(prev))) prev = -1;
+        const next = q.find(j => j > t && M[j].x.length >= 2 && M[j].x.length <= 60), idx = [...(prev >= 0 ? [prev] : []), t, ...(next !== undefined ? [next] : [])];
+        const days = Math.round(d), bins = new Array(24).fill(0); for (let j = a + 1; j < b; j++) bins[Math.min(23, Math.floor(G(a, j) / G(a, b) * 24))]++;
+        emit({ family: '잠수', kind, shape: '', topic: '', group: '잠수/' + kind, degree: days, own: prev >= 0 ? 1 : 0,
+          vars: { d: days, n: num(o), first: dateLabel(M[a].m), last: dateLabel(M[b].m) }, cite: Object.assign({ Q1: inline(t) }, prev >= 0 ? { Q0: inline(prev) } : {}),
+          stats: [['사라진 기간', days + '일'], ['그 사이 메시지', o], ['마지막 목격', dateLabel(M[a].m)], ['귀환일', dateLabel(M[b].m)]], viz: { t: 'gap', v: bins, a: dateLabel(M[a].m), b: dateLabel(M[b].m) } },
+          ['잠수', WHY[kind]], idx, [...(prev >= 0 ? ['setup'] : []), 'payoff', 'reaction']);
+      }
+    }
+
+    /* 상습 */
+    for (const T of THEMES) {
+      if (late()) return out;
+      const by = new Map();
+      for (let i = 0; i < N; i++) { const x = M[i].x; if (x.length < 3 || x.length >= 30 || !T.re.test(x) || (T.v ? R.bad0 : R.ot).test(x) || /대신|말고/u.test(x) || R.bad.test(x)) continue; if (!by.has(M[i].a)) by.set(M[i].a, []); by.get(M[i].a).push(i); }
+      for (const [a, all] of by) {
+        if (mine.get(a).length < 60) continue;
+        const I = [], days = new Set(); for (const i of all) { const d = Math.floor(M[i].t / DAY); if (!days.has(d)) { days.add(d); I.push(i); } }
+        if (I.length < 4) continue;
+        const seen = new Set(), J = [], step = Math.max(1, Math.floor(I.length / 4));
+        for (const j of I.map((_, j) => j).sort((p, q) => p % step - q % step || p - q)) { const z = M[I[j]].x.replace(/[^가-힣]/gu, ''); if (!seen.has(z)) { seen.add(z); J.push(j); } if (J.length === 4) break; }
+        if (J.length < 4) { J.length = 0; J.push(...new Set([0, Math.floor(I.length / 3), Math.floor(2 * I.length / 3), I.length - 1])); }
+        J.sort((p, q) => p - q); const P = J.map(j => I[j]); if (P.some(i => near(i, 2))) continue;
+        const f = I[0], l = I[I.length - 1], d = Math.max(1, Math.floor(M[l].t / DAY) - Math.floor(M[f].t / DAY));
+        emit({ family: '상습', kind: T.k, shape: '', topic: '', group: '상습/' + T.k, degree: I.length, vars: { n: I.length, d, first: dateLabel(M[f].m), last: dateLabel(M[l].m) },
+          cite: Object.fromEntries(P.map((i, k) => ['Q' + (k + 1), inline(i)])), stats: [['같은 발언을 한 날', I.length + '일'], ['기간', d + '일'], ['첫 발언일', dateLabel(M[f].m)], ['최근 발언일', dateLabel(M[l].m)]],
+          viz: { t: 'days', v: I.map(i => Math.floor(M[i].t / DAY)) } }, ['상습', T.say + ' 말을 여러 날 반복함'], P, ['setup', 'reply', 'reply', 'payoff']);
+      }
+    }
+
+    /* 유행어 */
+    {
+      const use = new Map();
+      for (let i = 0; i < N; i++) { const x = M[i].x; if (x.length > 60) continue; const ws = new Set(); for (const w of x.match(/[가-힣]+/gu) || []) { const v = OWN.has(w) ? w : OWN.has(w.slice(0, -1)) ? w.slice(0, -1) : ''; if (v) ws.add(v); } for (const v of ws) { if (!use.has(v)) use.set(v, new Map()); const u = use.get(v); if (!u.has(M[i].a)) u.set(M[i].a, []); u.get(M[i].a).push(i); } }
+      for (const [w, u] of use) {
+        const [a, I] = [...u].sort((p, q) => q[1].length - p[1].length)[0], n = I.length, rest = [...u.values()].reduce((s, l) => s + l.length, 0) - n;
+        if (n < 4 || n / (n + rest) < .6) continue;
+        const seen = new Set(), P = []; for (const i of I.slice().sort((p, q) => Math.abs(M[p].x.length - 14) - Math.abs(M[q].x.length - 14) || p - q)) { if (M[i].x.length > 40 || seen.has(M[i].x) || near(i, 1)) continue; seen.add(M[i].x); P.push(i); if (P.length === 3) break; }
+        if (P.length < 2) continue; P.sort((p, q) => p - q);
+        emit({ family: '유행어', kind: '', shape: '', topic: '', group: '유행어/' + w, degree: n, vars: { n: num(n), m: num(rest) }, cite: { W: '「' + w + '」', Q1: inline(P[0]), Q2: inline(P[1]) },
+          stats: [['본인 사용', n + '회'], ['나머지 전원', rest + '회'], ['방 안 점유율', Math.round(n / (n + rest) * 100) + '%']], viz: { t: 'share', v: [n, rest] } }, ['유행어', '이 사람만 유독 자주 쓰는 말투'], P, ['setup', 'reply', 'payoff']);
+      }
+    }
+    const tok = t => t.match(/[가-힣]{2,6}/gu) || [];
+
+    /* 무시당함 */
+    if (N >= 300) { const last = new Map();
+      for (let i = 0; i < N; i++) {
+        if ((i & 4095) === 0 && late()) return out;
+        const x = M[i].x, a = M[i].a; if (x.length > 25 || !INVITE.test(x) || R.bad.test(x) || (last.has(a) && M[i].t - last.get(a) < 120)) continue;
+        const key = CALL.find(w => x.includes(w)) || tok(x)[0]; if (!key || ['사람', '할사람', '갈사람'].includes(key)) continue;
+        const I = mine.get(a), rep = []; for (let k = at[i] + 1; k < I.length && G(i, I[k]) <= 180; k++) if (G(i, I[k]) >= 5 && M[I[k]].x.length <= 40 && M[I[k]].x.includes(key) && INVITE.test(M[I[k]].x) && (!rep.length || G(rep[rep.length - 1], I[k]) >= 1)) rep.push(I[k]);
+        if (!rep.length) continue;
+        let m0 = 0, heard = false; for (let j = i + 1; j < rep[0]; j++) { if (M[j].a === a) continue; m0++; if (m0 <= 60 && (M[j].x.includes(key) || /^(?:ㄱ+|ㅇㅋ|나도|저도|콜|가자|하자|고|ㅇㅇ|와|ㄱㅊ)/u.test(M[j].x))) { heard = true; break; } }
+        if (heard || m0 < 6) continue;
+        const P = [i, ...rep.slice(0, 3)], e = P[P.length - 1]; if (near(i) || near(e)) continue; last.set(a, M[i].t);
+        let o = 0; const bins = new Array(24).fill(0), S = Math.max(1, G(i, e)); for (let j = i + 1; j < e; j++) if (M[j].a !== a) { o++; bins[Math.min(23, Math.floor(G(i, j) / S * 24))]++; }
+        const kind = ['배고', '졸려', '심심'].includes(key) ? key : /사람|ㄱ\?|자$|래\??$|모집|구함/u.test(x) ? '모집' : '';
+        emit({ family: '무시당함', kind, shape: '', topic: '', group: '무시당함/' + (kind || key), degree: P.length, vars: { n: P.length, m: num(o), gap: span(S) }, cite: { Q1: inline(i), Q2: inline(e) },
+          stats: [['요청 횟수', P.length + '회'], ['걸린 시간', span(S)], ['그 사이 다른 메시지', o], ['날짜', dateLabel(M[i].m)]], viz: { t: 'gap', v: bins, a: clock(M[i].m), b: clock(M[e].m), p: P.map(j => Math.round(G(i, j) / S * 1000) / 1000) } },
+          ['무시당함', '같은 말을 반복하는데 대화는 다른 얘기로 흘러감'], P, ['setup', ...P.slice(1, -1).map(() => 'reply'), 'payoff']);
+      }
+    }
+
+    /* 폭주 */
+    { const last = new Map(), avg = new Map(); for (const [a, I] of mine) avg.set(a, I.length / new Set(I.map(i => Math.floor(M[i].t / DAY))).size);
+      for (let i = 0; i < N; i++) {
+        if ((i & 4095) === 0 && late()) return out;
+        const x = M[i].x, a = M[i].a; if (x.length < 4 || x.length > 25 || !START.test(x) || R.bad.test(x) || (last.has(a) && M[i].t - last.get(a) < 180)) continue;
+        const I = mine.get(a), S = []; for (let k = at[i] + 1; k < I.length && G(i, I[k]) <= 90; k++) S.push(I[k]);
+        const av = avg.get(a); if (S.length < 15 || S.length < 3 * av) continue;
+        const P = S.slice(8).filter(j => END.test(M[j].x) && M[j].x.length >= 4 && M[j].x.length <= 40 && !M[j].x.includes('?') && !R.bad.test(M[j].x)); if (!P.length) continue;
+        const key = new Set(tok(x)), same = P.filter(j => tok(M[j].x).some(w => key.has(w))), e = (same.length ? same : P).at(-1); if (near(i) || near(e)) continue;
+        const bins = new Array(18).fill(0); for (const j of [i, ...S]) bins[Math.min(17, Math.floor(G(i, j) / 5))]++;
+        const av1 = Math.max(1, Math.round(av)), ratio = Math.round(S.length / av1);
+        if (emit({ family: '폭주', kind: '', shape: '', topic: '', group: '폭주', degree: S.length / av1, vars: { n: num(S.length), m: num(av1), x: ratio }, cite: { Q1: inline(i), Q2: inline(e) },
+          stats: [['90분 동안', S.length + '개'], ['평소 하루', av1 + '개'], ['날짜', dateLabel(M[i].m)], ['시작 시각', clock(M[i].m)]], viz: { t: 'burst', v: bins, a: clock(M[i].m), b: clock({ t: M[i].m.t + 90 }) } }, ['폭주', '가볍게 말을 꺼냈다가 혼자 폭주함'], [i, e], ['setup', 'payoff'])) last.set(a, M[i].t);
+      }
+    }
+
+    /* 들킴: 같은 사람의 두 말이 같은 주제에서 어긋남 */
+    if (N < 300) return out;
+    const memo = new Array(N), top = i => memo[i] || (memo[i] = TOP.filter(([, r]) => r.test(M[i].x)).map(([k]) => k));
+    const wide = new Array(N), ctx = i => { if (wide[i]) return wide[i]; const z = new Set(top(i)); for (let j = Math.max(0, i - 3); j < Math.min(N, i + 3); j++) if (M[j].a === M[i].a && Math.abs(M[j].t - M[i].t) <= 1.5) for (const t of top(j)) z.add(t); return wide[i] = z; };
+    const usable = i => M[i].x.length <= 40 && !R.bad.test(M[i].x), O2 = new Int8Array(N), other = i => O2[i] ? O2[i] === 1 : (O2[i] = R.o2.test(M[i].x) ? 1 : 2) === 1;
+    const taken = new Set();
+    function caught(shape, topic, why, label, i, j) {
+      const key = shape + i; if (taken.has(key) || taken.has('r' + shape + j) || near(i) || near(j)) return;
+      const g = G(i, j), between = M[j].row - M[i].row - 1;
+      if (emit({ family: '들킴', kind: '', shape, topic, group: shape + '/' + (TEXT.groupOf(topic) || topic), degree: g, vars: { gap: span(g), T: topic && topic !== '기타' ? topic : '본 안건', n: num(between), first: dateLabel(M[i].m), last: dateLabel(M[j].m) }, cite: { Q1: inline(i), Q2: inline(j) },
+        stats: [['첫 발언', dateLabel(M[i].m)], ['다음 발언', dateLabel(M[j].m)], ['간격', span(g)], ['그 사이 메시지', between]], viz: { t: 'two', g: span(g), n: between, a: g < DAY ? clock(M[i].m) : dateLabel(M[i].m), b: g < DAY ? clock(M[j].m) : dateLabel(M[j].m) } }, ['들킴', why, label], [i, j], ['setup', 'payoff'])) { taken.add(key); taken.add('r' + shape + j); }
+    }
+    const con = new Array(N), concepts = i => { if (con[i]) return con[i]; const r = new Set();
+      for (const w of M[i].x.toLowerCase().match(/[가-힣a-zA-Z0-9ㄱ-ㅎㅏ-ㅣ]+/gu) || []) for (let L = Math.min(8, w.length); L > 0; L--) { const v = KB.words.get(w.slice(0, L)); if (v && TAIL.test(w.slice(L))) { for (const c of v) r.add(c); break; } }
+      for (const [c, p] of KB.expr) if (p.test(M[i].x)) r.add(c); return con[i] = r; };
+    const lastKb = new Map(), VA = new Set(KB.violate.map(v => v[1]));
+    for (let i = 0; i < N; i++) {
+      if ((i & 255) === 0 && late()) break;
+      const x = M[i].x, a = M[i].a; if (!usable(i) || x.includes('?')) continue; const I = mine.get(a), ot = other(i);
+      const fwd = function* (lo, hi) { for (let k = at[i] + 1; k < I.length && G(i, I[k]) <= hi; k++) if (G(i, I[k]) >= lo) yield I[k]; };
+      for (const S of SHAPES) {
+        if (!S.a.test(x) || (ot && S.k !== '남 욕')) continue;
+        const direct = top(i).length > 0, T = direct ? top(i) : [...ctx(i)]; if (!T.length) continue; const left = new Map(T.map(t => [t, 0]));
+        for (const j of fwd(S.lo, S.hi)) { if (!left.size) break; const y = M[j].x; if (!usable(j) || y.includes('?') || !S.b.test(y) || (S.neg && R.neg.test(y)) || other(j)) continue;
+          for (const t of [...left.keys()]) { if (!ctx(j).has(t) || !(direct || top(j).includes(t))) continue; caught(S.k, t, WHY[S.k], t, i, j); const n = left.get(t) + 1; if (n >= 3) left.delete(t); else left.set(t, n); } }
+      }
+      if (!ot && R.broke.test(x)) for (const j of fwd(1.8, 4320)) if (usable(j) && R.spend.test(M[j].x) && !M[j].x.includes('?') && !other(j) && !R.neg.test(M[j].x)) { caught('돈 없음', '돈', WHY['돈 없음'], '돈', i, j); break; }
+      if (!ot && R.badev.test(x)) for (let j = i + 1; j < Math.min(N, i + 7); j++) if (M[j].a === a && G(i, j) <= 6 && usable(j) && R.pos.test(M[j].x) && !M[j].x.includes('?') && !/안 ?좋|안 ?괜/u.test(M[j].x)) { const t = [...ctx(i)][0] || ''; caught('긍정 해석', t, WHY['긍정 해석'], t, i, j); break; }
+      if (!ot) for (const [t, p, q] of DEN) if (p.test(x)) for (const j of fwd(1.8, DAY)) if (usable(j) && q.test(M[j].x) && !/안 ?|못/u.test(M[j].x) && !other(j)) { caught('부정', t, WHY.부정, t, i, j); break; }
+      for (const [t, p, q] of ADV) if (p.test(x)) for (const j of fwd(3, q ? 4320 : 1200)) { if (!usable(j)) continue; const h = Math.floor(M[j].t % DAY / 60), h0 = Math.floor(M[i].t % DAY / 60); if (q ? q.test(M[j].x) && !other(j) : h >= 2 && h < 5 && (h0 >= 21 || h0 < 2)) { caught('조언', t, WHY.조언, t, i, j); break; } }
+      if (x.length <= 45 && !KB.ot.test(x)) { const C = concepts(i); if (C.size) for (const [nm, ca, pa, cb, pb, h] of KB.violate) {
+        if (!C.has(ca) || !KB.p[pa].test(x) || (pa === '시작' && KB.ng.test(x)) || (lastKb.has(nm + a) && M[i].t - lastKb.get(nm + a) < DAY)) continue;
+        for (const j of fwd(3, h * 60)) { const y = M[j].x; if (!usable(j) || !concepts(j).has(cb) || !KB.p[pb].test(y) || KB.ot.test(y) || (pb !== '안함' && KB.ng.test(y))) continue;
+          lastKb.set(nm + a, M[i].t); const [sh, t] = KBSHAPE[nm]; caught(sh, t, nm.includes('→') ? '‘' + nm + '’: 한 말과 행동이 다름' : '‘' + nm + '’ 해놓고 반대로 함', '', i, j); break; }
+      } }
+    }
+    return out;
+  }
+
+  /* ---------- 2. 사람마다 최대 5장 고르기 ---------- */
+  const LIMIT = 5, PER_FAMILY = 2;
+  function choose(list, people) {
+    const by = Array.from({ length: people }, () => []), rows = new Set();
+    for (const m of list.slice().sort((x, y) => y.score - x.score || x.rows[0] - y.rows[0])) {
+      const mine = by[m.target]; if (!mine || mine.length >= LIMIT || mine.filter(x => x.family === m.family).length >= PER_FAMILY || mine.some(x => x.group === m.group) || m.rows.some(r => rows.has(r))) continue;
+      mine.push(m); for (const r of m.rows) rows.add(r);
+    }
+    return by;
+  }
+
+  /* ---------- 3. 이름 붙이기와 겹침 방지 ---------- */
+  // book = { 방지문: { name:[], line:[], quote:[] } }. 대화 내용은 없고 이름 · 문장 · 인용의 짧은 코드만 있음
+  const KEEP = 40;
+  function issue(chat, { fp, book, ...opt } = {}) {
+    const chosen = choose(find(chat, opt), chat.people.length), used = { name: new Set(), line: new Set() }, quoted = new Set(), mine = { name: [], line: [], quote: [] }, cards = [];
+    /* 같은 방을 다시 올리면 처음과 같은 카드가 나와야 하므로, 이 방이 이미 쓴 코드는 막지 않음 */
+    const own = (book && book[fp]) || {}, has = { name: new Set(own.name), line: new Set(own.line), quote: new Set(own.quote) }; let after = false;
+    for (const [k, b] of Object.entries(book || {})) { if (k === fp) { after = true; continue; } for (const [key, set] of [['name', used.name], ['line', used.line], ['quote', quoted]]) for (const c of b[key] || []) if (!(after && has[key].has(c))) set.add(c); }
+    let id = 200;
+    // 점수 높은 장부터 이름을 먼저 고름
+    const order = chosen.flatMap((l, p) => l.map((m, k) => ({ m, p, k }))).sort((x, y) => x.k - y.k || y.m.score - x.m.score);
+    for (const { m, p, k } of order) {
+      const qc = TEXT.code(m.quotes.map(q => q.text).join('|')); if (quoted.has(qc)) continue;
+      const seed = TEXT.fnv((fp || '') + '|' + p + '|' + m.group + '|' + m.rows[0]), src = { family: m.family, kind: m.kind, shape: m.shape, topic: m.topic, degree: m.degree, vars: m.vars, quotes: m.cite };
+      let w = TEXT.write(src, seed, used);
+      // 문장을 다 쓴 사람: 이름은 절대 겹치지 않게 두고 문장만 다시 씀
+      if (!w) w = TEXT.write(src, seed, { name: used.name, line: new Set() });
+      if (!w || id > 999) continue;
+      for (const c of w.codes.name) { used.name.add(c); mine.name.push(c); } for (const c of w.codes.line) { used.line.add(c); mine.line.push(c); } mine.quote.push(qc);
+      cards.push({ id: 'C' + id++, target: p, rank: k, score: .9961 + m.score * .0035, name: w.name, issuer: w.issuer, crit: w.crit, copy: w.copy, cite: w.cite, stats: m.stats, viz: m.viz, quotes: m.quotes, rows: m.rows, family: m.family, group: m.group, sceneType: 'moment:' + m.family, steps: [...new Set(m.quotes.map(q => q.role))], sequence: m.rows[0], funny: m.funny });
+    }
+    if (book && fp && mine.name.length) { book[fp] = mine; const keys = Object.keys(book); for (const k of keys.slice(0, Math.max(0, keys.length - KEEP))) delete book[k]; }
+    return cards;
+  }
+  const LABELS = { 'moment:들킴': ['두 발언 사이', { setup: '첫 발언', payoff: '다음 발언' }], 'moment:상습': ['발언 달력', { setup: '첫 발언', reply: '중간 발언', payoff: '최근 발언' }], 'moment:잠수': ['부재 기록', { setup: '사라지기 전', payoff: '돌아온 첫마디', reaction: '이어서 한 말' }], 'moment:무시당함': ['요청과 그 주변', { setup: '첫 요청', reply: '다시 요청', payoff: '마지막 요청' }], 'moment:유행어': ['방 안 사용량', { setup: '사용 예', reply: '사용 예', payoff: '사용 예' }], 'moment:폭주': ['90분의 기록', { setup: '첫마디', payoff: '마지막 말' }] };
+  const api = { find, choose, issue, logits, labels: LABELS, text: TEXT, model: MODEL.v };
+  if (node) module.exports = api; else root.Moments = api;
+})(typeof self !== 'undefined' ? self : globalThis);

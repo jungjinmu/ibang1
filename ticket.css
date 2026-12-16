@@ -312,3 +312,11 @@
 
 /* 실제 대화: 채팅 화면 형태 (IB.chat, common.css) */
 .ti-chat .ibc{margin-top:8px}
+/* 발급 엔진 인포그래픽 (recap-viz.js momentChart) */
+.mv{display:block;width:100%;height:auto;overflow:visible}
+.mv-gap{margin:0 0 10px;font-size:clamp(34px,6vw,48px);font-weight:900;line-height:1;text-align:center;font-variant-numeric:tabular-nums}
+.mv-ends{display:flex;justify-content:space-between;margin-top:8px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.mv-key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:12px;font-weight:700}
+.mv-key span{display:flex;align-items:center;gap:6px}
+.mv-key i{width:10px;height:10px;border-radius:3px;background:currentColor;opacity:.28}
+.mv-key i.me{background:var(--ti-accent,#F86227);opacity:1}
