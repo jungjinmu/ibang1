@@ -12,6 +12,8 @@ window.IB = Object.assign(window.IB || {}, {
       '<div class="d">' + e(o.doc) + '</div><div class="n">' + e(o.room) + '</div><div class="t">' + e(o.title) + '</div>' +
       '<div class="s"><span>이방뭐야 발급</span><b>#' + o.serial.toLocaleString('ko-KR') + '</b></div></div>';
   },
+  /* 맥락 신경망(ctx-model.bin)이 사이트에 들어가면 true 로. 홈 · 업로드 창의 보안 문구가 신경망 문장으로 바뀜 */
+  contextModel: false,
   isProductionSite: function(url=location){
     return url.origin==='https://thisbang.com'||(url.origin==='https://knmseo.github.io'&&url.pathname.startsWith('/ibang/'));
   },
@@ -66,3 +68,7 @@ window.IB = Object.assign(window.IB || {}, {
     return r === 'upload' ? 'upload' : r === 'duo' ? 'duo' : 'group';
   }
 });
+
+/* 보안 문구: 신경망이 켜졌을 때만 신경망 문장을 보임 */
+(function(){function apply(){var on=!!(window.IB&&IB.contextModel);document.querySelectorAll('[data-nn]').forEach(function(e){e.hidden=(e.getAttribute('data-nn')==='on')!==on;});}
+if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();}})();
