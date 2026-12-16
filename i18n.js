@@ -43,6 +43,10 @@
     '새 버전 열기': ['Open new version', '新しいバージョンを開く'],
     // 업로드
     '내 대화 올리기': ['Upload my chat', 'トークをアップ'],
+    '대화는 이 폰을 떠나지 않아요': ['Your chat never leaves this phone', 'トークはこのスマホから出ません'],
+    '대화 내용은 기기 밖으로 안 나가요': ['Your chat never leaves this device', 'トーク内容は端末の外に出ません'],
+    '분석은 처음부터 끝까지 폰 안에서 끝나요.': ['Every step of the analysis happens on your phone.', '分析は最初から最後までスマホの中で終わります。'],
+    '자체 개발한 인공신경망이 폰 안에서 15초 안에 판단해요.': ['Our own neural network decides on your phone, in under 15 seconds.', '自社開発のニューラルネットがスマホの中で15秒以内に判断します。'],
     '기기 안에서만 분석': ['Analyzed on your device only', '端末の中だけで分析'],
     '어떤 앱 대화예요?': ['Which app is it from?', 'どのアプリのトーク?'],
     '앱 선택': ['Choose app', 'アプリを選択'], '자동': ['Auto', '自動'], '자동 감지': ['Auto-detect', '自動判別'],
