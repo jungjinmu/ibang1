@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>엔진 · 이방뭐야</title>
+<title>브라우저에서 일어나는 일 · 이방뭐야</title>
 <meta name="description" content="대화가 폰을 떠나지 않는 이유: 이방뭐야의 발급 엔진과 자체 개발 인공신경망의 구조.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#272727">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Unbounded:wght@800&family=JetBrains+Mono:wght@400;500;700&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261216-chat1">
 <style>
 body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-all}
@@ -56,6 +56,23 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-a
 .box.out{border-color:#FFE45C}
 .cta{display:inline-flex;align-items:center;gap:14px;margin-top:64px;min-height:72px;padding:0 30px;background:#F86227;color:#272727;border:3px solid #272727;font-size:22px;font-weight:900;text-decoration:none;box-shadow:8px 8px 0 #FFE45C}
 .cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #FFE45C}
+.big{margin:0 0 14px;font-size:clamp(22px,3vw,30px);font-weight:900;color:#FFE45C;letter-spacing:-.03em;line-height:1.35}
+.pipe{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.spec{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.spec div{background:#1A1A1A;border:2px solid #333;border-radius:18px;padding:18px 22px;display:grid;gap:4px}
+.spec span{font-size:13px;color:#B7AC9E;font-weight:700}.spec b{font-size:34px;color:#FFE45C;line-height:1.1}.spec em{font-style:normal;font-size:14px;color:#D9CDBD}
+.lay{grid-template-columns:230px minmax(0,1fr)!important}
+.tag .math{display:block;margin-top:6px;font-family:'Instrument Serif','Noto Serif KR',serif;font-size:30px;line-height:1.15;color:#FFE45C;letter-spacing:.01em}
+.tag .math sup{font-size:.55em;margin-left:1px}
+.what{margin:0 0 10px!important;color:#fff!important;font-weight:700}
+ol.how{margin:0;padding:0 0 0 20px;display:grid;gap:7px}ol.how li{font-size:15px;line-height:1.6;color:#D9CDBD;padding-left:2px}ol.how li::marker{color:#FFE45C;font-family:'JetBrains Mono',monospace;font-size:13px}
+ol.how b{color:#fff}
+.ex{display:inline-block;margin-top:2px;font-family:'JetBrains Mono',monospace;font-size:13px;color:#CFE0FF}
+.learn{display:grid;gap:14px}.sub0{margin:-2px 0 14px;color:#B7AC9E;font-size:15px}
+.box h3{margin-bottom:6px}.note{margin:14px 0 0;font-size:14px;color:#B7AC9E;line-height:1.6}
+@media(max-width:1000px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:860px){.lay{grid-template-columns:1fr!important}.spec{grid-template-columns:1fr}.learn .tbl th:nth-child(3),.learn .tbl td:nth-child(3){display:none}}
+@media(max-width:600px){.pipe{grid-template-columns:1fr!important}}
 @media(max-width:860px){.pipe{grid-template-columns:1fr}.lay{grid-template-columns:1fr;gap:8px}.two{grid-template-columns:1fr}}
 @media(max-width:700px){.hd .brand span{font-size:22px}.hd .brand svg{width:34px;height:34px}.pill{display:none}.lead{font-size:16px;margin-bottom:40px}.cta{width:100%;justify-content:center;box-sizing:border-box;font-size:20px}.tbl{font-size:14px}}
 </style>
@@ -67,82 +84,75 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-a
   <span class="hd-r"><span data-lang-slot></span><a class="pill" href="./#upload">인증서 발급받기</a></span>
 </header>
 <main class="in">
-  <h1>폰 안에서<br>일어나는 일</h1>
-  <p class="lead">대화 파일은 서버로 가지 않아요. 파일을 읽는 것부터 인증서를 고르는 것까지 전부 이 브라우저 안에서 돌아가요. 이 페이지는 그 엔진의 설계도예요.</p>
+  <h1>브라우저에서<br>일어나는 일</h1>
+  <p class="big">자체 개발한 인공신경망이 15초 내로 판단을 마칩니다</p>
+  <p class="lead">대화 파일은 서버로 가지 않습니다.<br>파일을 읽고, 인증서 발급까지 전부 이 브라우저 안에서 돌아갑니다.</p>
 
-  <h2><span class="mono">01</span>발급 파이프라인</h2>
-  <p class="sub">규칙은 놓치지 않게 넓게 찾고, 신경망은 엉뚱한 것을 걸러 내요. 인공지능이 문장을 지어내는 곳은 없어요. 문구는 사람이 쓰고, 인용은 대화 그대로예요.</p>
+  <h2>발급 파이프라인</h2>
+  <p class="sub">규칙은 광범위하게 찾고, 신경망은 옳은 것만 선정합니다.</p>
   <ol class="pipe">
-    <li><b class="mono">STEP 1 · CLEAN</b><h3>대화 정리</h3><p>시스템 메시지, 봇, <span class="mono">/</span> 명령어, 링크, 붙여 넣은 글을 빼요. 이해할 때는 한 사람의 연속 메시지를 묶고, 인용할 때는 원문 그대로 써요.</p></li>
-    <li><b class="mono">STEP 2 · CANDIDATES</b><h3>규칙이 후보를 찾음</h3><p>여섯 가지 장면을 찾아요: 들킴, 상습, 잠수, 무시당함, 유행어, 폭주. "들킴"만 9가지 모양 × 28가지 주제예요.</p><span class="k mono">대화방당 후보 ≤ 300</span></li>
-    <li class="nn"><b class="mono">STEP 3 · JUDGE</b><h3>신경망이 고름</h3><p>후보마다 인용 앞뒤 대화까지 읽고 두 가지를 판단해요. 말이 되는가, 웃긴가.</p><span class="k mono">P(말이 됨) · P(웃김)</span></li>
-    <li><b class="mono">STEP 4 · ASSIGN</b><h3>사람별로 나눔</h3><p>말이 안 되는 건 버리고 웃긴 순서로 최대 5장. 같은 종류는 2장까지예요. 약한 카드는 주느니 안 줘요.</p></li>
-    <li><b class="mono">STEP 5 · WRITE</b><h3>문구 채우기</h3><p>미리 쓴 이름, 첫 문장, 끝 문장을 조건에 맞게 조합해요. 은/는, 이/가는 자동으로 맞춰요.</p><span class="k mono">1,290 조각 → 95,392 조합</span></li>
-    <li><b class="mono">STEP 6 · RENDER</b><h3>카드 그리기</h3><p>디자인은 대화를 직접 읽지 않고 정해진 꾸러미만 받아요. 그래프의 숫자는 전부 대화에서 나와요.</p><span class="k mono">같은 대화 → 같은 카드</span></li>
+    <li><b class="mono">STEP 01</b><h3>대화 정리</h3><p>시스템 메시지, 봇, 링크, 붙여 넣은 글처럼 실제 대화가 아닌 내용은 제외합니다. 한 사람의 연속된 메시지를 묶어서 맥락을 이해합니다.</p></li>
+    <li><b class="mono">STEP 02</b><h3>규칙 기반 선정</h3><p>재밌는 장면을 21가지 형태, 28가지 주제로 분석하고 후보를 선정합니다.</p><span class="k mono">21 × 28</span></li>
+    <li class="nn"><b class="mono">STEP 03</b><h3>인공신경망 채택</h3><p>후보마다 인용 구절의 앞뒤 맥락을 인공신경망이 읽습니다. 말이 되는지, 웃기는지 각각 점수를 매기고 가장 높은 후보를 채택합니다.</p><span class="k mono">P(말이 됨) · P(웃김)</span></li>
+    <li><b class="mono">STEP 04</b><h3>문구 확정</h3><p>상황에 맞는 단어들을 조합해서 문구를 채워 넣습니다. 인용은 대화 원문 그대로입니다.</p></li>
+    <li><b class="mono">STEP 05</b><h3>카드 생성</h3><p>대화를 바탕으로 해시 함수가 난수를 만듭니다. 카드의 디자인은 전부 이 난수가 결정합니다. 같은 대화에서는 같은 카드가 나옵니다.</p></li>
   </ol>
 
-  <h2><span class="mono">02</span>자체 개발 인공신경망</h2>
-  <p class="sub">휴대폰에서 몇 초 안에 돌아가도록 처음부터 작게 설계했어요. 외부 AI 서비스나 큰 언어 모델은 쓰지 않아요.</p>
-  <table class="tbl" style="margin-bottom:22px">
-    <tr><th>항목</th><th>값</th><th></th></tr>
-    <tr><td>모델 크기</td><td class="v">1–3 MB</td><td>8비트로 압축한 가중치</td></tr>
-    <tr><td>실행 위치</td><td class="v">Web Worker</td><td>순수 자바스크립트. 외부 라이브러리 없음</td></tr>
-    <tr><td>시간 예산</td><td class="v">≈ 6 s / 15 s</td><td>통계 카드를 넘기는 동안 계산해요. 시간이 다 되면 남은 후보는 규칙 점수로 정해요</td></tr>
-    <tr><td>네트워크</td><td class="v">0 요청</td><td>판단하는 동안 어디에도 연결하지 않아요</td></tr>
-  </table>
+  <h2>자체 개발 인공신경망</h2>
+  <p class="sub">휴대폰에서도 몇 초 안에 돌아가도록 가벼운 모델을 설계했습니다.</p>
+  <div class="spec">
+    <div><span>모델 크기</span><b class="mono">~3 MB</b><em>가중치를 8비트로 압축</em></div>
+    <div><span>연산 시간</span><b class="mono">15 s</b><em>통계 카드를 보는 동안 뒤에서 계산</em></div>
+  </div>
   <div class="arch">
-    <div class="lay"><div class="tag mono"><b>메시지 인코더</b>text → ℝ⁴⁰</div>
-      <div><p>메시지를 1–3음절 조각으로 자르고, 짧은 메시지는 자모 조각도 써요(ㅋㅋ, ㅇㅇ, 오타). 조각은 FNV-1a 해시로 <code>65,536</code>칸 중 하나에 들어가고, 칸마다 배운 40차원 벡터의 평균에 메시지 모양(길이, 줄 수, ?, ㅋ, 이모지, 링크) 10개를 더해 40차원으로 만들어요.</p></div></div>
+    <div class="lay"><div class="tag"><b>메시지 인코더</b><span class="math">문장 → ℝ<sup>40</sup></span></div>
+      <div><p class="what">메시지 하나를 숫자 40개로 바꿉니다. 뜻이 비슷한 메시지는 비슷한 숫자가 됩니다.</p><ol class="how">
+        <li>메시지를 1~3음절 조각으로 자릅니다. <span class="ex">"치킨 먹자" → 치 · 킨 · 치킨 · 먹자 …</span></li>
+        <li>ㅋㅋ, ㅇㅇ 같은 짧은 말과 오타는 자음·모음 단위로도 자릅니다.</li>
+        <li>조각마다 FNV-1a 해시로 65,536개 칸 중 하나에 배정됩니다. 칸마다 학습으로 정해진 숫자 40개가 있습니다.</li>
+        <li>조각들의 숫자를 평균 내고 길이, 줄 수, 물음표, ㅋ, 이모지, 링크 같은 모양 정보를 더합니다.</li></ol></div></div>
     <div class="dn">↓</div>
-    <div class="lay"><div class="tag mono"><b>문맥 읽기</b>BiGRU · 24 × 2</div>
-      <div><p>메시지 64개씩 앞뒤 두 방향으로 읽어요(48개 간격으로 겹침). 걸음마다 누가 말했는지 바뀌었는지, 간격이 <em>이 방의 평소 속도</em>보다 긴지, 몇 시인지, 1:1인지 단체방인지도 함께 봐요. 1:1 대화는 원래 답이 느리니까요.</p>
-      <div class="eq mono">x_t = [ e_t ⊕ Δspeaker ⊕ log(gap) ⊕ log(gap/median) ⊕ sin(h) ⊕ cos(h) ⊕ dm ]
-h_t = [ GRU→(x_1..t) ⊕ GRU←(x_t..64) ]   ∈ ℝ⁴⁸</div></div></div>
+    <div class="lay"><div class="tag"><b>문맥 읽기</b><span class="math">ℝ<sup>40</sup> → ℝ<sup>48</sup></span></div>
+      <div><p class="what">같은 말도 흐름에 따라 뜻이 달라집니다. 긴 고민 뒤의 "ㅇㅇ"과 "갈래?"에 대한 "ㅇㅇ"은 다른 말입니다.</p><ol class="how">
+        <li>메시지 64개를 처음에서 끝으로, 끝에서 처음으로 두 번 읽습니다(양방향 GRU).</li>
+        <li>읽으면서 말한 사람이 바뀌었는지, 답이 이 방의 평소보다 늦었는지, 몇 시인지, 1:1인지 단체방인지도 함께 봅니다.</li>
+        <li>그 결과 메시지마다 앞뒤 흐름이 담긴 숫자 48개가 생깁니다.</li></ol></div></div>
     <div class="dn">↓</div>
-    <div class="lay"><div class="tag mono"><b>판정</b>beats → 2 + n</div>
-      <div><p>인증서가 인용한 메시지(최대 4개)마다 문맥 벡터, 메시지 벡터, 역할(시작·답·결말·반응), 첫 인용과의 관계(시간 차, 같은 사람인지, 몇 메시지 떨어졌는지)를 모아 평균과 최댓값으로 합치고, 인증서 종류를 더해 판단해요.</p>
-      <div class="eq mono">→ P(말이 됨), P(웃김), 인용별 P(끼어든 메시지)</div></div></div>
+    <div class="lay"><div class="tag"><b>판정</b><span class="math">장면 → 점수</span></div>
+      <div><p class="what">인증서 후보 하나가 실제로 말이 되는 장면인지 판단합니다.</p><ol class="how">
+        <li>후보가 인용한 메시지(최대 4개)를 앞뒤 흐름과 함께 가져옵니다.</li>
+        <li>인용마다 역할(시작, 답, 결말, 반응)을 붙이고, 인용끼리 시간 차이, 같은 사람인지, 몇 메시지 떨어졌는지를 더합니다.</li>
+        <li>인증서 종류까지 합쳐 두 점수를 냅니다. 말이 되는가, 웃긴가.</li>
+        <li>인용마다 "다른 대화에서 끼어든 말 같은지"도 따로 점수를 내서 어긋난 인용을 짚어냅니다.</li></ol></div></div>
   </div>
 
-  <h2><span class="mono">03</span>어떻게 배웠나</h2>
+  <h2>어떻게 배웠나</h2>
+  <div class="learn">
+    <div class="box"><h3>1단계 · 비지도 학습</h3><p class="sub0">정답 없이, 모은 모든 대화로 스스로 문제를 풀며 배웁니다.</p>
+      <table class="tbl"><tr><th>문제</th><th>방법</th><th>배우는 것</th></tr>
+      <tr><td>앞뒤 메시지 맞히기</td><td>약 4,000개 중 진짜 다음 말, 진짜 이전 말을 고릅니다</td><td>자연스러운 대화의 흐름</td></tr>
+      <tr><td>끼어든 메시지 찾기</td><td>15%를 다른 대화의 말로 바꿔 두고 찾아냅니다</td><td>서로 어울리지 않는 인용</td></tr>
+      <tr><td>웃음 예측</td><td>바로 뒤 메시지 3개 안에 다른 사람의 ㅋㅋ, 😂가 오는지 맞힙니다</td><td>웃긴 말</td></tr>
+      <tr><td>대화의 리듬</td><td>다음에 누가, 얼마 뒤에 말할지 맞힙니다</td><td>단체방과 1:1의 차이</td></tr></table></div>
+    <div class="box"><h3>2단계 · 지도 학습</h3><p class="sub0">사람이 판정한 카드로, 무엇이 좋은 인증서인지 배웁니다.</p>
+      <ol class="how">
+        <li><b>판정.</b> 개발자 4명이 완성된 카드를 보고 웃김, 말은 되는데 안 웃김, 말이 안 됨 중에 고릅니다. 인용 앞뒤 메시지 5개를 함께 봅니다.</li>
+        <li><b>초벌 판정.</b> 이 PC 안에서 도는 언어 모델이 먼저 답을 달고, 사람이 고칩니다.</li>
+        <li><b>오답 연습.</b> 인용 하나를 먼 메시지로 바꾼 틀린 카드도 함께 배웁니다.</li>
+        <li><b>시험.</b> 대화방 5개 중 1개는 학습에 쓰지 않고 시험에만 씁니다.</li></ol></div>
+  </div>
+
+  <h2>보안을 지키는 장치</h2>
   <div class="two">
-    <div class="box"><h3>1단계 · 라벨 없이, 모든 메시지로</h3><ul>
-      <li><b>다음 메시지 고르기.</b> 약 4,000개 중 진짜 다음 말을 앞뒤 두 방향으로 맞혀요.</li>
-      <li><b>끼워 넣은 메시지 찾기.</b> 15%를 다른 대화의 말로 바꿔 두고 찾아내요. 인용이 서로 안 맞는 카드를 거르는 힘이 여기서 나와요.</li>
-      <li><b>웃음이 따라오나.</b> 5분 안에 다른 사람의 ㅋㅋ, 😂가 오는지.</li>
-      <li><b>대화의 리듬.</b> 다음에 누가, 얼마 뒤에 말할지. 인스타 DM이면 반응 이모지까지.</li></ul></div>
-    <div class="box"><h3>2단계 · 사람이 판정한 카드로</h3><ul>
-      <li>네 명이 완성된 카드를 보고 <b>웃김 / 말은 되는데 안 웃김 / 말이 안 됨</b>을 골라요. 인용 앞뒤 5개 메시지를 함께 봐요.</li>
-      <li>처음 보는 판정은 로컬 언어 모델이 먼저 달고 사람이 고쳐요.</li>
-      <li>인용 하나를 먼 메시지로 바꾼 <b>일부러 틀린 카드</b>도 섞어서 배워요.</li>
-      <li>대화방 5개 중 1개는 학습에 쓰지 않고 시험에만 써요.</li></ul></div>
+    <div class="box"><h3>모델 학습 과정에서</h3><ol class="how">
+      <li>모델에게는 이름을 전부 가려서 전달했습니다. 전화번호, 메일, 링크도 모두 지웠습니다.</li>
+      <li>여러 대화방에 걸쳐 등장하는 내용만 학습했습니다. 한 방에서만 쓰는 말은 모델에 남지 않습니다.</li>
+      <li>모델은 문장을 쓰지 못하고 점수만 출력합니다.</li></ol></div>
+    <div class="box out"><h3>서버로 가는 것들</h3><ol class="how">
+      <li><b>분석 시작 횟수.</b> 대화 내용과 이름 없이 숫자만 전달합니다.</li>
+      <li><b>공유 링크를 만들 때</b> 인증서 제목과 공개 문구. 인용한 대화는 빠집니다.</li></ol>
+      <p class="note">이 두 가지가 전부입니다. 나머지는 이 브라우저에 머물다가 24시간 안에 지워집니다. 걱정되시면 홈 화면의 "이 탭에 남은 대화와 분석 결과 지우기"로 바로 지울 수 있습니다.</p></div>
   </div>
-
-  <h2><span class="mono">04</span>대화를 지키는 장치</h2>
-  <div class="two">
-    <div class="box"><h3>모델이 기억하지 못하게</h3><ul>
-      <li>학습용 대화의 이름은 전부 P1, P2…로 바꾸고 전화번호, 메일, 링크, 긴 숫자는 가려요.</li>
-      <li><b>서로 다른 대화방 5곳 이상</b>에 나온 조각만 배워요. 이름이나 한 방에서만 쓰는 농담은 모델 안에 0으로 남아요.</li>
-      <li>모델은 점수만 내요. 문장을 만들 수 없어요.</li></ul></div>
-    <div class="box out"><h3>서버로 가는 것, 전부</h3><ul>
-      <li><b>분석 시작 횟수.</b> 대화 내용, 이름 없이 숫자만.</li>
-      <li><b>공유 링크를 만들 때</b> 인증서 제목과 공개 문구. 인용한 대화는 빠져요.</li>
-      <li>그 외에는 없어요. 대화와 인용은 이 브라우저에 최대 24시간 머물다 지워져요.</li></ul></div>
-  </div>
-  <div class="box" style="margin-top:14px"><h3>같은 카드를 두 번 받지 않게</h3><ul>
-    <li>브라우저에 발급 기록을 남겨요: 카드 이름, 문구 번호, 인용의 해시. 대화 자체는 저장하지 않아요.</li>
-    <li>다른 대화를 올리면 이미 받은 이름·문구·인용은 막고 다음으로 좋은 카드를 줘요. 같은 대화를 다시 올리면 같은 카드가 나와요.</li></ul></div>
-
-  <h2><span class="mono">05</span>통과해야 하는 시험</h2>
-  <table class="tbl">
-    <tr><th>시험</th><th>기준</th><th></th></tr>
-    <tr><td>말이 되는 카드</td><td class="v">≥ 97%</td><td>학습에 안 쓴 사람들의 대화, 300장 이상 확인</td></tr>
-    <tr><td>대표 카드가 웃김</td><td class="v">≥ 60%</td><td>사람마다 첫 번째로 보이는 카드</td></tr>
-    <tr><td>규칙만 쓸 때보다</td><td class="v">더 많이 웃김</td><td>같은 대화에서 사람별 상위 5장 비교</td></tr>
-    <tr><td>반복</td><td class="v">0</td><td>한 사람이 대화 5개를 올려도</td></tr>
-    <tr><td>전체 분석</td><td class="v">&lt; 15 s</td><td>실제 중급 휴대폰에서</td></tr>
-  </table>
-  <p class="sub" style="margin-top:16px">신경망이 이 기준을 넘지 못하면 규칙만으로, 더 엄격하게 발급해요. 카드 수는 줄어도 엉뚱한 카드는 주지 않아요.</p>
 
   <a class="cta" href="./#upload">내 대화로 발급받기<svg aria-hidden="true" width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#272727" stroke-width="2.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
 </main>
