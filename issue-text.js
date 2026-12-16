@@ -29,7 +29,7 @@
     그만둠: {
       '*': '{gap} 은퇴자, {G} 은퇴자, 결심 반품 고객, 은퇴 번복 전문위원, 작별 인사 재사용자, 마지막 인사 환불 고객, 제자리 출발, 복귀전 전문 선수',
       술: '{gap} 금주자, 임시 금주 조합원, 금주령 해제 담당관, 간 휴전 협정 위반국, 휴업 중 출근한 간',
-      게임: '{gap} 은퇴자, 삭제 후 재설치 기사, 은퇴 경기 상습 출전자, 접었다 편 사람, 은퇴식 환불 고객',
+      게임: '{gap} 은퇴자, 삭제 후 재설치 기사, 은퇴 경기 재출전자, 접었다 편 사람, 은퇴식 환불 고객',
       공부: '포기 실패자, {gap} 자퇴생, 학업 포기 포기자, 펜 놓고 펜 찾는 사람',
       시험: '수험 포기 포기자, {gap} 무소속 수험생, 기권 철회 선수',
       주식: '하차 후 재탑승객, 손 씻고 다시 담근 손, {gap} 무주주, 퇴장 후 입장한 개미',
@@ -148,7 +148,7 @@
   const CRIT = { 들킴: '한 사람이 남긴 두 발언과 그 사이 시간', 상습: '같은 취지의 발언이 서로 다른 4일 이상 확인', 잠수: '5일 이상 부재, 그 사이 다른 참여자의 메시지 80개 이상', 무시당함: '같은 요청을 반복하는 동안 다른 이야기가 이어진 기록', 유행어: '방 안 사용량의 60% 이상을 한 사람이 차지한 표현', 폭주: '한 시간 반 동안 평소 하루의 3배 이상 발언' };
 
   /* ---------- 4. 채우기 ---------- */
-  const FINAL = { 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'], 로: ['으로', '로'], 라는: ['이라는', '라는'], 였다: ['이었다', '였다'], 라고: ['이라고', '라고'], 이다: ['이다', '이다'], 에: ['에', '에'], 이었다: ['이었다', '였다'], 라던: ['이라던', '라던'], 라는: ['이라는', '라는'], 처럼: ['처럼', '처럼'], 만: ['만', '만'] };
+  const FINAL = { 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'], 로: ['으로', '로'], 라는: ['이라는', '라는'], 였다: ['이었다', '였다'], 라고: ['이라고', '라고'], 이다: ['이다', '이다'], 에: ['에', '에'], 이었다: ['이었다', '였다'], 라던: ['이라던', '라던'], 라는: ['이라는', '라는'], 이라는: ['이라는', '라는'], 처럼: ['처럼', '처럼'], 만: ['만', '만'] };
   function josa(word, j) {
     const c = Array.from(String(word).replace(/[^가-힣0-9A-Za-z]/gu, '')).pop() || '', code = c.charCodeAt(0);
     let fin = 0;
@@ -165,9 +165,13 @@
   if (MORE) {
     Object.assign(DEGREE, MORE.DEGREE); Object.assign(ISSUER, MORE.ISSUER); Object.assign(CRIT, MORE.CRIT); Object.assign(REPORT.M, MORE.REPORT);
     for (const [f, l] of Object.entries(MORE.OPEN)) OPEN[f] = l.map(t => O(t)); for (const [f, l] of Object.entries(MORE.CLOSE)) CLOSE[f] = l.map(t => O(t));
-    for (const [f, s] of Object.entries(MORE.CORES)) CORES[f] = { '*': s };
+    for (const [f, s] of Object.entries(MORE.CORES)) CORES[f] = { "*": s };
+    CORES.자백 = { 경고: MORE.WARNED, 지적: MORE.BLAMED };
     CORES.모음 = Object.fromEntries(MORE.KINDS.map(k => [k.key, k.names.join(', ')])); REPORT.KIND.모음 = Object.fromEntries(MORE.KINDS.map(k => [k.key, k.판단.map(t => ({ t, k: '' }))]));
   }
+  /* 이름이 구체적인 행동을 말하면, 인용 안에 그 행동이 있을 때만 씀 */
+  const NEED = [[/삭제 후 재설치/, /(?:삭제|지웠|지움|지운).*(?:설치|깔)/u], [/공항/, /공항|비행기|출국/u], [/항공권/, /항공|비행기|티켓|표 ?(?:샀|끊|예매)/u], [/탈퇴/, /탈퇴/u], [/비활성/, /비활/u], [/구독 취소/, /구독/u], [/사직서/, /퇴사|사직|그만/u], [/헬스장/, /헬스|등록/u], [/운동복/, /운동복|갈아입|입었/u], [/티켓팅/, /티켓|티케/u], [/2차/, /2차/u], [/물타기/, /물타|더 ?샀|추매/u], [/택시/, /택시/u], [/배달/, /배달|시켰|시킴|시켯/u], [/현질/, /현질|질렀|샀|결제|충전/u], [/스킨/, /스킨/u], [/하한가/, /하한/u], [/폭우/, /비 ?(?:와|오|온)|폭우/u], [/예비 번호/, /예비/u], [/3시간/, /3시간|세 ?시간/u], [/패딩/, /패딩/u], [/새벽 4시/, /4시|네시/u], [/잔 든|음주 단속|건배사/, /마시|마신|마셨|소주|맥주|한잔|술/u], [/접속 중|랭크 돌리는/, /접속|켰|들어|랭|한 ?판|하는 ?중|돌리|ㄱㄱ/u], [/치킨/, /치킨/u], [/야식 먹는/, /야식|먹/u], [/소파|누워/, /소파|누워|누웠|침대/u], [/결제 중/, /결제|샀|질렀|주문/u], [/피시방/, /피시방|피방|PC|pc/u], [/인스타행/, /인스타|스토리/u], [/유튜브행/, /유튜브|영상/u], [/\(카드/, /카드|결제|긁/u], [/택배/, /택배|샀|주문|시켰|질렀/u], [/졸린/, /졸/u], [/늦잠/, /늦잠|늦게 ?일어/u], [/물린|손실 중/, /물렸|물린|물려|손실|마이너스|떨어/u]];
+  const proven = (name, m) => m.text == null || !NEED.some(([n, r]) => n.test(name) && !r.test(m.text));
   function coresFor(m) {
     if (m.family === '들킴') { const S = CAUGHT[m.shape] || CAUGHT.이탈, own = S[m.topic] ? L(S[m.topic]) : [], all = L(S['*']); return [own, all]; }
     const S = CORES[m.family], own = S[m.kind] ? L(S[m.kind]) : [], all = S['*'] ? L(S['*']) : m.family === '잠수' && m.kind !== '기타' ? L(S.기타) : [];
@@ -177,8 +181,8 @@
   function names(m, seed) {
     const tier = tierOf(m.family, m.degree), words = DEGREE[m.family][tier][1], v = Object.assign({ G: words[seed % words.length] }, m.vars), out = [];
     /* 올해의: 방에서 그 종류 1등인 카드에만. 숫자가 들어간 이름에는 붙이지 않음 */
-    if (m.year) for (const list of coresFor(m)) for (let i = 0; i < list.length; i++) { const x = list[((seed >>> 4) + i) % list.length].replace(/^!/, ''); if (!/\{/.test(x)) out.push({ core: x, name: '올해의 ' + x }); }
-    coresFor(m).forEach((list, k) => {
+    if (m.year) for (const list of coresFor(m).map(l => l.filter(x => proven(x, m)))) for (let i = 0; i < list.length; i++) { const x = list[((seed >>> 4) + i) % list.length].replace(/^!/, ''); if (!/\{/.test(x)) out.push({ core: x, name: '올해의 ' + x }); }
+    coresFor(m).map(list => list.filter(x => proven(x, m))).forEach((list, k) => {
       const at = list.length ? (seed >>> (3 + k * 7)) % list.length : 0;
       for (let i = 0; i < list.length; i++) {
         const word = list[(at + i) % list.length], raw = word.replace(/^!/, ''); if (!ready(raw, v)) continue;
@@ -223,6 +227,6 @@
     for (const [f, S] of Object.entries(CORES)) { const deg = DEGREE[f].reduce((a, d) => a + d[1].length, 0); for (const s of Object.values(S)) cards += L(s).length * deg * OPEN[f].length * (CLOSE['*'].length + CLOSE[f].length); }
     return { ...REPORT.count(), trivia: TRIVIA.count(), cores: cores.size, names: shapes.reduce((a, [, S]) => a + Object.values(S).reduce((b, s) => b + L(s).length, 0), 0) + named, lines: lines.size, cards };
   }
-  const api = { conceptName: REPORT.conceptName, write, names, tierOf, josa, fill, code, fnv, count, groupOf: t => GROUP[t] || '', DEGREE, CAUGHT, CORES, OPEN, CLOSE };
+  const api = { proven, conceptName: REPORT.conceptName, write, names, tierOf, josa, fill, code, fnv, count, groupOf: t => GROUP[t] || '', DEGREE, CAUGHT, CORES, OPEN, CLOSE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.IssueText = api;
 })(typeof self !== 'undefined' ? self : globalThis);
