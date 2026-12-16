@@ -115,8 +115,8 @@ function lines(s,format,order){
   for(const l of clean(s).split(/\r?\n/)){
     let x;
     if(format==='kakao'){
-      x=l.match(/^\s*(?:-+\s*)?(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)(?:\s*[가-힣]{1,4}요일)?\s*(?:-+)?\s*$/);
-      if(x){day=date(x[1]);last=null;continue;}
+      x=l.match(/^\s*(?:-+\s*)?(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)(?:\s*[가-힣]{1,4}요일)?(?:\s+(?:오전|오후)\s*\d{1,2}:\d{2})?\s*(?:-+)?\s*$/);
+      if(x){day=date(x[1]);if(last)last.text=last.text.replace(/\n+$/,'');last=null;continue;}
       x=l.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]\s?(.*)$/);
       if(x&&day){push(combine(day,time(x[2])),x[1],x[3]);continue;}
       x=l.match(/^(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)\s+((?:오전|오후|AM|PM)?\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?)\s*,\s*(.+?)\s*:\s?(.*)$/i);
