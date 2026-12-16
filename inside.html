@@ -56,6 +56,10 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip;word-break:keep-a
 .box.out{border-color:#FFE45C}
 .cta{display:inline-flex;align-items:center;gap:14px;margin-top:64px;min-height:72px;padding:0 30px;background:#F86227;color:#272727;border:3px solid #272727;font-size:22px;font-weight:900;text-decoration:none;box-shadow:8px 8px 0 #FFE45C}
 .cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #FFE45C}
+.vows{list-style:none;margin:-20px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vows li{background:#1A1A1A;border:2px solid #FFE45C;border-radius:18px;padding:18px 20px;font-size:15px;line-height:1.6;color:#D9CDBD}
+.vows b{display:block;margin-bottom:4px;font-size:20px;font-weight:900;letter-spacing:-.03em;color:#fff}
+@media(max-width:700px){.vows{grid-template-columns:1fr}}
 .big{margin:0 0 14px;font-size:clamp(22px,3vw,30px);font-weight:900;color:#FFE45C;letter-spacing:-.03em;line-height:1.35}
 .pipe{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 .spec{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
@@ -125,6 +129,12 @@ ol.how b{color:#fff}
   <h1>브라우저에서<br>일어나는 일</h1>
   <p class="big">자체 개발한 인공신경망이 15초 내로 판단을 마칩니다</p>
   <p class="lead">대화 파일은 서버로 가지 않습니다.<br>파일을 읽고, 인증서 발급까지 전부 이 브라우저 안에서 돌아갑니다.</p>
+  <ul class="vows">
+    <li><b>외부 AI를 쓰지 않습니다.</b>ChatGPT 같은 서비스에 대화를 보내지 않습니다. 판단은 처음부터 직접 만든 인공신경망이 합니다.</li>
+    <li><b>엔진은 직접 만들었습니다.</b>대화를 읽는 파서, 장면을 찾는 규칙, 인공신경망, 카드 디자인까지 전부 저희 코드입니다.</li>
+    <li><b>저희도 볼 수 없습니다.</b>대화 원문은 어떤 서버에도 저장되지 않습니다. 보낼 방법이 없으니 볼 방법도 없습니다.</li>
+    <li><b>직접 확인할 수 있습니다.</b>개발자 도구의 네트워크 탭을 열고 분석해 보세요. 대화 내용이 담긴 요청은 하나도 없습니다.</li>
+  </ul>
 
   <h2>발급 파이프라인</h2>
   <p class="sub">규칙은 광범위하게 찾고, 신경망은 옳은 것만 선정합니다.</p>
