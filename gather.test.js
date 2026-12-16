@@ -28,4 +28,37 @@ for (const c of one) {
 assert.deepEqual(Moments.issue(chat, { fp: 'g', book }), one);
 for (const k of G.KINDS) { assert.ok(k.names.length >= 3, k.key); assert.ok(k.판단.length >= 2, k.key); }
 for (const f of Object.keys(G.REPORT)) for (const t of ['OPEN', 'CLOSE', 'DEGREE', 'ISSUER', 'CRIT', 'LABELS']) assert.ok(G[t][f], f + ' ' + t);
+/* 짧은 방(23줄): 맞는 두 장만, 조건이 하나라도 깨지면 나오지 않음. 지어낸 대화 */
+const Parser = require('./parse.js'), TXT = '상영회 준비방 님과 카카오톡 대화\n저장한 날짜 : 2026-12-17 01:00:00\n\n--------------- 2026년 10월 9일 금요일 ---------------\n' + `[건우] [오후 4:05] 롤 접는다
+[보라] [오후 4:06] 오프닝 영상 몇 초 남았어
+[수연] [오후 4:07] 뒤에 한 8초 비어
+[희진] [오후 4:08] 포스터_최종_최종_최종.pdf 올린 사람 누구야
+[희진] [오후 4:08] 파일명에 최종 세 번 쓰면 뭐가 최종인지 어떻게 알아
+[태림] [오후 4:09] 그거 내 거... 인쇄는 아직 ㄴㄴ
+[수연] [오후 4:10] 상영 순서표 어느 폴더에 있어?
+[보라] [오후 4:10] 포스터는 어디 뒀어?
+[태림] [오후 4:10] 포스터는 인쇄 폴더
+[보라] [오후 4:11] ㅇㅋ 그럼 작은 거 두 장만
+[수연] [오후 4:11] 순서표 찾음 내가 '찾기쉽게'라고 만든 폴더에 있었어
+[태림] [오후 4:12] 순서표 찾는 거면 찾기쉽게 폴더야
+[수연] [오후 4:12] ㅇㅇ 한발 늦었다
+[희진] [오후 4:13] 내가 올린 자막 파일명 좀 봐
+[희진] [오후 4:13] 자막_최종_최종_최종.srt네 내 것도
+[보라] [오후 4:14] 자막은 네 번째부터 유료임
+[태림] [오후 4:15] 입구 테이프 흰색도 돼?
+[보라] [오후 4:16] 검은 거 매표대 밑에 있어
+[건우] [오후 4:29] 롤 한 판 하자
+[수연] [오후 4:30] 지금??
+[건우] [오후 4:31] 아 위에 롤 두 줄 오프닝 자막이야 지금 하자는 거 아님
+[수연] [오후 4:32] 그걸 왜 24분 간격으로 줘ㅋㅋ
+[건우] [오후 4:33] 두번째 줄 이제 받았어\n`;
+const cards = text => { const c = Parser.parse([{ name: 'KakaoTalk_t.txt', text }], 'auto'); return Moments.issue(c, { fp: 's', book: {} }).map(x => c.people[x.target] + ':' + x.family).sort(); };
+assert.deepEqual(cards(TXT), ['수연:자답', '희진:자백']);
+const early = '[태림] [오후 4:12] 순서표 찾는 거면 찾기쉽게 폴더야\n';
+assert.deepEqual(cards(TXT.replace(early, '').replace('[수연] [오후 4:11]', early.replace('4:12', '4:11') + '[수연] [오후 4:11]')), ['희진:자백']);
+assert.deepEqual(cards(TXT.replace('포스터는 인쇄 폴더', '그 폴더')), ['희진:자백']);
+assert.deepEqual(cards(TXT.replace('[희진] [오후 4:13] 자막_', '[보라] [오후 4:13] 자막_')), ['수연:자답']);
+assert.ok(cards(TXT.replace(/\[건우\] \[오후 4:31\].*\n/, '')).includes('건우:들킴'), '거둬들이는 말이 없으면 게임 카드가 나와야 함');
+/* 이름이 말하는 행동은 인용 안에 있어야 함 */
+const T2 = require('./issue-text.js'); assert.equal(T2.proven('삭제 후 재설치 기사', { text: '나 게임 접는다 게임 하는 중' }), false); assert.equal(T2.proven('삭제 후 재설치 기사', { text: '지웠다 다시 깔았다' }), true);
 console.log('Gathered moments (' + Object.keys(G.REPORT).length + ' kinds, ' + G.KINDS.length + ' habits) found, worded and kept private');

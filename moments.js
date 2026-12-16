@@ -76,11 +76,16 @@
     // 글이 있는 메시지만. row = 원래 위치
     const M = [];
     for (let i = 0; i < chat.msgs.length; i++) { const m = chat.msgs[i]; if (m.type !== 'text' || !m.text) continue; const x = m.text.trim(); if (!x || R.no.test(x) || /선물 ?받(?:기|으러)|지금 바로 .{0,12}가기/u.test(x)) continue; M.push({ a: m.a, t: timeOf(m), x, row: i, m }); }
-    const N = M.length; if (N < 100) return out;
+    const N = M.length; if (N < 20) return out;
+    const small = N < 100;   // 아주 짧은 대화: 그 자리에서 증명되는 순간만 찾고, 방 전체를 세는 카드는 만들지 않음
     const mine = new Map(), at = new Int32Array(N); for (let i = 0; i < N; i++) { const a = M[i].a; if (!mine.has(a)) mine.set(a, []); at[i] = mine.get(a).length; mine.get(a).push(i); }
     const people = [...mine].filter(([, l]) => l.length >= 10).length, group = people > 2;
     const closed = new Map(), GRAVE = /죽어 ?버리고 ?싶|자해|뛰어내리|목숨/u,
       hush = i => { let v = closed.get(i); if (v === undefined) closed.set(i, v = R.bad.test(M[i].x) || R.priv.test(M[i].x) || GRAVE.test(M[i].x)); return v; };
+    /* '아까 그건 자막이야', '하자는 거 아님': 본인이 거둬들인 말은 증거로 쓰지 않음 */
+    const VOID = /(?:하자는|한다는|했다는|간다는|산다는|라는|하는) ?(?:거|게|말|뜻|얘기) ?(?:아님|아니|ㄴㄴ)|(?:자막|대사|가사|인용|복붙|예문|광고 ?문구|소설|드립)(?:이야|임|인데|이었|였|이라|이에요|입니다)(?=$|\s|[ㅋㅎ.~!])|(?:농담|장난|뻥|구라)(?:이야|임|이었|이지|이에요|입니다)(?=$|\s|[ㅋㅎ.~!])/u;
+    for (let i = 0; i < N; i++) { if (M[i].x.length > 60 || !VOID.test(M[i].x)) continue; const I = mine.get(M[i].a), tail = /^(?:아 ?)?(?:농담|장난|뻥|구라|드립)/u.test(M[i].x), key = (M[i].x.match(/[가-힣A-Za-z]+/gu) || []).filter(w => !/^(?:아|지금|하자는|거|아님|위에|아까|그거|두|줄|내가|나|그|이)$/u.test(w)).map(w => w.length > 2 ? w.slice(0, 2) : w); closed.set(i, true);
+      for (let k = at[i] - 1, c = 0; k >= 0 && M[i].t - M[I[k]].t <= 60; k--, c++) if ((tail && c === 0) || key.some(w => M[I[k]].x.includes(w))) closed.set(I[k], true); }
     const near = (i, n = 5) => { for (let j = Math.max(0, i - n); j <= Math.min(N - 1, i + n); j++) if (hush(j)) return true; return false; };
     const inline = i => '「' + Array.from(M[i].x.replace(/\s+/g, ' ').replace(/[「」]/g, '').replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d[\d\- ]{7,}\d/g, '[가림]')).reduce((s, c, k, all) => k < 16 || all.length <= 18 ? s + c : k === 16 ? s.trim() + '…' : s, '') + '」';
     const quote = (i, role) => ({ role, who: chat.people[M[i].a] || '', text: Array.from(M[i].x.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d[\d\- ]{7,}\d/g, '[가림]')).slice(0, 140).join(''), at: stampOf(M[i].m) });
@@ -90,6 +95,7 @@
     const bin = (a, b, n, test) => { const v = new Array(n).fill(0), S = Math.max(1, G(a, b)); for (let j = a + 1; j < b; j++) if (!test || test(M[j])) v[Math.min(n - 1, Math.floor(G(a, j) / S * n))]++; const top = v.indexOf(Math.max(...v)); return { v, top, when: M[a].t + (top + .5) / n * S }; };
     function emit(o, head, idx, roles) {
       const z = logits(head, idx.map(i => clean(M[i].x))), plain = o.family === '들킴' && sure(o.shape, o.topic, M[idx[0]].x, M[idx[1]].x), f = plain ? Math.max(.7, sig(z.funny)) : sig(z.funny), s = sig(z.sense), g = GATE[o.family], c = CAL[o.family];
+      if (small && !['들킴'].includes(o.family)) return false;
       if (f < g.funny || (!plain && s < g.sense)) return false;
       out.push(Object.assign(o, { target: M[idx[o.own ?? 0]].a, funny: f, sense: s, score: c[0] + c[1] * f, rows: [...new Set(idx.map(i => M[i].row))], quotes: idx.map((i, k) => quote(i, roles[k])) }));
       return true;
@@ -163,7 +169,7 @@
       }
     }
     /* 여러 말을 모은 순간 (gather.js) */
-    if (GATHER) out.push(...GATHER.find({ chat, M, N, mine, at, group, G, hush, quote, inline, dateLabel, dayLabel, clock, span, longSpan, num, hourName, sayHour, late, bin, stampOf,
+    if (GATHER) out.push(...GATHER.find({ chat, M, N, mine, at, group, G, hush, quote, inline, dateLabel, dayLabel, clock, span, longSpan, num, hourName, sayHour, late, bin, stampOf, small,
       fun: q => sig(logits([], q.map(clean)).funny), months: I => { const v = new Array(12).fill(0); for (const i of I) v[new Date(BASE + M[i].t * 60000).getUTCMonth()]++; return v; } }));
     if (late()) return out;
     const tok = t => t.match(/[가-힣]{2,6}/gu) || [];
@@ -208,7 +214,7 @@
     }
 
     /* 들킴: 같은 사람의 두 말이 같은 주제에서 어긋남 */
-    if (N < 300) return out;
+    const strict = N < 300;   // 짧은 대화에서는 누가 봐도 어긋난 두 말(SURE)만
     const memo = new Array(N), top = i => memo[i] || (memo[i] = TOP.filter(([, r]) => r.test(M[i].x)).map(([k]) => k));
     const wide = new Array(N), ctx = i => { if (wide[i]) return wide[i]; const z = new Set(top(i)); for (let j = Math.max(0, i - 3); j < Math.min(N, i + 3); j++) if (M[j].a === M[i].a && Math.abs(M[j].t - M[i].t) <= 1.5) for (const t of top(j)) z.add(t); return wide[i] = z; };
     const usable = i => M[i].x.length <= 40 && !R.bad.test(M[i].x), O2 = new Int8Array(N), other = i => O2[i] ? O2[i] === 1 : (O2[i] = R.o2.test(M[i].x) ? 1 : 2) === 1;
@@ -217,6 +223,7 @@
       const key = shape + i; if (taken.has(key) || taken.has('r' + shape + j) || near(i) || near(j)) return;
       const g = G(i, j), between = M[j].row - M[i].row - 1, me = at[j] - at[i] - 1, all = j - i - 1, B = bin(i, j, 24), witness = (() => { const z = new Set(); for (let x = i + 1; x < N && G(i, x) <= 10; x++) if (M[x].a !== M[i].a) z.add(M[x].a); return z.size; })();
       let laugh = false; for (let x = j + 1; x < Math.min(N, j + 4) && G(j, x) <= 5; x++) if (M[x].a !== M[j].a && LAUGH.test(M[x].x)) laugh = true;
+      if (strict && !sure(shape, topic, M[i].x, M[j].x)) return;
       if (emit({ family: '들킴', kind: '', shape, topic, group: shape + '/' + (TEXT.groupOf(topic) || topic), degree: g, vars: { gap: span(g), T: topic && topic !== '기타' ? topic : '본 안건', n: num(between), first: dateLabel(M[i].m), last: dateLabel(M[j].m) }, cite: { Q1: inline(i), Q2: inline(j) }, know: known(i, j),
         f: { g, me, others: all - me, wit: witness, laugh, late2: isLate(M[j].t), sameDay: Math.floor(M[i].t / DAY) === Math.floor(M[j].t / DAY), w1: sayDay(M[i].t), w2: sayDay(M[j].t) },
         say: { h1: sayHour(M[i].t), h2: sayHour(M[j].t), w1: sayDay(M[i].t), w2: sayDay(M[j].t), me: num(me), others: num(all - me), wit: witness, mins: num(Math.max(1, Math.round(g))), ramen: num(Math.floor(g / 4)), films: num(Math.floor(g / 120)), short3: span(Math.max(1, 4320 - g)), over3: span(Math.max(1, g - 4320)) },
@@ -285,7 +292,7 @@
     if (new Set(order.map(o => o.p)).size > 1) [...best.values()].map(([m]) => m).sort((x, y) => TEXT.fnv(fp + x.group) - TEXT.fnv(fp + y.group)).slice(0, Math.max(1, Math.floor(order.length / 4))).forEach(m => crown.add(m));
     for (const { m, p, k } of order) {
       const qc = TEXT.code(m.quotes.map(q => q.text).join('|')); if (quoted.has(qc)) continue;
-      const seed = TEXT.fnv((fp || '') + '|' + p + '|' + m.group + '|' + m.rows[0]), src = { family: m.family, kind: m.kind, shape: m.shape, topic: m.topic, degree: m.degree, vars: m.vars, quotes: m.cite, f: m.f, say: Object.assign({}, m.say, m.know?.v), know: m.know, year: crown.has(m) };
+      const seed = TEXT.fnv((fp || '') + '|' + p + '|' + m.group + '|' + m.rows[0]), src = { family: m.family, kind: m.kind, shape: m.shape, topic: m.topic, degree: m.degree, vars: m.vars, quotes: m.cite, text: m.quotes.map(q => q.text).join(' '), f: m.f, say: Object.assign({}, m.say, m.know?.v), know: m.know, year: crown.has(m) };
       let w = TEXT.write(src, seed, used);
       // 문장을 다 쓴 사람: 이름은 절대 겹치지 않게 두고 문장만 다시 씀
       const fullCode = x => 'c' + TEXT.code(x.copy);

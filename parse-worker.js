@@ -1,4 +1,4 @@
-importScripts('parse.js?v=20261217-gather1','zip.js?v=20261217-gather1');
+importScripts('parse.js?v=20261217-hand1','zip.js?v=20261217-hand1');
 const MAX_TOTAL=128*1024*1024,MAX_PREVIEW=128*1024*1024,MAX_PREVIEW_THREAD=24*1024*1024;
 let archive=null;
 function decode(bytes){
