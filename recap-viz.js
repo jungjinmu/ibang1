@@ -95,6 +95,11 @@
       html = svg(320, 34, '<rect width="320" height="34" rx="7" fill="currentColor" opacity=".2"/><rect width="' + (pct * 3.2).toFixed(1) + '" height="34" rx="7" fill="' + A + '"/><text x="12" y="23" font-size="15" font-weight="900" fill="#fff">' + Math.round(pct) + '%</text>', Math.round(pct) + '%') +
         '<div class="mv-key"><span><i class="me"></i>' + label('본인') + ' ' + v.v[0] + '</span><span><i></i>' + label('다른 참여자') + ' ' + v.v[1] + '</span></div>' + (used.length > 1 ? '<div class="mv-gapline"></div>' + svg(320, 108, plot(m, .5), '월별 사용 횟수') + ends('1월', '12월') : '');
     } else if (v.t === 'burst') html = svg(320, 106, plot(v.v, .5), '5분마다 보낸 메시지') + ends(label('시작') + ' ' + v.a, label('90분 뒤') + ' ' + v.b);
+    else if (v.t === 'bars') {
+      const max = Math.max(1, ...v.v), w = 320 / v.v.length, top = peak(v.v), few = v.v.length <= 8;
+      html = svg(320, 126, v.v.map((n, i) => { const h = n ? Math.max(4, n / max * 82) : 2, x = (i + .5) * w; return '<rect x="' + (i * w + w * .12).toFixed(1) + '" y="' + (104 - h).toFixed(1) + '" width="' + (w * .76).toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4" fill="' + (i === top ? A : 'currentColor') + '" opacity="' + (i === top ? 1 : .32) + '"/>' +
+        (few || i === top ? '<text x="' + x.toFixed(1) + '" y="' + (98 - h).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">' + escape(n + (v.u || '')) + '</text>' : '') + (few || i === 0 || i === v.v.length - 1 ? '<text x="' + x.toFixed(1) + '" y="121" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" opacity=".75">' + escape(v.l[i] || '') + '</text>' : ''); }).join(''), v.kpi ? v.kpi[0].join(' ') : '');
+    } else if (v.t === 'chips') html = '<ol class="mv-chips">' + v.v.map((x, i) => '<li' + (i === v.v.length - 1 ? ' class="me"' : '') + '>' + escape(x) + '</li>').join('') + '</ol>';
     if (html && v.kpi) html = '<div class="mv-kpi">' + v.kpi.map(([k, x]) => '<div><span>' + label(k) + '</span><b>' + escape(x) + '</b></div>').join('') + '</div>' + html;
     if (html && v.note) html += '<p class="mv-note">' + escape(v.note) + '</p>';
     return html ? figure(id, story[0], html) : '';

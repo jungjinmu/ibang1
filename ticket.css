@@ -337,7 +337,7 @@
 .ti-lead>div{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:baseline}
 .ti-lead dt{font-size:12px;font-weight:800;color:var(--ti-sub)}
 .ti-lead dd{margin:0;font-size:15px;font-weight:500;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
-.ti-lead>div:last-child dd{font-weight:800}
+.ti-lead>div:last-child dd{font-size:16.5px;font-weight:900;letter-spacing:-.02em;line-height:1.45}
 .ti-recap .ti-copy{margin:12px 0 0;font-size:15px;line-height:1.55}
 .ti-cols{display:grid;gap:14px;margin-top:14px}
 .ti-col{min-width:0}
@@ -356,6 +356,15 @@
 .ti-stack small{display:flex;flex-wrap:wrap;gap:0 7px;font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums}
 .ti-stack small b{font-weight:800}
 .ti-stack p{margin:1px 0 0;font-size:15px;font-weight:800;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ti-stack.many li{padding:5px 12px 6px;min-width:0;border-radius:14px 14px 14px 4px}
+.ti-stack.many li+li{margin-top:-5px}
+.ti-stack.many li:nth-child(even){margin-left:34px}
+.ti-stack.many li:nth-child(3n){margin-left:14px}
+.ti-stack.many p{font-size:14px}
+.mv-chips{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 6px}
+.mv-chips li{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--ti-card);border:1.5px solid var(--ti-line);font-size:14px;font-weight:800}
+.mv-chips li.me{background:var(--ti-accent,#F86227);border-color:transparent;color:#fff}
+.mv-chips li+li::before{content:'';width:6px;height:6px;margin-left:-4px;border-top:2px solid currentColor;border-right:2px solid currentColor;transform:rotate(45deg);opacity:.5}
 .ti-stack-more{display:block;margin:8px 0 0 4px;font-size:12px;font-weight:800;color:var(--ti-sub)}
 .ti-fact{margin:14px 0 0;padding:11px 14px;border-radius:14px;border:1.5px solid var(--ti-line);background:var(--ti-card)}
 .ti-fact b{font-size:12px;font-weight:900;color:var(--ti-sub)}
@@ -366,4 +375,4 @@
 .ti-recap .ti-cols{margin-bottom:12px}
 @media(max-width:820px){.ti-recap .ti-crit+.ti-est{display:none}.tk-focus-info{padding:16px 18px}.ti-recap .recap-viz{padding:12px 14px}.ti-lead>div{grid-template-columns:50px minmax(0,1fr);gap:8px}.ti-lead dd{font-size:14.5px;letter-spacing:-.02em}}
 /* 넓은 화면: 카드와 정보판을 화면 가운데에 함께 */
-@media(min-width:821px){.tk-focus{display:flex;padding:20px 0}.tk-focus .tk-focus-in{width:min(1160px,calc(100vw - 48px));margin:auto;gap:28px;align-items:center}.tk-focus-info{padding:22px 24px}}
+@media(min-width:821px){.tk-focus{display:flex;padding:10px 0}.tk-focus .tk-focus-in{width:min(1160px,calc(100vw - 48px));margin:auto;gap:28px;align-items:center}.tk-focus-info{padding:16px 24px}.ti-recap .ti-cols{margin-top:10px;margin-bottom:8px}.ti-lead{margin-top:8px;padding-top:8px;gap:2px}.ti-fact{margin-top:10px;padding:8px 14px}}

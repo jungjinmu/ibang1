@@ -3,7 +3,7 @@
    The same numbers always give the same degree, so "상습" on a card is a measurement, not decoration. */
 (function (root) {
   'use strict';
-  const node = typeof module !== 'undefined' && module.exports, REPORT = node ? require('./issue-report') : root.IssueReport, TRIVIA = node ? require('./trivia') : root.Trivia;
+  const node = typeof module !== 'undefined' && module.exports, REPORT = node ? require('./issue-report') : root.IssueReport, TRIVIA = node ? require('./trivia') : root.Trivia, MORE = node ? require('./gather-text') : root.GatherText;
   const L = s => s.split(',').map(x => x.trim()).filter(Boolean);
 
   /* ---------- 1. 정도: 숫자가 고르는 앞말 ---------- */
@@ -148,19 +148,26 @@
   const CRIT = { 들킴: '한 사람이 남긴 두 발언과 그 사이 시간', 상습: '같은 취지의 발언이 서로 다른 4일 이상 확인', 잠수: '5일 이상 부재, 그 사이 다른 참여자의 메시지 80개 이상', 무시당함: '같은 요청을 반복하는 동안 다른 이야기가 이어진 기록', 유행어: '방 안 사용량의 60% 이상을 한 사람이 차지한 표현', 폭주: '한 시간 반 동안 평소 하루의 3배 이상 발언' };
 
   /* ---------- 4. 채우기 ---------- */
-  const FINAL = { 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'], 로: ['으로', '로'], 라는: ['이라는', '라는'], 였다: ['이었다', '였다'], 라고: ['이라고', '라고'], 이다: ['이다', '이다'], 에: ['에', '에'] };
+  const FINAL = { 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 을: ['을', '를'], 를: ['을', '를'], 과: ['과', '와'], 와: ['과', '와'], 로: ['으로', '로'], 라는: ['이라는', '라는'], 였다: ['이었다', '였다'], 라고: ['이라고', '라고'], 이다: ['이다', '이다'], 에: ['에', '에'], 이었다: ['이었다', '였다'], 라던: ['이라던', '라던'], 라는: ['이라는', '라는'], 처럼: ['처럼', '처럼'], 만: ['만', '만'] };
   function josa(word, j) {
     const c = Array.from(String(word).replace(/[^가-힣0-9A-Za-z]/gu, '')).pop() || '', code = c.charCodeAt(0);
     let fin = 0;
     if (code >= 0xac00 && code <= 0xd7a3) fin = (code - 0xac00) % 28;
     else if (/[0136780]/.test(c)) fin = /[178]/.test(c) ? 8 : 1; else if (/[lmnrLMNR]/.test(c)) fin = /[lrLR]/.test(c) ? 8 : 1;
-    const p = FINAL[j]; return j === '로' ? (fin && fin !== 8 ? p[0] : p[1]) : fin ? p[0] : p[1];
+    const p = FINAL[j] || [j, j]; return j === '로' ? (fin && fin !== 8 ? p[0] : p[1]) : fin ? p[0] : p[1];
   }
   const fill = (s, v) => s.replace(/\{([A-Za-z]+\d?)(?::([가-힣]+))?\}/g, (all, k, j) => v[k] == null ? all : String(v[k]) + (j ? josa(v[k], j) : ''));
   const ready = (s, v) => !/\{/.test(fill(s, v));
   function fnv(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
   const code = s => fnv(s).toString(36);
 
+  /* 여러 말을 모은 카드(gather-text.js)의 말뭉치를 합침 */
+  if (MORE) {
+    Object.assign(DEGREE, MORE.DEGREE); Object.assign(ISSUER, MORE.ISSUER); Object.assign(CRIT, MORE.CRIT); Object.assign(REPORT.M, MORE.REPORT);
+    for (const [f, l] of Object.entries(MORE.OPEN)) OPEN[f] = l.map(t => O(t)); for (const [f, l] of Object.entries(MORE.CLOSE)) CLOSE[f] = l.map(t => O(t));
+    for (const [f, s] of Object.entries(MORE.CORES)) CORES[f] = { '*': s };
+    CORES.모음 = Object.fromEntries(MORE.KINDS.map(k => [k.key, k.names.join(', ')])); REPORT.KIND.모음 = Object.fromEntries(MORE.KINDS.map(k => [k.key, k.판단.map(t => ({ t, k: '' }))]));
+  }
   function coresFor(m) {
     if (m.family === '들킴') { const S = CAUGHT[m.shape] || CAUGHT.이탈, own = S[m.topic] ? L(S[m.topic]) : [], all = L(S['*']); return [own, all]; }
     const S = CORES[m.family], own = S[m.kind] ? L(S[m.kind]) : [], all = S['*'] ? L(S['*']) : m.family === '잠수' && m.kind !== '기타' ? L(S.기타) : [];

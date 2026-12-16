@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const node = typeof module !== 'undefined' && module.exports;
-  const D = node ? require('./moment-rules') : root.MomentRules, MODEL = node ? require('./moment-model') : root.MomentModel, TEXT = node ? require('./issue-text') : root.IssueText;
+  const D = node ? require('./moment-rules') : root.MomentRules, MODEL = node ? require('./moment-model') : root.MomentModel, TEXT = node ? require('./issue-text') : root.IssueText, GATHER = node ? require('./gather') : root.Gather;
   const X = s => new RegExp(s, 'u'), BASE = Date.UTC(2026, 0, 1), DAY = 1440;
   const R = { no: X(D.no), bad: X(D.bad), priv: X(D.priv), neg: X(D.neg), o2: X(D.o2), broke: X(D.broke), spend: X(D.spend), badev: X(D.badev), pos: X(D.pos), ot: X(D.ot), bad0: X(D.bad0), ask: X(D.ask), me: X(D.me), hi: X(D.hi), bday: X(D.bday), low: X(D.low) };
   const TOP = Object.entries(D.top).map(([k, p]) => [k, X(p)]);
@@ -82,7 +82,7 @@
     const closed = new Map(), GRAVE = /죽어 ?버리고 ?싶|자해|뛰어내리|목숨/u,
       hush = i => { let v = closed.get(i); if (v === undefined) closed.set(i, v = R.bad.test(M[i].x) || R.priv.test(M[i].x) || GRAVE.test(M[i].x)); return v; };
     const near = (i, n = 5) => { for (let j = Math.max(0, i - n); j <= Math.min(N - 1, i + n); j++) if (hush(j)) return true; return false; };
-    const inline = i => '「' + Array.from(M[i].x.replace(/\s+/g, ' ').replace(/[「」]/g, '').replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d[\d\- ]{7,}\d/g, '[가림]')).slice(0, 40).join('') + '」';
+    const inline = i => '「' + Array.from(M[i].x.replace(/\s+/g, ' ').replace(/[「」]/g, '').replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d[\d\- ]{7,}\d/g, '[가림]')).reduce((s, c, k, all) => k < 16 || all.length <= 18 ? s + c : k === 16 ? s.trim() + '…' : s, '') + '」';
     const quote = (i, role) => ({ role, who: chat.people[M[i].a] || '', text: Array.from(M[i].x.replace(/https?:\/\/\S+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\d[\d\- ]{7,}\d/g, '[가림]')).slice(0, 140).join(''), at: stampOf(M[i].m) });
     const G = (a, b) => M[b].t - M[a].t;
     const LAUGH = /ㅋ{2,}|ㅎ{2,}|웃기|😂|🤣/u, speakers = (a, b, not) => { const z = new Set(); for (let j = a; j < b; j++) if (M[j].a !== not) z.add(M[j].a); return z.size; };
@@ -162,6 +162,10 @@
           stats: [['본인 사용', n + '회'], ['나머지 전원', rest + '회'], ['방 안 점유율', Math.round(n / (n + rest) * 100) + '%']], viz: { t: 'share', v: [n, rest], m: months, kpi: [['본인', num(n) + '번'], ['나머지 전원', num(rest) + '번'], ['사용한 날', dc.size + '일']], note: (best + 1) + '월에 가장 많이 썼다. 그달에만 ' + months[best] + '번이다.' } }, ['유행어', '이 사람만 유독 자주 쓰는 말투'], P, ['setup', 'reply', 'payoff']);
       }
     }
+    /* 여러 말을 모은 순간 (gather.js) */
+    if (GATHER) out.push(...GATHER.find({ chat, M, N, mine, at, group, G, hush, quote, inline, dateLabel, dayLabel, clock, span, longSpan, num, hourName, sayHour, late, bin, stampOf,
+      fun: q => sig(logits([], q.map(clean)).funny), months: I => { const v = new Array(12).fill(0); for (const i of I) v[new Date(BASE + M[i].t * 60000).getUTCMonth()]++; return v; } }));
+    if (late()) return out;
     const tok = t => t.match(/[가-힣]{2,6}/gu) || [];
 
     /* 무시당함 */
@@ -284,15 +288,17 @@
       const seed = TEXT.fnv((fp || '') + '|' + p + '|' + m.group + '|' + m.rows[0]), src = { family: m.family, kind: m.kind, shape: m.shape, topic: m.topic, degree: m.degree, vars: m.vars, quotes: m.cite, f: m.f, say: Object.assign({}, m.say, m.know?.v), know: m.know, year: crown.has(m) };
       let w = TEXT.write(src, seed, used);
       // 문장을 다 쓴 사람: 이름은 절대 겹치지 않게 두고 문장만 다시 씀
-      if (!w) w = TEXT.write(src, seed, { name: used.name, line: new Set() });
+      const fullCode = x => 'c' + TEXT.code(x.copy);
+      if (!w || used.line.has(fullCode(w))) { w = null; for (let z = 0; z < 80; z++) { const x = TEXT.write(src, (seed + Math.imul(z, 0x9e3779b1)) >>> 0, { name: used.name, line: new Set() }); if (!x) break; if (!used.line.has(fullCode(x))) { w = x; break; } } }
       if (!w || id > 999) continue;
+      w.codes.line.push(fullCode(w));
       for (const c of w.codes.name) { used.name.add(c); mine.name.push(c); } for (const c of w.codes.line) { used.line.add(c); mine.line.push(c); } mine.quote.push(qc);
       cards.push({ id: 'C' + id++, target: p, rank: k, score: .9961 + m.score * .0035, name: w.name, issuer: w.issuer, crit: w.crit, copy: w.copy, report: w.report, fact: w.fact, stats: m.stats, viz: m.viz, quotes: m.quotes, rows: m.rows, family: m.family, group: m.group, sceneType: 'moment:' + m.family, steps: [...new Set(m.quotes.map(q => q.role))], sequence: m.rows[0], funny: m.funny });
     }
     if (book && fp && mine.name.length) { book[fp] = mine; const keys = Object.keys(book); for (const k of keys.slice(0, Math.max(0, keys.length - KEEP))) delete book[k]; }
     return cards;
   }
-  const LABELS = { 'moment:들킴': ['두 발언 사이', { setup: '첫 발언', payoff: '다음 발언' }], 'moment:상습': ['발언 달력', { setup: '첫 발언', reply: '중간 발언', payoff: '최근 발언' }], 'moment:잠수': ['부재 기록', { setup: '사라지기 전', payoff: '돌아온 첫마디', reaction: '이어서 한 말' }], 'moment:무시당함': ['요청과 그 주변', { setup: '첫 요청', reply: '다시 요청', payoff: '마지막 요청' }], 'moment:유행어': ['방 안 사용량', { setup: '사용 예', reply: '사용 예', payoff: '사용 예' }], 'moment:폭주': ['90분의 기록', { setup: '첫마디', payoff: '마지막 말' }] };
+  const LABELS = { ...Object.fromEntries(Object.entries(GATHER ? GATHER.text.LABELS : {}).map(([k, v]) => ['moment:' + k, v])), 'moment:들킴': ['두 발언 사이', { setup: '첫 발언', payoff: '다음 발언' }], 'moment:상습': ['발언 달력', { setup: '첫 발언', reply: '중간 발언', payoff: '최근 발언' }], 'moment:잠수': ['부재 기록', { setup: '사라지기 전', payoff: '돌아온 첫마디', reaction: '이어서 한 말' }], 'moment:무시당함': ['요청과 그 주변', { setup: '첫 요청', reply: '다시 요청', payoff: '마지막 요청' }], 'moment:유행어': ['방 안 사용량', { setup: '사용 예', reply: '사용 예', payoff: '사용 예' }], 'moment:폭주': ['90분의 기록', { setup: '첫마디', payoff: '마지막 말' }] };
   const api = { find, choose, issue, logits, labels: LABELS, text: TEXT, model: MODEL.v };
   if (node) module.exports = api; else root.Moments = api;
 })(typeof self !== 'undefined' ? self : globalThis);
