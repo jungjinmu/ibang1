@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>이방뭐야 · 올해 우리 대화 정체가 뭐야?</title>
+<title>이방뭐야 · 한번에 몰아보는 채팅방 연말결산</title>
 <meta name="description" content="카카오톡, 인스타 DM, 왓츠앱, 라인 대화를 올리면 통계 카드와 사람별 인증서를 발급해 드려요.">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#004BFA">
@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="ticket.css?v=20261216-chat1">
 <style>
 body{background:#004BFA;color:#fff;overflow-x:clip}
-.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow:hidden}
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow-x:clip}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px max(4vw,18px)}
 .hd,.top{width:100%;max-width:1640px;margin-inline:auto;box-sizing:border-box;padding-inline:clamp(18px,4vw,64px)}
 @media(max-width:420px){.top h1{font-size:12vw}.top h1 span{margin-left:.5em}}
@@ -37,8 +37,12 @@ h1 span{display:inline-block;margin-left:1.1em}
 .how-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 22px;border:2.5px solid #fff;border-radius:999px;color:#fff;font-weight:800;font-size:16px;text-decoration:none;transition:background .15s,color .15s}
 .how-btn:hover{background:#fff;color:#004BFA}
 .how-btn svg{flex:none}
+.cta{transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease}
+.cta:hover{transform:translate(-3px,-3px);box-shadow:11px 11px 0 #272727;background:#FF7440}
+.cta:hover svg{transform:translateX(4px)}.cta svg{transition:transform .15s ease}
+.cta:focus-visible{outline:3px solid #FFE45C;outline-offset:4px}
 .cta:active{transform:translate(4px,4px);box-shadow:4px 4px 0 #272727}
-.fan{position:relative;flex:1;min-height:var(--fan-h,520px);margin-top:28px}
+.fan{position:relative;flex:none;height:var(--fan-h,520px);margin-top:28px;margin-bottom:56px}
 .fan .tk{position:absolute;left:50%;bottom:0;width:360px;transform-origin:50% 100%;transform:translateX(-50%)}
 .fan .tk[hidden]{display:none}
 /* 히어로 카드는 무광: 반짝이는 빛 반사 층을 끔 */
@@ -195,7 +199,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
-<script src="i18n.js?v=20261216-safe1"></script>
+<script src="i18n.js?v=20261216-hero2"></script>
 </head>
 <body>
 <section class="hero">
@@ -210,7 +214,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
     <span class="hd-r"><span data-lang-slot></span><button class="pill" type="button" data-open>인증서 발급받기</button></span>
   </header>
   <div class="top">
-    <h1>올해 우리 대화<br><span>정체가 뭐야?</span></h1>
+    <h1>한번에 몰아보는<br><span>채팅방 연말결산</span></h1>
     <div class="cta-g">
       <button class="cta" type="button" data-open>내 대화로 발급받기
         <svg aria-hidden="true" width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#272727" stroke-width="2.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
@@ -292,15 +296,16 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const F = (n) => { const f = (TD.finishes.find((x) => x[0] === n) || TD.finishes[0]); return { finish: f[0], bg: f[1], holo: f[2], ink: f[3] }; };
 const T = [
-  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '디지털기록관리청', type: '인증서', title: '증거자료 과다제출상', name: '지우', rid: 'C03', stats: [['확인된 사진', '124장']], look: Object.assign(F('스모크'), { noise: 23, edge: 3, serial: 38412 }) } },
-  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '단톡방 인사처', type: '인증서', title: '잠깐 들렀습니다상', name: '서연', rid: 'C06', stats: [['기록상 체류', '85초']], look: Object.assign(F('라일락'), { noise: 47, edge: 6, serial: 38419 }) } },
-  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: 'ㅋㅋ학회', type: '인증서', title: '올해의 밈', name: '민준', rid: 'C02', stats: [['같은 표현이 나온 횟수', '31회'], ['사용한 사람', '3명']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 38426, article: '제12조 제3항' }) } },
-  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '단톡방 인사처', type: '인증서', title: '순간이동 출석상', name: '지우', rid: 'C11', stats: [['장면 경과', '29초']], look: Object.assign(F('크라프트'), { noise: 61, edge: 1, serial: 38433 }) } },
-  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '국립채팅언어원', type: '인증서', title: '두 글자 속기사상', name: '도윤', rid: 'C01', stats: [['초성 단독 응답', '304개'], ['사용일', '88일']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38440, paper: true }) } }
+  { x: 0, y: 40, r: -7, z: 3, o: { issuer: '디지털기록관리청', type: '인증서', title: '증거자료 과다제출상', name: '지우', rid: 'C03', stats: [['확인된 사진', '124장']], look: Object.assign(F('스모크'), { noise: 23, edge: 3, serial: 38612 }) } },
+  { x: 20, y: 110, r: 5, z: 1, o: { issuer: '단톡방 인사처', type: '인증서', title: '잠깐 들렀습니다상', name: '서연', rid: 'C06', stats: [['기록상 체류', '85초']], look: Object.assign(F('라일락'), { noise: 47, edge: 6, serial: 38405 }) } },
+  { x: 40, y: 0, r: -3, z: 4, badge: 1, o: { issuer: 'ㅋㅋ학회', type: '인증서', title: '올해의 밈', name: '민준', rid: 'C02', stats: [['같은 표현이 나온 횟수', '31회'], ['사용한 사람', '3명']], look: Object.assign(F('체리'), { noise: 5, edge: 4, serial: 39097, article: '제12조 제3항' }) } },
+  { x: 60, y: 90, r: 6, z: 2, o: { issuer: '단톡방 인사처', type: '인증서', title: '순간이동 출석상', name: '지우', rid: 'C11', stats: [['장면 경과', '29초']], look: Object.assign(F('크라프트'), { noise: 61, edge: 1, serial: 38431 }) } },
+  { x: 80, y: 30, r: -5, z: 5, o: { issuer: '국립채팅언어원', type: '인증서', title: '두 글자 속기사상', name: '도윤', rid: 'C01', stats: [['초성 단독 응답', '304개'], ['사용일', '88일']], look: Object.assign(F('진료 기록지'), { noise: 89, edge: 10, serial: 38408, paper: true }) } }
 ];
 const fan = document.getElementById('fan');
 fan.innerHTML = T.map((t) => '<div class="tk">' + IB.ticket(Object.assign({ room: '야식 원정대', compact: true }, t.o)) + (t.badge ? '<div class="badge">NEW 2026</div>' : '') + '</div>').join('');
-/* 히어로 카드: 화면 아래에 붙은 부채꼴. 폭·높이에 맞춰 크기와 간격 계산 (디자인 담당) */
+/* 히어로 카드: 첫 화면에는 위쪽만 보이고, 내리면 카드 전체가 보이면서 부채가 조금 더 펼쳐짐 (디자인 담당) */
+let fanBase = null;
 function layFan() {
   const cards = [...fan.children], W = fan.clientWidth; if (!W) return;
   const narrow = W < 700, use = narrow ? [1, 2, 3] : [0, 1, 2, 3, 4];
@@ -308,21 +313,32 @@ function layFan() {
   const free = innerHeight - (fan.getBoundingClientRect().top + scrollY);
   const sW = W < 420 ? .42 : W < 520 ? .46 : W < 900 ? .56 : W < 1280 ? .64 : W < 1800 ? .72 : .8;
   const s = Math.max(narrow ? .38 : .44, Math.min(sW, free / (H * .45)));
-  /* 카드는 위쪽 58%만 보이게 화면 아래로 내림 */
-  const show = narrow ? .7 : .58, vis = Math.max(H * s * .42, Math.min(H * s * show, free)), cut = H * s - vis;
-  /* 겹침은 카드 폭의 22%만, 전체 묶음은 가운데 */
   const cw = 360 * s, span = Math.min(W, 1400) - cw - 24, step = Math.min(cw * .78, span / (use.length - 1));
+  fanBase = { cards, use, s, H, step, narrow, span };
+  /* 상자 높이 = 카드 전체 + 가장자리 카드가 내려간 만큼 → 페이지가 내려가고 카드가 잘리지 않음 */
+  const edge = Math.pow((use.length - 1) / 2, 1.5) * 18 * s;
+  fan.style.setProperty('--fan-h', Math.round(H * s + edge + 40) + 'px');
+  cards.forEach((c) => { c.style.bottom = Math.round(edge + 40) + 'px'; });
+  spreadFan();
+}
+function spreadFan() {
+  if (!fanBase) return;
+  const { cards, use, s, H, step, narrow, span } = fanBase;
+  /* 0 = 첫 화면, 1 = 카드 높이의 절반만큼 내렸을 때 */
+  const p = Math.max(0, Math.min(1, scrollY / (H * s * .5)));
+  const st = Math.min(step * (1 + .16 * p), span / Math.max(1, use.length - 1) * 1.12);
   cards.forEach((c, i) => {
     const k = use.indexOf(i); c.hidden = k < 0; if (k < 0) return;
     const d = k - (use.length - 1) / 2, a = Math.abs(d);
-    c.style.left = 'calc(50% + ' + Math.round(d * step) + 'px)';
+    c.style.left = 'calc(50% + ' + Math.round(d * st) + 'px)';
     c.style.zIndex = String(10 - Math.round(a * 2) + (d < 0 ? 1 : 0));
-    c.style.transform = 'translate(-50%,' + Math.round(cut + Math.pow(a, 1.5) * 18 * s) + 'px) rotate(' + (d * (narrow ? 5 : 4)).toFixed(1) + 'deg) scale(' + s.toFixed(3) + ')';
+    c.style.transform = 'translate(-50%,' + Math.round(Math.pow(a, 1.5) * 18 * s * (1 + .5 * p)) + 'px) rotate(' + (d * (narrow ? 5 : 4) * (1 + .6 * p)).toFixed(2) + 'deg) scale(' + s.toFixed(3) + ')';
   });
-  fan.style.setProperty('--fan-h', Math.round(vis) + 'px');
 }
 layFan();
 new ResizeObserver(layFan).observe(fan);
+let fanTick = 0;
+addEventListener('scroll', () => { if (!fanTick) fanTick = requestAnimationFrame(() => { fanTick = 0; spreadFan(); }); }, { passive: true });
 addEventListener('load', layFan);
 if (location.hash === '#upload') addEventListener('load', () => document.querySelector('[data-open]').click());
 (function () {
