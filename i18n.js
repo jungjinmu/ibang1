@@ -66,6 +66,7 @@
     '폴더째 고르기': ['Choose a whole folder', 'フォルダごと選ぶ'],
     '받은 폴더나 .zip 그대로 여기로': ['Drop the folder or .zip here as is', '受け取ったフォルダか .zip をそのままここへ'],
     '여기서 파일이나 폴더 고르기': ['Choose the file or folder here', 'ここでファイルかフォルダを選ぶ'],
+    '본인 발언': ['In their own words', '本人の発言'], '외 {n}번 더': ['and {n} more', 'ほか{n}回'], '외 {n}일 더': ['and {n} more days', 'ほか{n}日'],
     '알면 좋은 상식': ['Good to know', '知っておくと便利'],
     '여기에 끌어 놓거나 눌러서 고르기': ['Drop it here or tap to choose', 'ここにドロップ、またはタップして選択'],
     '날짜 순서': ['Date order', '日付の順番'], '일/월/년': ['D/M/Y', '日/月/年'], '월/일/년': ['M/D/Y', '月/日/年'], '년/월/일': ['Y/M/D', '年/月/日'],

@@ -324,13 +324,46 @@
 .mv-kpi b{display:block;margin-top:2px;font-size:clamp(18px,4.6vw,24px);font-weight:900;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums;word-break:keep-all}
 .mv-gapline{height:14px}
 .mv-note{margin:14px 0 0;font-size:14px;font-weight:700;line-height:1.55;word-break:keep-all}
-/* 수여 사유 보고서 · 상식 */
-.ti-report{margin:6px 0 0}
-.ti-report>div{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;padding:12px 0;border-top:1px solid var(--ti-line)}
-.ti-report>div:first-child{border-top:0;padding-top:4px}
-.ti-report dt{font-size:13px;font-weight:800;line-height:1.7;color:var(--ti-sub)}
-.ti-report dd{margin:0;font-size:15px;font-weight:500;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
-@media(max-width:480px){.ti-report>div{grid-template-columns:1fr;gap:2px}}
-.ti-fact{margin:18px 0 0;padding:16px 18px;border-radius:16px;background:#FFE45C;color:#272727}
-.ti-fact b{font-size:13px;font-weight:900}
-.ti-fact p{margin:4px 0 0;font-size:15px;font-weight:600;line-height:1.6;word-break:keep-all}
+/* 한눈에 보기: 조사 결과 · 판단 한 줄 → 그림 | 말풍선 더미 · 상식 (넓으면 두 칸) */
+.ti-recap{container-type:inline-size}
+.ti-recap .ti-badge,.ti-recap .ti-badge>*{width:40px;height:40px}
+.ti-recap .ti-hd{gap:10px}
+.ti-recap .ti-org{gap:1px}
+.ti-recap .ti-org b{font-size:14px}
+.ti-recap .ti-org span{font-size:12px}
+.ti-recap .ti-title{margin:10px 0 2px;font-size:clamp(24px,2.6vw,34px)}
+.ti-recap .ti-who{font-size:14px}
+.ti-lead{margin:12px 0 0;padding:10px 0 0;border-top:1.5px solid var(--ti-line);display:grid;gap:4px}
+.ti-lead>div{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:baseline}
+.ti-lead dt{font-size:12px;font-weight:800;color:var(--ti-sub)}
+.ti-lead dd{margin:0;font-size:15px;font-weight:500;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.ti-lead>div:last-child dd{font-weight:800}
+.ti-recap .ti-copy{margin:12px 0 0;font-size:15px;line-height:1.55}
+.ti-cols{display:grid;gap:14px;margin-top:14px}
+.ti-col{min-width:0}
+.ti-col>:first-child,.ti-col>:first-child>.recap-label:first-child{margin-top:0}
+@container(min-width:600px){.ti-cols{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:20px}.ti-cols>:only-child{grid-column:1/-1}}
+.ti-recap .recap-viz{padding:14px 16px}
+.ti-recap .recap-viz figcaption{margin-bottom:8px;font-size:16px}
+.ti-recap .mv-kpi{margin-bottom:10px}
+.ti-recap .mv-kpi b{font-size:19px}
+.ti-recap .mv-note{margin-top:10px;font-size:13.5px}
+.ti-stack ol{list-style:none;margin:8px 0 0;padding:0 2px;display:flex;flex-direction:column;align-items:flex-start}
+.ti-stack li{position:relative;z-index:calc(1 + var(--i));max-width:92%;min-width:150px;padding:7px 14px 9px;border:2px solid #272727;border-radius:18px 18px 18px 5px;background:#FFE45C;color:#272727;box-shadow:0 2px 0 #272727;transform:rotate(-1.4deg)}
+.ti-stack li+li{margin-top:-9px}
+.ti-stack li:nth-child(even){margin-left:26px;transform:rotate(1.2deg)}
+.ti-stack li:nth-child(3n){margin-left:9px;transform:rotate(-.5deg)}
+.ti-stack small{display:flex;flex-wrap:wrap;gap:0 7px;font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums}
+.ti-stack small b{font-weight:800}
+.ti-stack p{margin:1px 0 0;font-size:15px;font-weight:800;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ti-stack-more{display:block;margin:8px 0 0 4px;font-size:12px;font-weight:800;color:var(--ti-sub)}
+.ti-fact{margin:14px 0 0;padding:11px 14px;border-radius:14px;border:1.5px solid var(--ti-line);background:var(--ti-card)}
+.ti-fact b{font-size:12px;font-weight:900;color:var(--ti-sub)}
+.ti-fact p{margin:2px 0 0;font-size:14px;font-weight:600;line-height:1.5;word-break:keep-all}
+.ti-recap .ti-crit{margin-top:12px;padding:0;border:0;background:none;font-size:12px;line-height:1.5;color:var(--ti-sub)}
+.ti-recap .ti-crit span{display:inline;margin:0 6px 0 0;font-size:12px;color:inherit}
+.ti-recap .ti-crit,.ti-recap .ti-crit+.ti-est{display:inline;margin-right:10px;font-size:12px}
+.ti-recap .ti-cols{margin-bottom:12px}
+@media(max-width:820px){.ti-recap .ti-crit+.ti-est{display:none}.tk-focus-info{padding:16px 18px}.ti-recap .recap-viz{padding:12px 14px}.ti-lead>div{grid-template-columns:50px minmax(0,1fr);gap:8px}.ti-lead dd{font-size:14.5px;letter-spacing:-.02em}}
+/* 넓은 화면: 카드와 정보판을 화면 가운데에 함께 */
+@media(min-width:821px){.tk-focus{display:flex;padding:20px 0}.tk-focus .tk-focus-in{width:min(1160px,calc(100vw - 48px));margin:auto;gap:28px;align-items:center}.tk-focus-info{padding:22px 24px}}
