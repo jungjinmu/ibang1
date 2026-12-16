@@ -134,6 +134,8 @@ function lines(s,format,order){
     }
     if(isInvitation(l)){last=null;continue;}
     if(/(?:님이 (?:들어왔습니다|나갔습니다|초대했습니다)|메시지가 삭제되었습니다|end-to-end encrypted|joined using|left the group)/i.test(l)){last=null;continue;}
+    /* 24시간제 모바일 내보내기의 안내 줄: '2026. 4. 4. 16:03: ○○님이 …' (보낸 사람 없음) */
+    if(format==='kakao'&&/^\d{4}[.년]\s*\d{1,2}[.월]\s*\d{1,2}[.일]?\s+(?:오전|오후)?\s*\d{1,2}:\d{2}:\s/.test(l)){last=null;continue;}
     if(last)last.text+='\n'+l;
   }
   return rows;
@@ -314,7 +316,7 @@ function parse(files,format='auto',order='dmy'){
   if(format==='auto'){
     if(/\.(json|html?)$/i.test(first.name))format='instagram';
     else if(/\.csv$/i.test(first.name))format='kakao';
-    else if(/^\[.+?\]\s*\[(?:오전|오후|\d)/m.test(s)||/\d{4}년\s*\d+월\s*\d+일.*(?:오전|오후)/m.test(s))format='kakao';
+    else if(/^\[.+?\]\s*\[(?:오전|오후|\d)/m.test(s)||/\d{4}년\s*\d+월\s*\d+일.*(?:오전|오후)/m.test(s)||/^저장한 날짜\s*:/m.test(s.slice(0,600))||/^\d{4}[.년]\s*\d{1,2}[.월]\s*\d{1,2}[.일]?\s+(?:오전|오후)?\s*\d{1,2}:\d{2},\s.+?\s:\s/m.test(s))format='kakao';
     else if(/^\d{1,2}:\d{2}\t/m.test(s))format='line';
     else format='whatsapp';
   }
@@ -325,17 +327,39 @@ function parse(files,format='auto',order='dmy'){
     const r=html?instagramHTML(files):instagram(files);rows=r.rows;name=r.name;
   }
   else{
-    if(files.length!==1)throw Error('텍스트/CSV는 대화방 파일 하나만 선택하세요.');
+    /* 카카오톡 모바일은 큰 대화를 1MB씩 …-1.txt, …-2.txt 로 나눔. 같은 방의 조각은 번호 순서대로 이어 읽음 */
+    if(files.length!==1&&(format!=='kakao'||kakaoGroups(files).length!==1))throw Error('텍스트/CSV는 대화방 파일 하나만 선택하세요.');
+    if(files.length>1){files=kakaoGroups(files)[0].files;}
     if(format==='kakao'&&!/\.(txt|csv)$/i.test(first.name)||['line','whatsapp'].includes(format)&&!/\.txt$/i.test(first.name))throw Error('선택한 앱과 파일 형식이 맞지 않습니다.');
-    if(format==='kakao'){rows=/\.csv$/i.test(first.name)?kakaoCSV(s):lines(s,'kakao',order);const chat=finalize(rows,'');const head=kakaoHead(s)||kakaoFileName(first.name);chat.room.name=head?kakaoRoomName(head,chat.people)||peopleRoomName(chat.people):peopleRoomName(chat.people);return chat;}
+    if(format==='kakao'){rows=kakaoRows(files,order);const chat=finalize(rows,'');const head=kakaoHead(files[0].text)||kakaoFileName(files[0].name);chat.room.name=head?kakaoRoomName(head,chat.people)||peopleRoomName(chat.people):peopleRoomName(chat.people);return chat;}
     else if(format==='line'||format==='whatsapp')rows=lines(s,format,order);
     else throw Error('지원하지 않는 형식입니다.');
   }
   return finalize(rows,name||first.name.replace(/\.[^.]+$/,'').replace(/^message_\d+$/,'우리 방'));
 }
+function kakaoRows(files,order){const rows=[];for(const f of files)for(const r of /\.csv$/i.test(f.name)?kakaoCSV(clean(f.text)):lines(clean(f.text),'kakao',order))rows.push(r);return rows;}
+/* 파일 이름으로 방을 나눔: 폴더와 '-번호'를 뺀 이름이 같으면 한 방. 반환: [{id,title,files:[번호 순]}] */
+function kakaoGroups(files){
+  const map=new Map();
+  for(const f of files){
+    const path=(f.path||f.name).normalize('NFC'),cut=path.lastIndexOf('/')+1,base=path.slice(cut).replace(/\.(?:txt|csv)$/i,''),part=base.match(/^(.*)-(\d{1,3})$/);
+    const split=part&&/^(?:talk_|kakaotalk)|\d{1,2}[:_\-. ]\d{2}$/i.test(part[1]),stem=split?part[1]:base,id=path.slice(0,cut)+stem;
+    if(!map.has(id))map.set(id,{id,folder:path.slice(0,cut).replace(/\/$/,'').split('/').pop(),stem,list:[]});
+    map.get(id).list.push({f,n:split?+part[2]:0});
+  }
+  return [...map.values()].map(g=>({id:g.id,title:kakaoFileName(g.stem+'.txt')||kakaoFileName((g.folder||'')+'.txt')||g.stem,files:g.list.sort((a,b)=>a.n-b.n).map(x=>x.f)}));
+}
+function kakaoPreview(files){
+  const rows=kakaoRows(files,'dmy'),p=previewRows(rows,kakaoHead(files[0].text));
+  if(!p.title&&p.people>1){const who=[...new Set(rows.filter(r=>Number.isFinite(r.t)&&r.t>=0&&r.name!=='시스템').map(r=>r.name))];if(who.length>1)p.title=peopleRoomName(who);}
+  return p;
+}
 function instagramPreview(input){
   const files=Array.isArray(input)?input:[input];
   const {rows,name}=files.every(f=>/\.json$/i.test(f.name))?instagram(files):instagramHTML(files);
+  return previewRows(rows,name);
+}
+function previewRows(rows,name){
   const all=new Set(),year=new Set(),Y=(END-BASE)/60000;let last=null,messages=0,messagesAll=0;
   for(const r of rows){
     if(!Number.isFinite(r.t)||r.type==='text'&&isInvitation(r.text))continue;
@@ -345,5 +369,5 @@ function instagramPreview(input){
   const state=!messagesAll?'empty':!messages?'old':year.size<2||messages<2?'solo':'ok';
   return {title:name,people:year.size,messages,peopleAll:all.size,messagesAll,state,last:last===null?'':new Date(BASE+last*60000).toISOString().slice(0,10)};
 }
-const api={parse,instagramPreview,kakaoHead,kakaoFileName,kakaoRoomName,csv};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
+const api={parse,instagramPreview,kakaoPreview,kakaoGroups,kakaoHead,kakaoFileName,kakaoRoomName,csv};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ChatParser=api;
 })(typeof self!=='undefined'?self:this);

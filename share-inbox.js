@@ -10,7 +10,7 @@ function valid(files){
  if(extensions.some(e=>!['txt','csv','zip','json','html','htm'].includes(e)))return false;
  if(extensions.includes('zip'))return files.length===1&&files[0].size<=256*MIB;
  const formats=new Set(extensions.map(e=>e==='htm'?'html':e));
- if(files.length>1&&!(formats.size===1&&['json','html'].includes(extensions[0]==='htm'?'html':extensions[0])))return false;
+ if(files.length>1&&!(formats.size===1&&['json','html','txt'].includes(extensions[0]==='htm'?'html':extensions[0])))return false;
  return files.every(f=>f.size<=64*MIB)&&files.reduce((n,f)=>n+f.size,0)<=128*MIB;
 }
 function open(){
