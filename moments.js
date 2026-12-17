@@ -150,7 +150,10 @@
         const [hr] = mode(I.map(i => hourOf(M[i].t))), hs = I.filter(i => { const x = Math.abs(hourOf(M[i].t) - hr); return Math.min(x, 24 - x) <= 1; }).length / I.length, [wd, wn] = mode(I.map(i => sayDay(M[i].t))), [mo, mn] = mode(I.map(i => dateLabel(M[i].m).split(' ')[0])), mid = (D0[0] + D0[D0.length - 1]) / 2, h1n = D0.filter(x => x <= mid).length;
         const others = [...by].filter(([p]) => p !== a).map(([, l]) => new Set(l.map(i => Math.floor(M[i].t / DAY))).size);
         const f = I[0], l = I[I.length - 1], d = Math.max(1, Math.floor(M[l].t / DAY) - Math.floor(M[f].t / DAY));
-        emit({ family: '상습', kind: T.k, shape: '', topic: '', group: '상습/' + T.k, degree: I.length, vars: { n: I.length, d, first: dateLabel(M[f].m), last: dateLabel(M[l].m) },
+        /* 가장 몰린 구간: 3 · 5 · 7 · 10 · 14일 창 중 (횟수 / √일수)가 가장 큰 것. 한 해 전체 대신 이 구간을 씀 (Hans: '10일 동안 26번'처럼) */
+        const TT = all.map(i => M[i].t / DAY); let win = { n: 0, d: 1, s: 0 };
+        for (let z = 0, e = 0; z < TT.length; z++) for (const L of [3, 5, 7, 10, 14]) { e = z; while (e + 1 < TT.length && TT[e + 1] - TT[z] < L) e++; const n = e - z + 1, sc = n / Math.sqrt(L); if (sc > win.n / Math.sqrt(win.d)) win = { n, d: L, s: z }; }
+        emit({ family: '상습', kind: T.k, shape: '', topic: '', group: '상습/' + T.k, degree: I.length, vars: { n: I.length, d, first: dateLabel(M[f].m), last: dateLabel(M[l].m), wn: win.n, wd: win.d, wfirst: dateLabel(M[all[win.s]].m) },
           cite: Object.assign(Object.fromEntries(P.map((i, k) => ['Q' + (k + 1), inline(i)])), { QL: inline(P[P.length - 1]) }),
           f: { n: I.length, d, q: P.length, vary: new Set(P.map(word)).size >= 3, every: d / (I.length - 1), max: Math.max(...gaps), min: Math.min(...gaps), hourShare: hs, wn, mn, h1n, h2n: I.length - h1n, all: all.length, rank: others.filter(x => x > I.length).length + 1, rivals: others.filter(x => x >= 2).length },
           say: { every: Math.round(d / (I.length - 1)), max: Math.max(...gaps), min: Math.min(...gaps), hour: hourName(hr) + ' 무렵', wday: wd, wn, month: mo, mn, h1n, h2n: I.length - h1n, all: all.length, next: Math.max(2, Math.round(d / (I.length - 1))), rivals: others.filter(x => x >= 2).length, n5: (Math.floor(I.length / 5) + 1) * 5 },
@@ -279,17 +282,19 @@
   const LIMIT = 5, PER_FAMILY = 2;
   /* 앞뒤가 어긋나는 장면(한 말 → 반대 행동)을 먼저. 횟수만 센 카드는 사람마다 2장까지, 숫자가 클 때만 (Hans: 사진 속 첫 버전처럼 한 장면이 웃겨야 함) */
   const TURN = new Set(['들킴', '변심', '자백', '자답', '취침', '주가', '협상', '내로남불', '평정심', '김칫국']), COUNT = new Set(['모음', '할부', '집착', '유행어', '상습', '폭주', '호명', '감정', '총무', '이모티콘']);
-  const MIN = { 모음: 40, 할부: 8, 집착: 10, 유행어: 8, 무시당함: 3 };
+  const MIN = { 모음: 40, 할부: 8, 집착: 10, 유행어: 8, 무시당함: 3, 호명: 20 };
   /* 한 줄의 결과 부분에 넣을 대화 낱말이 있어야 하는 종류. 없으면 '정반대 말을 함' 같은 흐린 문장이 되므로 내지 않음 */
-  const PAY = { 잠: /(?:안|못) ?(?:자|잠|잤)|졸|밤 ?새|밤샜|아직|깨어|잠이 ?안|새벽|일어/u, 공부: /(?:공부|과제).{0,6}(?:안|싫|못|포기)|하기 ?싫|술|롤|게임|놀|유튜브|넷플|옵치|오버워치|피시|pc|노래방|자야|잔다|잘래/iu,
-    시험: /(?:공부|시험).{0,6}(?:안|싫|못|포기)|하기 ?싫|술|롤|게임|놀|유튜브|넷플|옵치|오버워치|망/u, 과제: /과제.{0,6}(?:안|싫|못|포기)|하기 ?싫|술|롤|게임|놀|유튜브|넷플|자야|잔다/u,
-    술: /술|맥주|소주|한잔|한 잔|마시|먹으러|취|생맥|하이볼|막걸리/u, 운동: /먹|치킨|피자|라면|안 ?(?:함|감|해)|포기|쉬|야식|누워/u, 다이어트: /먹|치킨|피자|라면|떡볶이|야식|마라|햄버거|케이크|술/u,
+  const PAY = { 잠: /(?:안|못) ?(?:자|잤|잠)|밤 ?새|밤샜|아직 ?(?:안|깨)|잠이 ?안|새벽 ?[2-5]시/u, 공부: /술|롤|게임|놀(?:다|러|자|고|았|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|한 판|배그|발로/iu, /* 공부는 원래 싫은 것: '공부하기 싫다'는 어긋남이 아님 (Hans). 실제 딴짓만 */
+    시험: /술|롤|게임|놀(?:다|러|자|고|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|배그/iu, 과제: /술|롤|게임|놀(?:다|러|자|고|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|배그/iu,
+    술: /술|맥주|소주|한잔|한 잔|마시|먹으러|취|생맥|하이볼|막걸리/u, 운동: /치킨|피자|라면|야식|술|누워|안 ?(?:감|갔)|포기|째/u, 다이어트: /먹|치킨|피자|라면|떡볶이|야식|마라|햄버거|케이크|술/u,
     게임: /롤|게임|옵치|오버워치|배그|발로|한판|한 판|랭|겜/u, 돈: /사|샀|질렀|결제|주문|술|먹|쏜다|플렉스/u };
   const NEEDQ = { 들킴: 'Q2', 변심: 'Q2', 상습: 'QL', 평정심: 'Q2', 김칫국: 'Q3' };
   const plain = m => { if (!ONE || !ONE.clean) return true; const c = m.cite || {};
     if (m.family === '잠수') return !!ONE.clean(c.Q1) || +String((m.vars || {}).n || 0).replace(/,/g, '') >= 300; /* 돌아온 첫마디가 없으면 건너뛴 메시지가 300개 이상일 때만 */
-    if (m.family === '상습') { const n = +String((m.vars || {}).n || 0).replace(/,/g, ''), d = Math.max(1, +(m.vars || {}).d || 1); if (!(n >= 25 || (n >= 12 && n / d * 30 >= 3))) return false; } /* 177일에 9번은 지적할 거리가 아님 (Hans) */
+    if (m.family === '상습') { const v = m.vars || {}; if (!(v.wn >= 6 && v.wn / v.wd >= 1.5)) return false; } /* 가장 몰린 구간에서 하루 1.5번 이상, 6번 이상일 때만. 숫자는 지어내지 않음 (Hans: 231일에 36번도 적음) */
+    if (m.family === '호명') { const f = m.f || {}; if (!(f.back * 4 <= f.n)) return false; } /* 부른 횟수가 돌아온 횟수의 4배 이상일 때만 (Hans: 무관심은 더 한쪽으로 쏠려야) */
     if (m.family === '집착' && ONE.nounish && !ONE.nounish(ONE.clean(c.W))) return false; /* 화제가 낱말 조각이면 안 냄 */
+    if (m.family === '들킴' && TOPRE.has(m.topic) && !TOPRE.get(m.topic).test(ONE.clean(c.Q1) || '')) return false; /* 첫 말에 그 주제가 직접 나와야 함 */
     if (m.family === '들킴' && PAY[m.topic] && !PAY[m.topic].test(ONE.clean(c.Q2) || '')) return false; /* 결과가 주제와 맞게 어긋나야 함: 일찍 잔다더니 → 지각 안함 같은 건 안 냄 */
     return !NEEDQ[m.family] || !!ONE.clean(c[NEEDQ[m.family]]); };
   /* 종류별 가산점: Claude가 새 한 줄 160장을 '1초 안에 웃긴가'로 판정한 비율에서 (취침 80% · 변심 · 평정심 70% · 들킴 · 내로남불 60% · 잠수 55% · 주가 50% · 상습 50% … 모음 · 폭주 · 호명 25%) */
