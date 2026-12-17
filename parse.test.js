@@ -37,7 +37,7 @@ const adaptive={room:{name:'테스트'},people:['가','나','다'],msgs:adaptive
 const candidates=E.statCandidates(adaptive),kinds=candidates.pool.map(c=>c.kind);
 assert.equal(candidates.fixed.map(c=>c.kind).join(','),'opening,peakPeriod,total');
 assert.equal(kinds.includes('photos'),false);assert.equal(kinds.includes('percentile'),false);
-assert.equal(kinds.includes('echo'),true);assert.equal(kinds.includes('domain'),true);assert.equal(kinds.includes('tagged'),true);
+assert.equal(kinds.includes('echo'),false);assert.equal(kinds.includes('domain'),false);assert.equal(kinds.includes('linker'),false);assert.equal(kinds.includes('tagged'),true);
 assert.equal(E.statsCards(adaptive).length,8);
 const old=P.parse(mk('2025년 12월 1일 월요일\n[가] [오전 9:00] 최초\n2026년 1월 2일 금요일\n[가] [오전 9:00] 안녕\n[나] [오전 9:01] 사진 5장'),'kakao');
 assert.equal(old.room.firstObserved.text,'최초');assert.equal(old.msgs[1].photoCount,5);assert.equal(old.msgs.length,2);
@@ -75,12 +75,41 @@ const invitedCSV=P.parse(mk('Date,User,Message\n2026-01-02 09:00:00,가,가님�
 assert.equal(invitedCSV.room.firstMessage.text,'안녕');assert.equal(E.statsCards(invitedCSV)[0].firstName,'나');assert.equal(invitedCSV.msgs.length,2);
 const invitedSimple=P.parse(mk('2026년 1월 2일 금요일\n[가] [오전 9:00] 초대\n[나] [오전 9:01] 첫 인사\n[가] [오전 9:02] 안녕'),'kakao');
 assert.equal(invitedSimple.room.firstMessage.text,'첫 인사');assert.equal(E.statsCards(invitedSimple)[0].firstName,'나');
-const echoes={room:{name:'echo'},people:['가','나'],msgs:[]};
-for(const [text,count] of [['😀',10],['이모티콘',8],['[스티커]',7],['🇰🇷',6],['축하해',4]])for(let i=0;i<count;i++)echoes.msgs.push({a:i%2,t:echoes.msgs.length,type:'text',text});
-const echo=E.statCandidates(echoes).pool.find(x=>x.kind==='echo');
-assert.equal(echo.t,31);assert.equal(Object.hasOwn(echo,'excerpt'),false);assert.equal(echo.count,4);
-const onlyEmoji={...echoes,msgs:echoes.msgs.slice(0,-4)};
-assert.equal(E.statCandidates(onlyEmoji).pool.some(x=>x.kind==='echo'),false);
+const statFixture=(rows, size=3)=>({
+ room:{name:'통계 테스트'},people:Array.from({length:size},(_,i)=>'테스트 '+i),
+ msgs:rows.map(([a,t,text])=>({a,t,type:'text',text}))
+});
+const poolFor=chat=>E.statCandidates(chat).pool;
+const matching=(chat,kind)=>poolFor(chat).find(card=>card.kind===kind);
+const stats=statFixture([
+ [0,0,'가'.repeat(1001)], [1,1,'나'.repeat(1000)], [0,2,'이거 봐'],
+ [1,3,'ㅋㅋ'], [1,3,'ㅋㅋㅋ'], [2,4,'ㅋㅋ'], [1,1444,'안녕'],
+ [0,1445,'정산 총액 50,000원'], [0,1446,'정산 총액 50,000원'],
+ [0,1447,'정산 인당 25,000원씩'], [0,1448,'정산 총액 10만원 취소']
+]);
+assert.equal(matching(stats,'longest').v,1000);
+assert.equal(matching(stats,'drip').count,2);
+assert.equal(matching(stats,'silence').minutes,1440);
+assert.match(matching(stats,'silence').startLabel,/00:04$/);
+assert.match(matching(stats,'silence').endLabel,/00:04$/);
+assert.notEqual(matching(stats,'silence').startLabel,matching(stats,'silence').endLabel);
+const settlement=matching(stats,'settlement');
+assert.deepEqual([settlement.total,settlement.count,settlement.price],[50000,1,25000]);
+assert.equal(JSON.stringify(settlement).includes('정산 총액'),false);
+assert.equal(matching({...stats,people:[...stats.people,'넷']},'drip'),undefined);
+assert.equal(matching(statFixture([[0,0,'농담'],[1,1,'ㅋㅋ']],2),'drip'),undefined);
+const volume=statFixture(Array.from({length:120},(_,i)=>[i%3,i%60,'hello world']));
+volume.msgs.sort((a,b)=>a.t-b.t);
+assert.equal(matching(volume,'english'),undefined);
+assert.ok(matching(volume,'hours'));
+assert.equal(matching({...volume,msgs:volume.msgs.slice(1)},'hours'),undefined);
+const photos=statFixture([[0,0,'첫 인사'],[1,1,'응']]);
+photos.msgs.push({a:0,t:2,type:'photo',photoCount:99});
+assert.equal(matching(photos,'photos'),undefined);
+photos.msgs[2].photoCount=100;
+assert.equal(matching(photos,'photos').total,100);
+assert.equal(E.statCandidates(photos).fixed[2].stackMeters,3*0.0091);
+
 console.log('invitation and emoticon exclusion fixtures passed');
 
 // Sparse longer sessions must not suppress a qualifying shorter session.
@@ -140,7 +169,11 @@ assert.equal(shortSnap.result.battle.rounds.find(r=>r.k==='long').shortA,50);
 assert.equal(shortSnap.result.battle.rounds.find(r=>r.k==='long').shortB,20);
 const privacyCards=E.statCandidates(adaptive);
 for(const c of privacyCards.fixed.concat(privacyCards.pool))for(const k of ['excerpt','word','domain'])assert.equal(Object.hasOwn(c,k),false);
-for(const k of ['word','domain','echo','drip'])assert.equal(privacyCards.pool.some(c=>c.kind===k),true);
+for(const k of ['word','drip'])assert.equal(privacyCards.pool.some(c=>c.kind===k),true);
+const localWord=E.statCandidates(adaptive,E.compute(adaptive),{withWord:true}).pool.find(c=>c.kind==='word');
+assert.equal(typeof localWord.word,'string');
+assert.equal(localWord.observedDays,1);
+assert.equal(Object.hasOwn(E.snapshot(shortResult,[localWord]).cards[0],'word'),false);
 const privacySnap=E.snapshot(shortResult,[{kind:'opening',excerpt:'PRIVATE_EXCERPT'},{kind:'word',word:'PRIVATE_WORD',count:12},{kind:'domain',domain:'PRIVATE_DOMAIN',count:5}]);
 assert.equal(JSON.stringify(privacySnap.cards).includes('PRIVATE_'),false);
 assert.equal(privacySnap.cards[1].count,12);
