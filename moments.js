@@ -311,7 +311,7 @@
       if (!w || id > 999) continue;
       w.codes.line.push(fullCode(w));
       for (const c of w.codes.name) { used.name.add(c); mine.name.push(c); } for (const c of w.codes.line) { used.line.add(c); mine.line.push(c); } mine.quote.push(qc);
-      cards.push({ id: 'C' + id++, target: p, rank: k, score: .9961 + m.score * .0035, name: w.name, issuer: w.issuer, crit: w.crit, copy: w.copy, report: w.report, fact: w.fact, stats: m.stats, viz: m.viz, quotes: m.quotes, rows: m.rows, family: m.family, group: m.group, sceneType: 'moment:' + m.family, steps: [...new Set(m.quotes.map(q => q.role))], sequence: m.rows[0], funny: m.funny });
+      cards.push({ id: 'C' + id++, target: p, rank: k, score: .9961 + m.score * .0035, name: w.name, issuer: w.issuer, crit: w.crit, copy: w.copy, sub: w.sub || '', report: w.report, fact: w.fact, stats: m.stats, viz: m.viz, quotes: m.quotes, rows: m.rows, family: m.family, group: m.group, sceneType: 'moment:' + m.family, steps: [...new Set(m.quotes.map(q => q.role))], sequence: m.rows[0], funny: m.funny });
     }
     if (book && fp && mine.name.length) { book[fp] = mine; const keys = Object.keys(book); for (const k of keys.slice(0, Math.max(0, keys.length - KEEP))) delete book[k]; }
     return cards;

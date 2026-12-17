@@ -222,35 +222,63 @@
     // The closing fade fills forwards on the same element reused on replay.
     info.getAnimations().forEach(function (animation) { animation.cancel(); });
     info.replaceChildren(); info.scrollTop = 0; stack.style.zIndex = 2;
-    strip.style.transform = strip.style.opacity = '';
+    strip.style.transform = strip.style.opacity = ''; front.querySelectorAll('.pk-rip').forEach(function (e) { e.remove(); });
     [back, front, stack, strip].forEach(function (e) { e.getAnimations().forEach(function (a) { a.cancel(); }); e.style.transform = ''; });
     if (window.IB && IB.fit) IB.fit(stage);
   }
   function T(e, kf, ms, opt) { return e.animate(kf, Object.assign({ duration: D(ms), fill: 'both', easing: 'linear' }, opt || {})); }
+  /* 윗띠를 톱니 두 개씩 조각으로 나눠 왼쪽부터 차례로 뜯어 올림. 끝나면 한 덩어리로 날아감 */
+  function rip(g, DUR, R0, R1) {
+    front.querySelectorAll('.pk-rip').forEach(function (e) { e.remove(); });
+    var sh = g.PH * 0.075, n = Math.max(6, Math.round(g.PW / 12)), s = g.PW / n, per = 2, K = Math.ceil(n / per), d = 7, box = document.createElement('div');
+    box.className = 'pk-rip'; box.style.height = sh + 'px'; front.appendChild(box);
+    var pieces = [];
+    for (var i = 0; i < K; i++) {
+      var x = i * per * s, w = Math.min(per * s, g.PW - x), m = Math.round(w / s), pts = ['0 0', '100% 0'], el = document.createElement('i');
+      for (var j = m; j > 0; j--) pts.push((j * s).toFixed(1) + 'px calc(100% - ' + d + 'px)', ((j - 1) * s + s / 2).toFixed(1) + 'px 100%');
+      pts.push('0 calc(100% - ' + d + 'px)');
+      el.style.cssText = 'left:' + x.toFixed(1) + 'px;width:' + (w + .6).toFixed(1) + 'px;background-size:' + (g.PW * 2.5) + 'px 100%,auto,' + g.PW + 'px 100%;background-position:' + (-x) + 'px 0,' + (-x) + 'px 0,' + (-x) + 'px 0;clip-path:polygon(' + pts.join(',') + ')' + (i === 0 ? ';border-top-left-radius:14px' : '') + (i === K - 1 ? ';border-top-right-radius:14px' : '');
+      box.appendChild(el); pieces.push(el);
+    }
+    T(strip, [{ opacity: 1 }, { opacity: 0, offset: .001 }, { opacity: 0 }], DUR, { delay: D(DUR * R0) });
+    var fly = R1 + 0.06;
+    pieces.forEach(function (el, i) {
+      var at = R0 + (R1 - R0) * (i + 1) / (K + 1), lift = 2 + (K - i) * 0.6, curl = -(5 + (K - i) * 1.4);
+      T(el, [
+        { offset: 0, transform: 'none', opacity: 1 },
+        { offset: at, transform: 'none', opacity: 1, easing: 'cubic-bezier(.2,.8,.3,1)' },
+        { offset: Math.min(at + 0.04, R1), transform: 'translateY(' + (-lift * 3) + 'px) rotate(' + curl + 'deg)', opacity: 1 },
+        { offset: R1, transform: 'translateY(' + (-lift * 2) + 'px) rotate(' + (curl * .7) + 'deg)', opacity: 1, easing: 'cubic-bezier(.5,0,.8,.4)' },
+        { offset: fly + 0.12, transform: 'translate(' + (60 + i * 6) + 'px,' + (-150 - i * 4) + 'px) rotate(' + (26 + i * 2) + 'deg)', opacity: 0 },
+        { offset: 1, transform: 'translate(' + (60 + i * 6) + 'px,' + (-150 - i * 4) + 'px) rotate(' + (26 + i * 2) + 'deg)', opacity: 0 }], DUR);
+      if (!reduce) setTimeout(function () { if (phase !== 'opening') return; var p = scenePt(front, Math.min(.98, (i + 1) / K), sh / g.PH); burst(p.x, p.y, 4, { a0: -150, a1: -30, d0: 30, d1: 90 }); }, DUR * at);
+    });
+  }
   function open() {
     if (phase !== 'sealed') return;
     phase = 'opening'; stage.className = 'pk pk-opening' + (G && G.wide ? ' pk-wide' : '');
     var g = G, bdx = g.sBag.x - g.rBag.x, bdy = g.sBag.y - g.rBag.y, sdx = g.sStack.x - g.rStack.x, sdy = g.sStack.y - g.rStack.y;
     layout('review');
     var tr = function (x, y, r) { return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)' + (r ? ' rotate(' + r + 'deg)' : ''); };
-    var DUR = 1650, sink = g.CH * 0.56, rise = g.CH * 0.48;
+    /* 찢기: 0~12% 흔들림 → 12~46% 윗띠가 왼쪽부터 조각조각 뜯겨 올라감 → 46~78% 팩은 내려가고 카드 묶음이 올라옴 */
+    var DUR = 2300, sink = g.CH * 0.56, rise = g.CH * 0.48, R0 = 0.12, R1 = 0.46;
     var bag = [
       { offset: 0, transform: tr(bdx, bdy) },
-      { offset: 0.06, transform: tr(bdx, bdy, -3) }, { offset: 0.12, transform: tr(bdx, bdy, 3) }, { offset: 0.18, transform: tr(bdx, bdy, -1.5) },
-      { offset: 0.24, transform: tr(bdx, bdy), easing: 'cubic-bezier(.45,0,.3,1)' },
-      { offset: 0.58, transform: tr(bdx, bdy + sink), easing: 'cubic-bezier(.4,0,.2,1)' },
+      { offset: 0.04, transform: tr(bdx, bdy, -3) }, { offset: 0.08, transform: tr(bdx, bdy, 3) }, { offset: 0.12, transform: tr(bdx, bdy, -1) },
+      { offset: 0.2, transform: tr(bdx, bdy, 1) }, { offset: 0.3, transform: tr(bdx, bdy, -1) }, { offset: 0.4, transform: tr(bdx, bdy, .8) },
+      { offset: R1, transform: tr(bdx, bdy), easing: 'cubic-bezier(.45,0,.3,1)' },
+      { offset: 0.76, transform: tr(bdx, bdy + sink), easing: 'cubic-bezier(.4,0,.2,1)' },
       { offset: 1, transform: tr(0, 0) }];
     T(back, bag, DUR); T(front, bag, DUR);
     T(stack, [
-      { offset: 0, transform: tr(sdx, sdy) }, { offset: 0.24, transform: tr(sdx, sdy), easing: 'cubic-bezier(.45,0,.3,1)' },
-      { offset: 0.58, transform: tr(sdx, sdy - rise), easing: 'cubic-bezier(.4,0,.2,1)' }, { offset: 1, transform: tr(0, 0) }], DUR);
-    T(strip, [{ offset: 0, transform: 'none', opacity: 1 }, { offset: 0.2, transform: 'none', opacity: 1, easing: 'cubic-bezier(.3,0,.6,1)' },
-      { offset: 0.42, transform: 'translate(46px,-110px) rotate(24deg)', opacity: 0 }, { offset: 1, transform: 'translate(46px,-110px) rotate(24deg)', opacity: 0 }], DUR);
-    setTimeout(function () { stack.style.zIndex = 5; }, D(DUR * 0.55));
+      { offset: 0, transform: tr(sdx, sdy) }, { offset: R1, transform: tr(sdx, sdy), easing: 'cubic-bezier(.45,0,.3,1)' },
+      { offset: 0.76, transform: tr(sdx, sdy - rise), easing: 'cubic-bezier(.4,0,.2,1)' }, { offset: 1, transform: tr(0, 0) }], DUR);
+    rip(g, DUR, R0, R1);
+    setTimeout(function () { stack.style.zIndex = 5; }, D(DUR * 0.66));
     if (!reduce) {
       glow.style.left = (g.sBag.x + g.PW / 2) + 'px'; glow.style.top = (g.sBag.y + g.PH * 0.1) + 'px'; glow.style.width = glow.style.height = (g.PW * 2) + 'px';
-      glow.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.2)' }, { opacity: 0, offset: .22 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .42 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.5)' }], { duration: DUR, fill: 'both' });
-      setTimeout(function () { var p = scenePt(front, .5, .06); burst(p.x, p.y, 34, { a0: -165, a1: -15, d0: 120, d1: 300 }); }, DUR * 0.3);
+      glow.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.2)' }, { opacity: 0, offset: .3 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .52 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1.5)' }], { duration: DUR, fill: 'both' });
+      setTimeout(function () { var p = scenePt(front, .5, .06); burst(p.x, p.y, 34, { a0: -165, a1: -15, d0: 120, d1: 300 }); }, DUR * R1);
     }
     setTimeout(function () {
       if (phase !== 'opening') return;

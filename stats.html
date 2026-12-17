@@ -47,6 +47,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .ad-bottom{margin-top:28px;width:min(640px,calc(100% - 40px));min-height:250px}
 .ad[hidden],.ad[data-ad-failed=true],.ad:has(ins[data-ad-status=unfilled]){display:none}
 .go{display:block;margin:18px auto 0;width:min(340px,calc(100% - 40px));min-height:64px;background:#F86227;color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font:inherit;font-weight:900;font-size:20px;cursor:pointer}
+.ad-ph{display:flex;align-items:center;justify-content:center;border:1.5px dashed #555;border-radius:12px;color:#8A8A8A;font-size:12px;font-weight:700;letter-spacing:.2em}
 .go:disabled{background:#272727;color:#8A8A8A;border-color:#444;box-shadow:none;cursor:wait}
 </style>
 <style>
@@ -117,7 +118,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rec em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-family:'Black Han Sans',sans-serif;font-size:18px;white-space:nowrap}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261217-front2"></script>
+<script src="i18n.js?v=20261217-sub1"></script>
 </head>
 <body>
 <svg class="grain" aria-hidden="true"><filter id="bgn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#bgn)"/></svg>
@@ -136,11 +137,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261217-front2"></script>
+<script src="engine.js?v=20261217-sub1"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
-<script src="capture.js?v=20261216-bank1"></script>
+<script src="capture.js?v=20261217-sub1"></script>
 <script src="stats-monetization-config.js?v=3"></script>
 <script src="stats-monetization.js?v=3"></script>
 <script>
@@ -162,14 +163,21 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, liveCards=null, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
+  /* 인증서 버튼은 통계 카드를 끝까지 본 뒤에만 열림 (Hans 요청) */
+  var seenEnd=false;
+  function gate(){
+    if(!rendered||!finished||navigating)return;
+    if(seenEnd){btn.disabled=false;btn.textContent='인증서 보러 가기 →';}
+    else{btn.disabled=true;btn.textContent='통계를 끝까지 보면 열려요 · '+(cur+1)+' / '+n;}
+  }
   function ready(){
     if(!rendered||!finished)return;
     syncAds();
     bar.style.width='100%';
     stage.textContent='심사 완료 · '+N+'명';
-    btn.disabled=false;btn.textContent='인증서 보러 가기 →';
+    gate();
     btn.onclick=async()=>{
-      if(navigating)return;
+      if(navigating||!seenEnd)return;
       navigating=true;btn.disabled=true;
       try{
         if(key==='upload'){const row=await IB.readSession();if(!row.snapshot||row.snapshot.version!==E.SNAPSHOT_VERSION||!row.snapshot.result)throw Error('저장된 분석 버전이 맞지 않습니다. 대화 파일을 다시 올려 주세요.');}
@@ -184,7 +192,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
-        worker=new Worker('analysis-worker.js?v=20261217-front2');
+        worker=new Worker('analysis-worker.js?v=20261217-sub1');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{
@@ -313,8 +321,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     return el;
   });
   adPlacements=monetization.placements(adSlots,bottomAd);
+  /* 광고가 안 붙는 곳(테스트 주소 등)에서는 자리만 보여 줌 */
+  adSlots.forEach((el,i)=>{if(!adPlacements.cards[i]){el.classList.add('ad-ph');el.innerHTML='<span>광고</span>';adPlacements.cards[i]=true;}});
+  if(!adPlacements.bottom){bottomAd.classList.add('ad-ph');bottomAd.innerHTML='<span>광고</span>';adPlacements.bottom=true;}
   dots.innerHTML = cards.map(function () { return '<span></span>'; }).join('');
-  function setCur(i) { cur = i; document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); syncAds(); }
+  function setCur(i) { cur = i; if (i === n - 1) seenEnd = true; document.getElementById('count').textContent = (i + 1) + ' / ' + n; [].forEach.call(dots.children, function (d, j) { d.classList.toggle('on', j === i); }); syncAds(); gate(); }
   setCur(0);
   var els = track.children;
   track.addEventListener('scroll', function () {
