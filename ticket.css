@@ -333,6 +333,8 @@
 .ti-recap .ti-org span{font-size:12px}
 .ti-recap .ti-title{margin:10px 0 2px;font-size:clamp(24px,2.6vw,34px)}
 .ti-recap .ti-who{font-size:14px}
+.ti-line{margin:10px 0 0;padding:10px 0 0;border-top:1.5px solid var(--ti-line);font-size:17px;font-weight:800;line-height:1.5;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:820px){.ti-line{font-size:16px}}
 .ti-lead{margin:12px 0 0;padding:10px 0 0;border-top:1.5px solid var(--ti-line);display:grid;gap:4px}
 .ti-lead>div{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:baseline}
 .ti-lead dt{font-size:12px;font-weight:800;color:var(--ti-sub)}

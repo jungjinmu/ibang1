@@ -361,7 +361,7 @@
         (opt.total ? '<span class="ti-n">' + opt.i + ' / ' + opt.total + '</span>' : '') + '</div>' +
       '<h2 class="ti-title">' + esc(displayedTitle(o)) + '</h2>' +
       '<p class="ti-who">' + esc(o.name || '') + (o.room ? ' · ' + T('{room}에서', { room: esc(o.room) }) : '') + '</p>' +
-      (d.report ? '<dl class="ti-lead" data-snap-hide>' + d.report.filter(function (r) { return r.h !== '상식 대조'; }).map(function (r) { return '<div><dt>' + esc(T(r.h)) + '</dt><dd>' + esc(r.t) + '</dd></div>'; }).join('') + '</dl>' :
+      (d.report && d.report[0] && d.report[0].h === '한 줄' ? '<p class="ti-line" data-snap-hide>' + esc(d.report[0].t) + '</p>' : d.report ? '<dl class="ti-lead" data-snap-hide>' + d.report.filter(function (r) { return r.h !== '상식 대조'; }).map(function (r) { return '<div><dt>' + esc(T(r.h)) + '</dt><dd>' + esc(r.t) + '</dd></div>'; }).join('') + '</dl>' :
         o.copy || d.privateCopy ? '<p class="ti-copy"' + (d.privateCopy ? ' data-snap-hide' : '') + '>' + esc(d.privateCopy || o.copy) + '</p>' : '') +
       (recap ? '<div class="ti-cols">' + [recap(o.rid, stats, d) + (d.scene && !d.sceneType ? '' : statRows), quoteSection(d.quotes, d.sceneType, o.name, d.viz && d.viz.t === 'days' && !/모음/.test(d.sceneType || '') ? d.viz.v.length - (d.quotes || []).length : 0) + fact].filter(Boolean).map(function (x) { return '<div class="ti-col">' + x + '</div>'; }).join('') + '</div>' : (VIZ[type] || bigNum)(o)) +
       (d.scene && !d.sceneType ? stats.map(function (s) { return '<p class="ti-est ti-scene-date"><b>' + esc(T(s[0])) + '</b> ' + esc(s[1]) + '</p>'; }).join('') : recap ? '' : statRows) +

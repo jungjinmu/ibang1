@@ -180,6 +180,8 @@
     if (GATHER) out.push(...GATHER.find({ chat, M, N, mine, at, group, G, hush, quote, inline, dateLabel, dayLabel, clock, span, longSpan, num, hourName, sayHour, late, bin, stampOf, small,
       fun: q => sig(logits([], q.map(clean)).funny), months: I => { const v = new Array(12).fill(0); for (const i of I) v[new Date(BASE + M[i].t * 60000).getUTCMonth()]++; return v; } }));
     if (late()) return out;
+    /* 시스템 안내(초대 · 나감 · added)를 인용한 카드는 버림 */
+    { const SYS = /\b(?:added|removed|left the group|joined|reacted)\b|님이 .{0,40}(?:초대|나갔|들어왔)/u; for (let k = out.length - 1; k >= 0; k--) if (out[k].quotes && out[k].quotes.some(q => SYS.test(q.text))) out.splice(k, 1); }
     const tok = t => t.match(/[가-힣]{2,6}/gu) || [];
 
     /* 무시당함 */
@@ -301,7 +303,7 @@
     for (const { m } of order) if (TEXT.fnv((fp || '') + '|y|' + m.group + '|' + m.rows[0]) % 4 !== 0) crown.add(m);
     for (const { m, p, k } of order) {
       const qc = TEXT.code(m.quotes.map(q => q.text).join('|')); if (quoted.has(qc)) continue;
-      const seed = TEXT.fnv((fp || '') + '|' + p + '|' + m.group + '|' + m.rows[0]), src = { family: m.family, kind: m.kind, shape: m.shape, topic: m.topic, degree: m.degree, vars: m.vars, quotes: m.cite, text: m.quotes.map(q => q.text).join(' '), f: m.f, say: Object.assign({}, m.say, m.know?.v), know: m.know, year: crown.has(m) };
+      const seed = TEXT.fnv((fp || '') + '|' + p + '|' + m.group + '|' + m.rows[0]), src = { family: m.family, kind: m.kind, shape: m.shape, topic: m.topic, degree: m.degree, vars: m.vars, quotes: m.cite, text: m.quotes.map(q => q.text).join(' '), at: m.quotes.map(q => q.at), f: m.f, say: Object.assign({}, m.say, m.know?.v), know: m.know, year: crown.has(m) };
       let w = TEXT.write(src, seed, used);
       // 문장을 다 쓴 사람: 이름은 절대 겹치지 않게 두고 문장만 다시 씀
       const fullCode = x => 'c' + TEXT.code(x.copy);
