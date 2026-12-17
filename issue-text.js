@@ -206,7 +206,7 @@
     /* 올해의 + 잰 숫자로 만든 수식어(YEAR) + 핵심 이름. 길면 정도 앞말, 그래도 길면 핵심 이름만. 이름에는 숫자와 정해진 낱말만, 대화 글은 넣지 않음 */
     if (m.year) { const quals = (YEAR[m.family] || []).filter(q => ready(q, v)).map(q => fill(q, v)), qa = seed >>> 9;
       for (const list of coresFor(m).map(l => l.filter(x => proven(x, m)))) for (let i = 0; i < list.length; i++) { const word = list[((seed >>> 4) + i) % list.length], raw = word.replace(/^!/, ''); if (!ready(raw, v)) continue; const core = fill(raw, v), plain = raw !== word || /\{|\d/.test(raw);
-        const opts = []; if (!plain && (seed >>> 13) % 3 === 0) for (let q = 0; q < quals.length; q++) opts.push('올해의 ' + quals[(qa + q) % quals.length] + ' ' + core);
+        const opts = []; if (!plain && (seed >>> 13) % 3 === 0) for (let q = 0; q < quals.length; q++) { const ql = quals[(qa + q) % quals.length]; opts.push((/의$/.test(ql) ? '' : '올해의 ') + ql + ' ' + core); }
         opts.push('올해의 ' + core);
         for (const name of opts) if (Array.from(name).length <= 24) out.push({ core: raw, name }); } }
     coresFor(m).map(list => list.filter(x => proven(x, m))).forEach((list, k) => {
