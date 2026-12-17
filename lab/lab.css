@@ -35,15 +35,6 @@ body{margin:0;background:#FFEEDB;color:#272727;font-family:'Noto Sans KR',sans-s
 .lab-item figcaption s{color:#A9A39A;font-size:11px}
 .lab-pack{margin-left:auto;display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:999px;background:#F86227;color:#fff;font-size:13px;font-weight:800;text-decoration:none}
 .lab-pack:focus-visible{outline:3px solid #004BFA;outline-offset:2px}
-/* 그림 뒤 잘린 로고는 카드 종이 위로 이어지고 제목 위에서 옅어짐 */
-.lab-watermark{position:absolute;inset:0 0 auto;
-  -webkit-mask-image:linear-gradient(#000 81%,transparent 98%);
-  mask-image:linear-gradient(#000 81%,transparent 98%)}
-.lab-logo-tone,.lab-logo-foil{position:absolute;inset:0;pointer-events:none}
-.lab-logo-tone{opacity:.14}
-.lab-logo-foil{opacity:calc(.08 + var(--ta,0) * .8);
-  background:linear-gradient(118deg,transparent 30%,rgba(110,200,255,.8) 41%,rgba(255,130,215,.8) 50%,rgba(255,228,110,.8) 59%,transparent 70%) calc(var(--tu,.5) * 260% - 80%) 0/240% 100% no-repeat;
-  filter:hue-rotate(calc((var(--tv,.5) - .5) * 160deg))}
 /* 카드 크게 보기 */
 .lab-card{cursor:pointer;border-radius:18px;outline:none}
 .lab-card:focus-visible{outline:3px solid #004BFA;outline-offset:6px}

@@ -14,7 +14,7 @@
     '관계기상청': '우리 사이 날씨 예보', '감정감정원': '감정 표현 심사소', '말빚청산사무소': '약속 지키기 관리소', '단톡민 청원게시판': '단톡방 민원 창구', '단톡금융감독원': '더치페이 관리소',
     '단톡방 인사처': '단톡방 인사팀', '쌍방인증원': '주고받기 인증소', '우정보증보험': '오래된 우정 보증소', '대화자산운용': '대화 저금통', '디지털기록관리청': '대화 기록 보관소' };
   var nameOf = function (iss) { return ISSUER_NAMES[iss] || iss; };
-  var W = 316, H = 270, CARD_W = 360, LOGO_H = 336, LOGO_SCALE = 0.7;
+  var W = 316, H = 270;
 
   /* ---------- 해시 · 난수 ---------- */
   function fnv(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -43,17 +43,6 @@
     /* 어두운 종이 + 어두운 마감은 안 보이므로 밝은 종이로. 밝은 + 밝은은 그대로 두고 윤곽선으로 (크림 위 크림도 좋아서) */
     if (finL != null && p[2] && finL < 0.4) p = pick(r, PAPERS.filter(function (q) { return !q[2]; }));
     return { name: p[0], bg: p[1], dark: !!p[2], ink: p[2] ? LIGHT_INK[type] : null };
-  }
-
-  /* 크게 잘린 기관 로고: 그림 아래쪽으로 내려 카드 종이 위에 깔고, 카드 가장자리에서 잘림.
-     평소엔 은은한 같은 색 무늬(부분 코팅처럼), 기울이면 로고 안에서만 광택 띠가 기울기 방향으로 미끄러지며 색이 돎 */
-  function logoInner(issuer) { return IB.issuerLogo(issuer, 24).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, ''); }
-  function logoCrop(r, issuer, ink) {
-    var inner = logoInner(issuer), s = rr(r, 28, 42) * LOGO_SCALE;
-    var x = rr(r, 30, W - 30) + (CARD_W - W) / 2, y = rr(r, 30, H - 30) + 74, rot = rr(r, -28, 28);
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + CARD_W + ' ' + LOGO_H + '" preserveAspectRatio="none"><g fill="#000" stroke="#000" stroke-linecap="round" stroke-linejoin="round" transform="translate(' + f1(x) + ' ' + f1(y) + ') rotate(' + f1(rot) + ') scale(' + f1(s * 100) / 100 + ') translate(-12 -12)">' + inner + '</g></svg>';
-    var u = "url('data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + "')", mk = '-webkit-mask:' + u + ' 0 0/100% 100% no-repeat;mask:' + u + ' 0 0/100% 100% no-repeat;';
-    return { html: '<div class="lab-watermark" style="aspect-ratio:' + CARD_W + '/' + LOGO_H + '"><div class="lab-logo-tone" style="background:' + ink + ';' + mk + '"></div><div class="lab-logo-foil" style="' + mk + '"></div></div>', note: '그림 뒤 잘린 기관 로고 ×' + s.toFixed(1) + ' · ' + Math.round(rot) + '°' };
   }
 
   var MOTIF = { R001: 'hangul', R002: 'gg', R003: 'wave', R004: 'q', R005: 'ex', R006: 'mixed', R007: 'kkk', R008: 'kkk', R009: 'kkk', R010: 'bubbles', R011: 'scroll', R012: 'bell', R013: 'emoji', R014: 'camera', R015: 'camera', R016: 'camera', R017: 'unread', R018: 'unread', R019: 'sorry', R020: 'start', R021: 'door', R022: 'moon', R023: 'button', R024: 'sunrise', R025: 'clock', R026: 'radio', R027: 'paw', R028: 'umbrella', R029: 'heart', R030: 'sun', R031: 'contract', R032: 'clipboard', R033: 'ex', R034: 'receipt', R035: 'receipt', R036: 'duo', R037: 'duo', R038: 'hangul', R039: 'kkk', R040: 'kkk', R041: 'emoji', R042: 'bubbles', R043: 'bolt', R044: 'bolt', R045: 'bolt', R046: 'check', R047: 'start', R048: 'sorry', R049: 'sunrise', R050: 'moon', R051: 'clock', R052: 'clock', R053: 'heart', R054: 'sun', R055: 'emoji', R056: 'mail', R057: 'stick', R058: 'medal', R059: 'contract', R060: 'clipboard', R061: 'network', R062: 'clock', R063: 'duo', R064: 'clock', R065: 'growth', R066: 'hangul', R067: 'initial', R068: 'mixed', R069: 'gradcap', R070: 'kkk', R071: 'kkk', R072: 'kkk', R073: 'meme', R074: 'alien', R075: 'scroll', R077: 'sorry', R078: 'start', R079: 'moon', R080: 'clock', R081: 'moon', R082: 'cheers', R083: 'vinyl', R084: 'paw', R085: 'hello', R086: 'heart', R087: 'clipboard', R088: 'receipt', R089: 'receipt', R090: 'crown', R091: 'bubbles', R092: 'duo', R093: 'duo', R094: 'sprout', R095: 'coins', R096: 'bubbles', R097: 'growth', R098: 'redpen', R099: 'ex', R100: 'kkk', R101: 'stack', R102: 'zzz', R103: 'unread', R104: 'sorry', R105: 'scissors', R106: 'start', R107: 'moon', R108: 'battery', R109: 'heart', R110: 'clipboard', R111: 'duo', R112: 'decline', R113: 'initial', R114: 'onechar', R115: 'mixed', R116: 'q', R117: 'ex', R118: 'dots', R119: 'mixed', R120: 'kkk', R121: 'emoji' };
@@ -434,8 +423,8 @@
     var edgeIx = 1 + (fnv(st.seed + '|' + i + '|edge') % 10), useTicket = st.edge === 'ticket' ? true : st.edge === 'simple' ? false : fnv(st.seed + '|' + i + '|edgeOn') % 2 === 0;
     if (st.flip[i]) useTicket = !useTicket;
     var art, notes, artBg = 'transparent', contrast = Math.abs(lum(paper.bg) - fin.L);
-    var logoRng = m === '2' ? r : rngOf(st.seed + '|' + i + '|logo');
-    var lc = logoCrop(logoRng, issuer, paper.ink || fin.ink);
+    /* 예전 배경 로고가 쓰던 난수 4개: 같은 시드의 문서 모드 카드가 그대로 나오도록 */
+    if (m === '2') { r(); r(); r(); r(); }
     if (m === '2') {
       var a = docAbstract(spec, fin.ink);
       artBg = fill;
@@ -446,9 +435,8 @@
       art = SHAPE(sh, fill, contrast < 0.35 && (paper.dark ? 'dark' : true));
       notes = m === '5' ? sh.notes : ['그림 칸: 수학 모양'].concat(sh.notes);
     }
-    notes.push(lc.note);
     var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, foot2: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
-      art: art, artBg: artBg, print: lc.html, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
+      art: art, artBg: artBg, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
     return { o: o, spec: spec, fin: fin, fam: fo.fam, paperName: paper.name, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
   }
 
