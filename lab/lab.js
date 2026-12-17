@@ -482,11 +482,11 @@
     const defs='<svg class="lab-foil-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop class="lf1" offset="0"/><stop class="lf2" offset=".5"/><stop class="lf3" offset="1"/></linearGradient></defs></svg>';
     return html.slice(0,at)+html.slice(at,open)+defs+html.slice(open).replace(/currentColor/g,'url(#'+id+')');
   }
-  /* 디더 그라데이션 · 계조: 그림 SVG를 캔버스에 그려 색만 다시 칠함. 모양 가장자리는 원래 벡터 마스크로 잘라 매끈하게(통째 픽셀화 없음) */
+  /* 디더 그라데이션: 그림 SVG를 캔버스에 그려 색만 다시 칠함. 모양 가장자리는 원래 벡터 마스크로 잘라 매끈하게(통째 픽셀화 없음) */
   const BAYER8=(()=>{const m=[[0]];for(let n=1;n<8;n*=2){const o=[];for(let y=0;y<2*n;y++){o.push([]);for(let x=0;x<2*n;x++){const q=[[0,2],[3,1]][Math.floor(y/n)][Math.floor(x/n)];o[y].push(4*m[y%n][x%n]+q);}}m.splice(0,m.length,...o);}return m;})();
   const hex=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
   function raster(root){
-    root.querySelectorAll('.lab-fx[data-tex="bit"],.lab-fx[data-tex="poster"]').forEach(card=>{
+    root.querySelectorAll('.lab-fx[data-tex="bit"]').forEach(card=>{
       const svg=card.querySelector('.tc-gen>svg'); if(!svg||card.dataset.rastered)return; card.dataset.rastered='1';
       const tex=card.dataset.tex, src=new XMLSerializer().serializeToString(svg).replace(/^<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"');
       const img=new Image();
@@ -500,7 +500,6 @@
         for(let y=0;y<h;y++)for(let x=0;x<w;x++){
           const k=(y*w+x)*4; p[k+3]=255;
           if(tex==='bit'){const L=((0.299*p[k]+0.587*p[k+1]+0.114*p[k+2])/255-mn)/span, t=(BAYER8[y%8][x%8]+0.5)/64, c=L>t?hi:lo; p[k]=c[0];p[k+1]=c[1];p[k+2]=c[2];}
-          else if(tex==='poster'){for(let j=0;j<3;j++)p[k+j]=Math.round(Math.round(p[k+j]/255*4)/4*255);}
         }
         ax.putImageData(d,0,0);
         const b=document.createElement('canvas'); b.width=W2; b.height=H2; const bx=b.getContext('2d'); bx.imageSmoothingEnabled=false; bx.drawImage(a,0,0,W2,H2);
@@ -511,8 +510,8 @@
       img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
     });
   }
-  /* 질감: 카드마다 시드로 하나. 덮개(그레인 · 고운 망점 · 하프톤 · 주사선)는 CSS, 디더 그라데이션 · 계조는 그림 색을 캔버스로 다시 칠함 */
-  const TEX=[['grain','그레인',25],['fine','고운 망점',15],['halftone','하프톤',15],['scan','주사선',10],['bit','디더 그라데이션',25],['poster','계조',10]];
+  /* 질감: 카드마다 시드로 하나. 덮개(그레인 · 고운 망점 · 하프톤 · 주사선)는 CSS, 디더 그라데이션은 그림 색을 캔버스로 다시 칠함, 매끈은 덮개 없이 원래 그라데이션 */
+  const TEX=[['plain','매끈',25],['grain','그레인',20],['fine','고운 망점',15],['halftone','하프톤',10],['scan','주사선',10],['bit','디더 그라데이션',20]];
   const TEX_KO=Object.fromEntries(TEX.map(t=>[t[0],t[1]]));
   function texOf(st,i){
     if(TEX_KO[st.tex])return st.tex;
