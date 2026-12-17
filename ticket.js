@@ -242,7 +242,7 @@
     var subHtml = o.sub ? '<div class="tc-sub">' + esc(o.sub) + '</div>' : '';
     var artHtml = o.art != null ? '<div class="tc-art tc-gen" style="background:' + (o.artBg || bg) + '">' + o.art + '</div>'
       : '<div class="tc-art" style="background:' + bg + ';' + shapeMask(SHAPE[type], serial + (rid.length ? rid.charCodeAt(rid.length - 1) : 0)) + '"><i class="tc-grain"></i></div>';
-    return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
+    return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + (ed && (ed.mask || ed.clip) ? ' tk-cut' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
       '<div class="tkx tk-card' + (o.print ? ' tc-printed' : '') + '" role="img" aria-label="' + esc(label) + '" style="--ink:' + (o.paper && o.paper.ink || ink) + ';' + (o.paper ? 'background:' + o.paper.bg + ';' : '') + edStyle + '">' +
         /* 선택: o.print = 카드 전체에 깔리는 인쇄 무늬 (실험용) */
         (o.print ? '<div class="tc-print" aria-hidden="true">' + o.print + '</div>' : '') +
@@ -328,7 +328,7 @@
   /* 한 줄이 있는 카드는 원문을 접어 둠: 한눈에 보이는 건 한 줄과 그림 하나 (Hans: 인용이 많으면 안 읽힘) */
   function srcWrap(d, html) {
     if (!html || !(d.report && d.report[0] && d.report[0].h === '한 줄')) return html;
-    return '<details class="ti-src" data-snap-hide><summary>' + T('대화 원문 보기') + '</summary>' + html + '</details>';
+    return '<details class="ti-src" open data-snap-hide><summary>' + T('대화 원문 보기') + '</summary>' + html + '</details>';
   }
   function quoteSection(rows,sceneType,me,more) {
     if (!rows || !rows.length) return '';

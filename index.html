@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261217-cls1">
-<link rel="stylesheet" href="ticket.css?v=20261217-lab1">
+<link rel="stylesheet" href="ticket.css?v=20261218-cut1">
 <style>
 body{background:#004BFA;color:#fff;overflow-x:clip}
 .hero{position:relative;min-height:100svh;display:flex;flex-direction:column;overflow-x:clip}
@@ -211,6 +211,23 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 .up-sample small{font-weight:400;font-size:12px;color:#5B574E}
 .up-clear{display:block;margin:14px auto 0;min-height:44px;background:none;border:0;color:#5B574E;font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
 @media(max-width:600px){dialog#pick{width:calc(100% - 16px);max-width:none;max-height:calc(100dvh - 16px);margin:auto;filter:drop-shadow(0 10px 28px rgba(0,0,0,.35))}.up{padding:20.5px 18.5px 24.5px;border-radius:20px}.up::before{border-radius:17.5px}.up>.up-step,.up>.up-go,.up>.up-sample{margin-inline:-16px;padding-inline:16px}.up-step{grid-template-columns:1fr;gap:10px}.up-n{display:none}.up-b h3{margin-top:0}.apps{gap:5px}.app{font-size:11px;padding-top:9px;border-radius:12px;--y:31px}.app .ai{width:34px;height:34px;margin-bottom:8px}.app-l{height:30px;font-size:10.5px;line-height:1.1;letter-spacing:-.03em;white-space:normal;text-align:center}.up-sample{grid-template-columns:1fr}}
+/* 휴대폰 업로드 창 줄이기(Hans 요청): 스크롤 없이 '인증서 심사 시작'까지 보이게. 보안 상자는 한 줄, 약속 세 개는 굵은 글씨만, 앱 표 · 파일 칸 낮게 */
+@media(max-width:600px){
+  .up{padding-top:16px;padding-bottom:16px}
+  .up-hd h2{font-size:21px}.up-x{width:38px;height:38px}
+  .up-safe{margin:10px 0 8px;padding:9px 12px;gap:10px}.up-safe b{font-size:14px}.up-safe span>span{display:none}
+  .vow{margin:0 0 10px;gap:1px}.vow li{font-size:0;line-height:0}.vow b{font-size:12.5px;line-height:1.55;color:#3D3A35}
+  .up-step{padding-top:11px;padding-bottom:11px;gap:8px}.up-b h3{font-size:15px;margin-bottom:8px}
+  .app{padding-top:7px;--y:25px}.app .ai{width:28px;height:28px;margin-bottom:5px}.app-l{height:25px}
+  .up-how{margin-top:8px}.up-how summary{min-height:38px;padding:7px 12px}
+  .drop{min-height:0;padding:11px 14px;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:4px 12px;text-align:left}
+  .drop svg{width:40px;height:40px;padding:8px;margin:0}.drop b{flex:1;font-size:14px}.drop small{display:none}
+  .pick-tip{flex-basis:100%;margin-top:4px;text-align:center}
+  .up-go{padding-top:12px}.go-btn{min-height:54px;font-size:18px}
+  .up-folder{display:none}            /* 폴더째 고르기는 PC용 */
+  #drop{margin-top:0}.up-step:has(#drop) h3{display:none}  /* 파일 칸이 스스로 설명함 */
+}
+@media(max-width:600px) and (max-height:620px){.vow{display:none}.up-safe{margin-bottom:4px}}  /* 작은 휴대폰(SE 등) */
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
@@ -475,7 +492,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     tip.textContent=os==='ios'?'방금 저장한 대화는 최근 항목 맨 위에 있어요':'방금 저장한 대화는 최근 맨 위에 있어요';
     input.accept=k==='instagram'?instaAcc():h.acc;$('dropHint').textContent=k==='instagram'?(caps().instaZip?'.zip · .json · .html':'.json · .html (같은 방, 같은 형식 여러 개 가능)'):h.hint;
     $('orderRow').hidden=!(k==='whatsapp');
-    $('how').hidden=k==='auto';if(k!=='auto')$('how').open=true;
+    $('how').hidden=k==='auto';if(k!=='auto'&&!matchMedia('(max-width:600px)').matches)$('how').open=true; /* 휴대폰은 접어 둠: 시작 버튼이 스크롤 없이 보이게 */
     $('installApp').hidden=!(deferred&&os==='android'&&(k==='kakao'||k==='whatsapp'||k==='line'));
     check();
   }

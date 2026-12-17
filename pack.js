@@ -100,6 +100,8 @@
     g.rBag = { x: cx - PW / 2, y: H - PH * 0.24 };
     g.next = wide ? { x: g.rStack.x + CW + 22, y: g.rStack.y + CH / 2 - 26 } : { x: W - 50, y: g.rStack.y + CH / 2 - 22 };
     g.info = wide ? { x: Math.min(W - 360, g.rStack.x + CW + 96), y: 26 } : null;
+    /* 휴대폰 보기: 카드를 왼쪽에 작게(최대 150px), 오른쪽엔 제목, 아래엔 그래프가 스크롤 없이 보이게 */
+    if (!wide) { g.s = Math.min(1, Math.min(150, W * 0.4) / CW); g.next = { x: 16 + CW * g.s - 18, y: g.rStack.y + CH * g.s * 0.5 - 22 }; }
     return g;
   }
   function place(el, p, w, h) { el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; if (w != null) el.style.width = w + 'px'; if (h != null) el.style.height = h + 'px'; }
@@ -120,6 +122,7 @@
     strip.style.clipPath = teeth(g.PW, sh, 'bottom'); body.style.clipPath = teeth(g.PW, g.PH - sh, 'top');
     stack.querySelectorAll('.tkx').forEach(function (x) { x.style.zoom = Math.min(1, g.CW / 360).toFixed(4); });
     place(next, g.next);
+    if (!g.wide) { var st = stage.style, s = g.s; st.setProperty('--pk-s', s.toFixed(4)); st.setProperty('--pk-dx', (16 - g.rStack.x).toFixed(1) + 'px'); st.setProperty('--pk-cw', (g.CW * s).toFixed(1) + 'px'); st.setProperty('--pk-ch', (g.CH * s).toFixed(1) + 'px'); st.setProperty('--pk-rh', (g.rStack.y + g.CH * s + 12).toFixed(1) + 'px'); st.setProperty('--pk-top', g.rStack.y + 'px'); }
     if (g.info) { place(info, { x: g.info.x + scene.offsetLeft, y: g.info.y + scene.offsetTop }); info.style.width = Math.min(720, g.W - g.info.x) + 'px'; info.style.maxHeight = (tall - 34) + 'px'; }
     else { info.style.left = info.style.top = info.style.width = info.style.maxHeight = ''; }
   }
