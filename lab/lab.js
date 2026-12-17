@@ -271,8 +271,8 @@
   var GEN = {
     /* 1. 계단 — 기둥 n개, 높이는 등차. 붙은 계단 또는 띄운 막대. 하락(down)은 반대 방향 */
     stairs: function (r, v) {
-      var n = pick(r, [2, 3, 3, 4]), m = pick(r, [0, 0, 16, 24]), b = rr(r, 0.24, 0.44), k = rr(r, 10, 24), sep = r() < 0.25, g = sep ? rr(r, 8, 14) : 0;
-      var cw = (W - 2 * m - g * (n - 1)) / n, Hh = H - 2 * m, hs = [], i, out = '', rot = r() < 0.5, mx = v === 'down';
+      var n = pick(r, [2, 3, 3, 4]), m = pick(r, [0, 0, 16, 24]), b = rr(r, 0.24, 0.44), k = rr(r, 10, 24), sep = v === 'bars' || r() < 0.25, g = sep ? rr(r, 8, 14) : 0;
+      var cw = (W - 2 * m - g * (n - 1)) / n, Hh = H - 2 * m, hs = [], i, out = '', rot = v !== 'bars' && r() < 0.5, mx = v === 'down';
       for (i = 0; i < n; i++) hs.push(Hh * (b + (1 - b) * i / (n - 1)));
       if (sep) { for (i = 0; i < n; i++) { var x = m + i * (cw + g), P = xf([[x, H - m - hs[i]], [x + cw, H - m - hs[i]], [x + cw, H - m], [x, H - m]], mx, rot); out += PP(roundPoly(P, [k, k, 0, 0])); } }
       else {
@@ -409,37 +409,50 @@
   var SVG = function (cls, inner) { return '<svg class="' + cls + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + inner + '</svg>'; };
   /* 카드에 쓸 인증서: 하나를 골랐으면 그것만, 아니면 종류 · 모양 묶음으로 거른 것 중에서 */
   function poolOf(st) {
-    if (st.cert) { var one = SPEC.filter(function (s) { return s.id === st.cert; }); if (one.length) return one; }
-    var p = SPEC.filter(function (s) { return (st.type === 'all' || s.type === st.type) && (!st.fam || famOf(s.id).fam === st.fam); });
-    return p.length ? p : SPEC.filter(function (s) { return !st.fam || famOf(s.id).fam === st.fam; });
+    const available=SPEC;
+    const one=available.find(s=>s.id===st.cert);
+    if(one)return [one];
+    const items=available.filter(s=>st.type==='all'||s.type===st.type);
+    return items.length?items:available.slice();
   }
-  function build(st, i) {
-    var r = rngOf(st.seed + '|' + i), pool = poolOf(st);
-    var spec = pick(r, pool), fo = famOf(spec.id), issuers = [].concat(spec.issuers || []).join(',').split(/\s*,\s*/).filter(Boolean), issuer = pick(r, issuers.length ? issuers : ['국립칭호수여원']);
-    var m = st.mode, fin = finishFor(r, spec.type), paper = paperFor(r, spec.type, fin.L, m === '5' && fo.fam === 'sky' && fo.v === 'night');
-    var look = { finish: fin.name, bg: fin.bg, holo: fin.holo, ink: fin.ink, paper: fin.paper, serial: 30000 + (fnv(st.seed + i) % 9999) };
-    var fill = IB.finishFill(look);
-    /* 테두리: 단순 / 티켓 풀 / 카드마다(해시 반반) + 카드별 뒤집기 */
-    var edgeIx = 1 + (fnv(st.seed + '|' + i + '|edge') % 10), useTicket = st.edge === 'ticket' ? true : st.edge === 'simple' ? false : fnv(st.seed + '|' + i + '|edgeOn') % 2 === 0;
-    if (st.flip[i]) useTicket = !useTicket;
-    var art, notes, artBg = 'transparent', contrast = Math.abs(lum(paper.bg) - fin.L);
-    /* 예전 배경 로고가 쓰던 난수 4개: 같은 시드의 문서 모드 카드가 그대로 나오도록 */
-    if (m === '2') { r(); r(); r(); r(); }
-    if (m === '2') {
-      var a = docAbstract(spec, fin.ink);
-      artBg = fill;
-      art = SVG('lab-main', a.svg) + '<i class="tc-grain"></i>' + (contrast < 0.12 ? '<i class="lab-frame' + (paper.dark ? ' on-dark' : '') + '"></i>' : '');
-      notes = ['그림 칸: 문서 · ' + a.note];
-    } else {
-      var sh = m === '5' ? famShape(r, spec.id) : mathShape(r, st.sym, st.deg);
-      art = SHAPE(sh, fill, contrast < 0.35 && (paper.dark ? 'dark' : true));
-      notes = m === '5' ? sh.notes : ['그림 칸: 수학 모양'].concat(sh.notes);
+  function normalizeMode(st) {
+    if(st.mode==='5'){
+      st.fam='';
+    }else if(!['point','asym','geometry'].includes(st.fam)){
+      st.fam='';
     }
-    var o = { type: spec.type, issuer: issuer, issuerName: nameOf(issuer), titleFirst: true, foot2: true, title: spec.name, name: pick(r, NAMES), rid: spec.id, look: look,
-      art: art, artBg: artBg, paper: { bg: paper.bg, ink: paper.ink }, edge: useTicket ? edgeIx : 0 };
-    return { o: o, spec: spec, fin: fin, fam: fo.fam, paperName: paper.name, notes: notes, edgeName: useTicket ? IB._edgeNames()[edgeIx - 1] : '단순' };
+    return st;
+  }
+  function legacyArtwork(random,id,rule,colors){
+    const shape=rule==='bars'
+      ? {inner:GEN.stairs(random,'bars').inner,par:'xMidYMid slice'}
+      : famShape(random,id);
+    const fill='radial-gradient(circle at 24% 18%,'+colors[0]+',transparent 68%),linear-gradient(135deg,'+colors[0]+','+colors[1]+' 55%,'+colors[2]+')';
+    return SHAPE(shape,fill,false);
+  }
+  function build(st,i){
+    const pool=poolOf(st);
+    const order=rngOf(st.seed+'|selection');
+    for(let end=pool.length-1;end>0;end--){
+      const j=Math.floor(order()*(end+1));
+      [pool[end],pool[j]]=[pool[j],pool[end]];
+    }
+    const spec=pool[i%pool.length];
+    const r=rngOf(st.seed+'|'+i);
+    const issuer=pick(r,[].concat(spec.issuers||[]).join(',').split(/\s*,\s*/).filter(Boolean))||'국립칭호수여원';
+    const design=LabDesign.design(st,i,spec,rngOf,legacyArtwork);
+    const edgeIx=1+fnv(st.seed+'|'+i+'|edge')%10;
+    let ticket=st.edge==='ticket'||(st.edge==='mixed'&&fnv(st.seed+'|'+i+'|edgeOn')%2===0);
+    if(st.flip[i])ticket=!ticket;
+    const look={finish:design.name,bg:design.bg,ink:design.ink,paper:design.bg,serial:30000+fnv(st.seed+i)%9999};
+    const o={type:spec.type,issuer,issuerName:nameOf(issuer),titleFirst:true,foot2:true,title:spec.name,
+      name:pick(r,NAMES),rid:spec.id,look,art:design.art,artBg:design.bg,print:null,
+      paper:{bg:design.bg,ink:design.ink},edge:ticket?edgeIx:0};
+    return {o,spec,fin:{name:design.name},fam:design.type,paperName:design.name,
+      notes:[design.label+' · '+design.name],edgeName:ticket?IB._edgeNames()[edgeIx-1]:'단순'};
   }
 
+  /* ---------- 화면 ---------- */
   /* 데모 수치: 오른쪽 정보판이 비지 않도록 시드로 만든 가짜 기록(실제 분석 아님) */
   var UNIT = { '칭호': '개', '표창장': '개', '인증서': '건', '고발서': '건', '질병': '개' };
   function demo(c, person, k, seed) {
@@ -453,8 +466,11 @@
     return o;
   }
 
-  /* ---------- 화면 ---------- */
-  function stateOf(Q) { var m = Q.get('mode'); return { seed: Q.get('seed') || 'ibang', mode: m === '2' || m === '3' ? m : '5', sym: Q.get('sym') || 'auto', edge: Q.get('edge') || 'mixed', type: Q.get('type') || 'all', cert: Q.get('cert') || '', fam: FAM_INFO[Q.get('fam')] ? Q.get('fam') : '', n: 12, deg: 'auto', flip: {} }; }
+  function stateOf(Q){
+    const fam=Q.get('fam');
+    return normalizeMode({seed:Q.get('seed')||'ibang',mode:Q.get('mode')==='5'?'5':'3',sym:'auto',edge:Q.get('edge')||'simple',
+      type:Q.get('type')||'all',cert:Q.get('cert')||'',fam,n:12,flip:{}});
+  }
   var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
   window.LAB = { demo: demo, build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr, famOf: famOf, FAM: FAM_INFO };
   var Q = new URLSearchParams(location.search);
@@ -471,30 +487,28 @@
   }
   /* ---------- 왼쪽: 인증서 고르기 (모양 묶음 · 종류 · 검색) ---------- */
   function side() {
-    famBox.innerHTML = '<button type="button" data-fam="" aria-pressed="' + !st.fam + '">전체</button>' + FAM_ORDER.map(function (f) {
-      var n = SPEC.filter(function (s) { return famOf(s.id).fam === f; }).length;
-      return '<button type="button" data-fam="' + f + '" aria-pressed="' + (st.fam === f) + '" title="' + esc(FAM_INFO[f][1]) + '">' + famIcon(f) + esc(FAM_INFO[f][0]) + ' <s>' + n + '</s></button>';
-    }).join('');
+    famBox.innerHTML=st.mode==='5'?'':['','point','asym','geometry'].map(id=>
+      '<button type="button" data-fam="'+id+'" aria-pressed="'+(st.fam===id)+'">'+(LabDesign.types[id]||'전체')+'</button>').join('');
     var q = (certQ.value || '').trim().toLowerCase(), html = '<button type="button" class="lab-ci lab-all" data-cert="" aria-pressed="' + (!st.cert && st.type === 'all' && !st.fam) + '">전체에서 무작위</button>';
     ['칭호', '표창장', '인증서', '고발서', '질병'].forEach(function (t) {
-      var items = SPEC.filter(function (s) { return s.type === t && (!st.fam || famOf(s.id).fam === st.fam) && (!q || (s.id + ' ' + s.name).toLowerCase().indexOf(q) >= 0); });
+      var items = SPEC.filter(function (s) { return s.type === t && (!q || (s.id + ' ' + s.name).toLowerCase().indexOf(q) >= 0); });
       if (!items.length) return;
       html += '<div class="lab-grp"><button type="button" class="lab-gh" data-type="' + t + '" aria-pressed="' + (!st.cert && st.type === t) + '">' + TYPE_KO[t] + ' <s>' + items.length + '</s></button>' +
-        items.map(function (s) { return '<button type="button" class="lab-ci" data-cert="' + s.id + '" aria-pressed="' + (st.cert === s.id) + '">' + famIcon(famOf(s.id).fam) + '<span>' + esc(s.name) + '</span><s>' + s.id.slice(1) + '</s></button>'; }).join('') + '</div>';
+        items.map(function (s) { return '<button type="button" class="lab-ci" data-cert="' + s.id + '" aria-pressed="' + (st.cert === s.id) + '">' + '<span>' + esc(s.name) + '</span><s>' + s.id.slice(1) + '</s></button>'; }).join('') + '</div>';
     });
     if (html.indexOf('lab-grp') < 0) html += '<p class="lab-empty">맞는 인증서가 없어요</p>';
     list.innerHTML = html;
   }
   function sync() {
+    normalizeMode(st);
     var q = query();
-    history.replaceState(null, '', '?' + q);
+    if(location.protocol!=='file:') history.replaceState(null, '', '?' + q);
     document.querySelectorAll('[data-k]').forEach(function (b) { b.setAttribute('aria-pressed', String(st[b.dataset.k]) === b.dataset.v ? 'true' : 'false'); });
-    document.getElementById('symRow').hidden = st.mode !== '3';
     seedIn.value = st.seed; grid.className = 'lab-grid';
     document.getElementById('packLink').href = 'pack.html?' + q;
     var cur = st.cert && SPEC.filter(function (s) { return s.id === st.cert; })[0];
-    document.getElementById('labNow').innerHTML = cur ? '<b>' + esc(cur.id + ' ' + cur.name) + '</b> · ' + famIcon(famOf(cur.id).fam) + esc(FAM_INFO[famOf(cur.id).fam][0]) + '<button type="button" data-cert="" aria-label="선택 해제">✕</button>'
-      : esc((st.type === 'all' ? '전체' : TYPE_KO[st.type]) + (st.fam ? ' · ' + FAM_INFO[st.fam][0] : '') + '에서 무작위 ' + st.n + '장');
+    document.getElementById('labNow').innerHTML = cur ? '<b>' + esc(cur.id + ' ' + cur.name) + '</b> · ' + esc(st.mode==='5'&&LabDesign.certificateType(cur.id)?'인증서 전용 아이콘':LabDesign.types[st.fam]||'수학·다각형') + '<button type="button" data-cert="" aria-label="선택 해제">✕</button>'
+      : esc((st.type === 'all' ? '전체' : TYPE_KO[st.type]) + (st.fam ? ' · ' + LabDesign.types[st.fam] : '') + '에서 무작위 ' + st.n + '장');
     side();
   }
   function render() {
@@ -503,7 +517,7 @@
       var c = build(st, i);
       html += '<figure class="lab-item"><div class="lab-card" data-i="' + i + '" role="button" tabindex="0" aria-label="' + esc(c.spec.name) + ' 크게 보기">' + IB.ticket(c.o) + '</div><figcaption>' +
         (st.cert ? '' : '<b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b>') +
-        '<span class="lab-cap"><span>' + esc(st.mode === '5' ? c.notes[0].split(' — ')[1] || c.notes[0] : c.fin.name) + '</span>' +
+        '<span class="lab-cap"><span>' + esc(c.notes[0]) + '</span>' +
         '<button type="button" class="lab-edge" data-i="' + i + '" aria-pressed="' + (c.o.edge ? 'true' : 'false') + '" title="테두리 · ' + esc(c.edgeName) + '" aria-label="테두리 바꾸기 · 지금 ' + esc(c.edgeName) + '">' + esc(c.edgeName) + '</button></span>' +
       '</figcaption></figure>';
     }
@@ -515,7 +529,7 @@
     var ce = e.target.closest('[data-cert]');
     if (ce) { var id = ce.dataset.cert; if (!id && ce.classList.contains('lab-all')) { st.type = 'all'; st.fam = ''; } st.cert = id && st.cert === id ? '' : id; st.flip = {}; render(); return; }
     var ty = e.target.closest('[data-type]'); if (ty) { st.type = st.type === ty.dataset.type && !st.cert ? 'all' : ty.dataset.type; st.cert = ''; st.flip = {}; render(); return; }
-    var fm = e.target.closest('[data-fam]'); if (fm) { st.fam = fm.dataset.fam; if (st.cert && st.fam && famOf(st.cert).fam !== st.fam) st.cert = ''; st.flip = {}; render(); return; }
+    var fm = e.target.closest('[data-fam]'); if (fm) { st.fam = fm.dataset.fam;  st.flip = {}; render(); return; }
     var ed = e.target.closest('.lab-edge'); if (ed) { var i = +ed.dataset.i; st.flip[i] = !st.flip[i]; render(); return; }
     if (e.target.closest('#reroll')) { st.seed = Math.random().toString(36).slice(2, 8); st.flip = {}; render(); }
   });
@@ -531,7 +545,7 @@
     var info = open.querySelector('.lab-open-info'); info.innerHTML = IB.ticketInfo(c.o); info.scrollTop = 0;
     open.hidden = false; document.body.classList.add('lab-noscroll');
     if (IB.fit) IB.fit(open); if (IB.infoPlay) IB.infoPlay(info);
-    history.replaceState(null, '', '?' + query({ open: i }));
+    if(location.protocol!=='file:') history.replaceState(null, '', '?' + query({ open: i }));
     open.querySelector('.lab-open-x').focus();
   }
   function closeCard() {

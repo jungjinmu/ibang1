@@ -7,7 +7,7 @@
   <title>카드 디자인 실험실 · 이방뭐야</title>
   <link rel="stylesheet" href="../common.css?v=20261216-chat1">
   <link rel="stylesheet" href="../ticket.css?v=20261217-gather1">
-  <link rel="stylesheet" href="lab.css?v=16">
+  <link rel="stylesheet" href="lab.css?v=17">
 </head>
 <body>
   <header class="lab-top">
@@ -23,10 +23,8 @@
     <div class="lab-main">
     <section class="lab-ctrl" aria-label="설정">
       <form id="seedForm" class="lab-row"><span class="lab-k">시드</span><input id="seed" type="text" autocomplete="off" spellcheck="false" aria-label="시드"><button type="submit">적용</button><button type="button" id="reroll">새 시드</button><a id="packLink" class="lab-pack" href="pack.html">팩 열기 미리보기 →</a></form>
-      <div class="lab-row" role="group" aria-label="그림 방식 · 잘린 로고"><span class="lab-k">그림</span>
-        <button type="button" data-k="mode" data-v="5">인증서별 모양</button><button type="button" data-k="mode" data-v="3">수학 모양</button><button type="button" data-k="mode" data-v="2">문서 추상</button></div>
-      <div class="lab-row" id="symRow" role="group" aria-label="모양"><span class="lab-k">모양</span>
-        <button type="button" data-k="sym" data-v="auto">해시로</button><button type="button" data-k="sym" data-v="point">점대칭</button><button type="button" data-k="sym" data-v="shard">조각</button><button type="button" data-k="sym" data-v="manual">직접 디자인</button></div>
+      <div class="lab-row" role="group" aria-label="그림 방식"><span class="lab-k">그림</span>
+        <button type="button" data-k="mode" data-v="5">인증서 전용 아이콘</button><button type="button" data-k="mode" data-v="3">수학·다각형</button></div>
       <div class="lab-row" role="group" aria-label="테두리"><span class="lab-k">테두리</span>
         <button type="button" data-k="edge" data-v="simple">모두 단순</button><button type="button" data-k="edge" data-v="ticket">모두 티켓 풀</button><button type="button" data-k="edge" data-v="mixed">카드마다 해시</button></div>
       <p class="lab-now" id="labNow" aria-live="polite"></p>
@@ -45,6 +43,10 @@
   <script src="../common.js?v=20261216-chat1"></script>
   <script src="../ticket.js?v=20261217-gather1"></script>
   <script src="../capture.js?v=20261216-bank1"></script>
-  <script src="lab.js?v=31"></script>
+  <script src="abstract-math.js?v=32"></script>
+  <script src="selected-geometry.js?v=31"></script>
+  <script src="keyword-shapes.js?v=31"></script>
+  <script src="design.js?v=35"></script>
+  <script src="lab.js?v=34"></script>
 </body>
 </html>
