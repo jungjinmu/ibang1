@@ -239,3 +239,27 @@ main.wrap section:has(>.shared .tk3d) .why{color:rgba(243,237,228,.7)}
 .shared>.it:has(.tk3d) .r button[data-ib-photo]{background:#F3EDE4;color:#1A1816;border-color:#F3EDE4}
 .shared>.it:has(.tk3d) .r button[data-ib-link]{background:transparent;color:#F3EDE4;border-color:rgba(243,237,228,.4)}
 @media(max-width:639px){main.wrap section:has(>.shared .tk3d){margin-left:-16px;margin-right:-16px;border-radius:20px;padding:24px 16px 28px}}
+
+/* 휴대폰 카드 보기(Hans 요청): 카드를 왼쪽에 작게, 오른쪽엔 기관 · 제목 · 한 줄, 그 아래 그래프가 스크롤 없이 보이게.
+   pack.js가 --pk-s(줄임 비율) · --pk-dx(왼쪽으로 옮길 거리) · --pk-cw/--pk-ch(줄인 카드 크기) · --pk-rh(장면 높이)를 넣음 */
+@media(max-width:859px){
+  .pk-review:not(.pk-wide) .pk-people{min-height:44px}
+  .pk-review:not(.pk-wide) .pk-scene{height:var(--pk-rh)!important}
+  .pk-review:not(.pk-wide) .pk-stack{translate:var(--pk-dx) 0;scale:var(--pk-s);transform-origin:0 0;transition:translate .45s cubic-bezier(.3,1.2,.5,1),scale .45s cubic-bezier(.3,1.2,.5,1)} /* transform은 여는 애니메이션이 붙잡고 있어서 translate · scale 따로 씀 */
+  .pk-review:not(.pk-wide) .pk-bag{opacity:0}
+  .pk-review:not(.pk-wide) .pk-info{margin-top:calc(var(--pk-top) - var(--pk-rh));pointer-events:none}
+  .pk-review:not(.pk-wide) .pk-info .ti>*{pointer-events:auto}
+  .pk-review:not(.pk-wide) .pk-info .ti::before{content:'';float:left;width:calc(var(--pk-cw) + 34px);height:calc(var(--pk-ch) + 10px)}
+  .pk-review:not(.pk-wide) .pk-info .ti>:is(h2,p){display:flow-root}
+  .pk-review:not(.pk-wide) .pk-info .ti>.ti-carry{display:flex;overflow:hidden;flex-wrap:wrap}
+  .pk-review:not(.pk-wide) .pk-info .ti>:not(.ti-hd):not(h2):not(p){clear:both}
+  .pk-review:not(.pk-wide) .pk-info .ti-hd{gap:8px}
+  .pk-review:not(.pk-wide) .pk-info .ti-org span,.pk-review:not(.pk-wide) .pk-info .ti-who{display:none}  /* 기관 소개 · 이름은 카드에 이미 있음 */
+  .pk-review:not(.pk-wide) .pk-info :is(.ti-badge,.ti-badge .ib-badge){width:28px;height:28px}
+  .pk-review:not(.pk-wide) .pk-info .ti-org b{font-size:13px}
+  body.pk-on .top .top-row{display:none}  /* 팩을 보는 동안은 큰 제목을 접어 자리를 냄 */
+  .pk-review:not(.pk-wide) .pk-info .ti-title{font-size:clamp(17px,5.1vw,20px);margin:8px 0 2px}
+  .pk-review:not(.pk-wide) .pk-info .ti-who{font-size:12.5px}
+  .pk-review:not(.pk-wide) .pk-info .ti-line{font-size:14px;line-height:1.4}
+  .pk-review:not(.pk-wide) .pk-info .ti-cols{margin-top:10px}
+}
