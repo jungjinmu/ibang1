@@ -297,15 +297,17 @@
     if (m.family === '들킴' && TOPRE.has(m.topic) && !TOPRE.get(m.topic).test(ONE.clean(c.Q1) || '')) return false; /* 첫 말에 그 주제가 직접 나와야 함 */
     if (m.family === '들킴' && PAY[m.topic] && !PAY[m.topic].test(ONE.clean(c.Q2) || '')) return false; /* 결과가 주제와 맞게 어긋나야 함: 일찍 잔다더니 → 지각 안함 같은 건 안 냄 */
     return !NEEDQ[m.family] || !!ONE.clean(c[NEEDQ[m.family]]); };
-  /* 종류별 가산점: Claude가 새 한 줄 160장을 '1초 안에 웃긴가'로 판정한 비율에서 (취침 80% · 변심 · 평정심 70% · 들킴 · 내로남불 60% · 잠수 55% · 주가 50% · 상습 50% … 모음 · 폭주 · 호명 25%) */
-  const BOOST = { 김칫국: .35, 취침: .35, 변심: .3, 평정심: .3, 들킴: .25, 내로남불: .25, 주가: .2, 협상: .1, 자백: .25, 자답: 0, 잠수: .1, 상습: .05, 유행어: 0, 무시당함: 0, 할부: -.1, 집착: -.12, 모음: -.15, 폭주: -.15, 호명: -.15, 감정: 0, 총무: -.05, 이모티콘: -.1 };
-  const rank = m => m.score + (BOOST[m.family] || 0);
+  /* 종류별 웃김 비율: Hans가 완성된 한 줄 353장을 판정한 결과(result_v3, 웃김 113장)를 종류마다 평균 쪽으로 6장만큼 당겨 씀.
+     순서는 이 비율이 먼저, 같은 종류 안에서는 점수 모델(score)로. 15% 미만(폭주 · 상습 · 할부)은 그 사람 카드가 하나도 없을 때만 채움 */
+  const RATE = { 주가: .63, 들킴: .56, 유행어: .56, 김칫국: .55, 자답: .49, 평정심: .43, 내로남불: .42, 협상: .42, 자백: .42, 변심: .36, 잠수: .35, 감정: .32, 총무: .3, 이모티콘: .3, 호명: .29, 무시당함: .27, 집착: .26, 취침: .25, 모음: .22, 폭주: .15, 상습: .13, 할부: .11 };
+  const FILL = new Set(['폭주', '상습', '할부']);
+  const rank = m => (RATE[m.family] != null ? RATE[m.family] : .32) + .2 * m.score;
   function choose(list, people) {
     const by = Array.from({ length: people }, () => []), rows = new Set();
     for (const m of list.slice().sort((x, y) => rank(y) - rank(x) || x.rows[0] - y.rows[0])) {
       if ((MIN[m.family] && +String(m.degree || 0).replace(/,/g, '') < MIN[m.family]) || !plain(m)) continue;
       const mine = by[m.target]; if (!mine || mine.length >= LIMIT || mine.filter(x => x.family === m.family).length >= (TURN.has(m.family) ? 3 : PER_FAMILY) || mine.some(x => x.group === m.group) || m.rows.some(r => rows.has(r))) continue;
-      if (COUNT.has(m.family) && mine.filter(x => COUNT.has(x.family)).length >= 2) continue; if (m.family === '모음' && mine.some(x => x.family === '모음')) continue;
+      if (COUNT.has(m.family) && mine.filter(x => COUNT.has(x.family)).length >= 2) continue; if (FILL.has(m.family) && mine.length >= 1) continue; if (m.family === '모음' && mine.some(x => x.family === '모음')) continue;
       mine.push(m); for (const r of m.rows) rows.add(r);
     }
     return by;
