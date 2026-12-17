@@ -418,7 +418,7 @@
   function normalizeMode(st) {
     if(st.mode==='5'){
       st.fam='';
-    }else if(!['point','mirror','asym','geometry'].includes(st.fam)){
+    }else if(!['point','mirror','sharp','asym','geometry'].includes(st.fam)){
       st.fam='';
     }
     return st;
@@ -523,7 +523,7 @@
   }
   /* ---------- 왼쪽: 인증서 고르기 (모양 묶음 · 종류 · 검색) ---------- */
   function side() {
-    famBox.innerHTML=st.mode==='5'?'':['','point','mirror','asym','geometry'].map(id=>
+    famBox.innerHTML=st.mode==='5'?'':['','point','mirror','sharp','asym','geometry'].map(id=>
       '<button type="button" data-fam="'+id+'" aria-pressed="'+(st.fam===id)+'">'+(LabDesign.types[id]||'전체')+'</button>').join('');
     var q = (certQ.value || '').trim().toLowerCase(), html = '<button type="button" class="lab-ci lab-all" data-cert="" aria-pressed="' + (!st.cert && st.type === 'all' && !st.fam) + '">전체에서 무작위</button>';
     ['칭호', '표창장', '인증서', '고발서', '질병'].forEach(function (t) {

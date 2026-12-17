@@ -1,7 +1,7 @@
 (function(){
   const legacyIcons = ['stairs','first','twins','grid','split','arch'];
 
-  const types={point:'점대칭',mirror:'좌우대칭',asym:'비대칭',geometry:'기하 도형',arches:'두더지 아치',icon:'기존 아이콘'};
+  const types={point:'점대칭',mirror:'좌우대칭',sharp:'날카로움',asym:'비대칭',geometry:'기하 도형',arches:'두더지 아치',icon:'기존 아이콘'};
   const legacyIds=new Set([
     'R010','R011','R012','R013','R021','R022','R023','R024','R025','R026',
     'R036','R037','R042','R049','R050','R051','R061','R063','R075',
@@ -36,7 +36,7 @@
     if(slots[i])continue;
     const pair=Math.floor(candidate/2);
     const m=pair%7===0 ? -1 : math++%6;
-    slots[i]=m<0 ? 'geometry' : m===0 ? 'asym' : m===1||m===4 ? 'mirror' : 'point';
+    slots[i]=m<0 ? 'geometry' : m===0 ? 'asym' : m===1 ? 'mirror' : m===4 ? 'sharp' : 'point';
     candidate++;
   }
   function design(state,i,spec,rng,legacyArtwork){
@@ -68,8 +68,8 @@
     }else if(type==='arches'||type==='icon'){
       const icon=type==='arches' ? (i%2?'molesReverse':'moles') : legacyIcons[variant%legacyIcons.length];
       art=KeywordShapes.svg(icon,i,palette.slice(1)).svg;
-    }else if(type==='mirror'){
-      const m=MirrorMath.art(random,i,colors);
+    }else if(type==='mirror'||type==='sharp'){
+      const m=ShapePools.art(random,i,colors,type);
       art=m.svg; label+=' '+m.note;
     }else{
       art=AbstractMath.art(random,i,colors,spec.name,type==='point');
