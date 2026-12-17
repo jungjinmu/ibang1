@@ -10,7 +10,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261216-chat1">
+<link rel="stylesheet" href="common.css?v=20261217-cls1">
 <style>
 body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%,#131313 55%,#080808 100%) fixed;color:#FFEEDB;overflow-x:clip}
 .grain{position:fixed;inset:0;width:100%;height:100%;opacity:.22;mix-blend-mode:overlay;pointer-events:none;z-index:0}
@@ -47,6 +47,12 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .ad-bottom{margin-top:28px;width:min(640px,calc(100% - 40px));min-height:250px}
 .ad[hidden],.ad[data-ad-failed=true],.ad:has(ins[data-ad-status=unfilled]){display:none}
 .go{display:block;margin:18px auto 0;width:min(340px,calc(100% - 40px));min-height:64px;background:#F86227;color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font:inherit;font-weight:900;font-size:20px;cursor:pointer}
+/* 불러오는 동안 자리 고정: 빈 카드 3장, 방 이름 · 점 · 카드 광고 · 아래 광고 자리를 처음부터 차지 */
+.card.sk{background:#1E1E1E;border-color:#2C2C2C;box-shadow:none}
+.room{min-height:44px;box-sizing:border-box}
+.dots{min-height:24px;box-sizing:border-box}
+#cardAds{min-height:116px}
+.ad-bottom[hidden],.ad-bottom[data-ad-failed=true],.ad-bottom:has(ins[data-ad-status=unfilled]){display:block;visibility:hidden}
 .ad-ph{display:flex;align-items:center;justify-content:center;border:1.5px dashed #555;border-radius:12px;color:#8A8A8A;font-size:12px;font-weight:700;letter-spacing:.2em}
 .go:disabled{background:#272727;color:#8A8A8A;border-color:#444;box-shadow:none;cursor:wait}
 </style>
@@ -118,17 +124,17 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rec em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-family:'Black Han Sans',sans-serif;font-size:18px;white-space:nowrap}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261217-recent1"></script>
+<script src="i18n.js?v=20261217-cls1"></script>
 </head>
 <body>
 <svg class="grain" aria-hidden="true"><filter id="bgn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#bgn)"/></svg>
 <div class="shell">
   <div class="bar">
-    <div class="row"><a class="brand" href="./" id="brand"></a><span style="display:flex;align-items:center;gap:10px"><span class="mono" id="stage" role="status">인증서 심사 중 · 0/5</span><span data-lang-slot></span></span></div>
+    <div class="row"><a class="brand" href="./" id="brand"><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><defs><mask id="ibmhd" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M36 11.5v25" stroke="#000" stroke-width="2.4" stroke-dasharray="2.4 2.8" stroke-linecap="round"/><ellipse cx="15" cy="24" rx="5" ry="6.4" fill="#000"/><ellipse cx="27" cy="24" rx="5" ry="6.4" fill="#000"/></mask></defs><path d="M7 7h34a4 4 0 0 1 4 4v7.8a5.2 5.2 0 0 0 0 10.4V37a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-7.8a5.2 5.2 0 0 0 0-10.4V11a4 4 0 0 1 4-4z" fill="currentColor" mask="url(#ibmhd)"/><circle cx="17.5" cy="22.2" r="2.8" fill="currentColor"/><circle cx="29.5" cy="22.2" r="2.8" fill="currentColor"/></svg>이방뭐야</a><span style="display:flex;align-items:center;gap:10px"><span class="mono" id="stage" role="status">인증서 심사 중 · 0/5</span><span data-lang-slot></span></span></div>
     <div class="prog"><i id="prog"></i></div>
   </div>
   <div class="room"><b id="roomName"></b><span class="mono" id="count"></span></div>
-  <div class="track" id="track" tabindex="0" aria-label="통계 카드, 옆으로 넘겨 보세요"></div>
+  <div class="track" id="track" tabindex="0" aria-label="통계 카드, 옆으로 넘겨 보세요" aria-busy="true"><div class="card sk ib-sk" aria-hidden="true"></div><div class="card sk ib-sk" aria-hidden="true"></div><div class="card sk ib-sk" aria-hidden="true"></div></div>
   <div class="dots" id="dots" aria-hidden="true"></div>
   <div class="nav"><button type="button" id="prev" aria-label="이전 카드">←</button><button type="button" id="next" aria-label="다음 카드">→</button></div>
   <div id="cardAds" aria-label="카드 아래 광고 영역"></div>
@@ -305,7 +311,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   data.forEach((c,i)=>card(i,withViz(c,render(c))));
   // Statistical cards contain aggregate data only.
   var track = document.getElementById('track');
-  track.innerHTML = cards.join('');
+  track.innerHTML = cards.join(''); track.removeAttribute('aria-busy');
   function back(item){var d=statDetail(item);return '<div class="bk">상세보기</div><h3>'+esc(d.heading)+'</h3><div class="rows">'+d.rows.map(function(r){return '<div class="row"><span>'+esc(r[0])+'</span><i></i><b>'+esc(r[1])+'</b></div>';}).join('')+'</div>'+(d.method?'<div class="how"><small>집계 기준</small>'+esc(d.method)+'</div>':'')+'<button class="flip-btn" type="button" data-unflip>앞면 보기</button>';}
   function flip(card,on){var b=card.querySelector('.cb'),f=card.querySelector('.cf');if(on&&!b.dataset.ready){b.innerHTML=back(data[[].indexOf.call(track.children,card)]);b.dataset.ready=1;}card.classList.toggle('flipped',on);b.setAttribute('aria-hidden',!on);f.setAttribute('aria-hidden',on);card.querySelector('[data-flip]').setAttribute('aria-expanded',on);(on?b:f).querySelector('.flip-btn').focus({preventScroll:true});}
   track.addEventListener('click',function(e){var fb=e.target.closest('[data-flip]'),ub=e.target.closest('[data-unflip]');if(fb||ub){flip(e.target.closest('.card'),!!fb);return;}var sv=e.target.closest('.save');if(!sv)return;var card=e.target.closest('.card');if(card.classList.contains('flipped'))flip(card,false);

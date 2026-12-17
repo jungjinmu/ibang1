@@ -11,7 +11,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css?v=20261216-chat1">
+<link rel="stylesheet" href="common.css?v=20261217-cls1">
 <link rel="stylesheet" href="ticket.css?v=20261217-lab1">
 <style>
 body{background:#004BFA;color:#fff;overflow-x:clip}
@@ -214,13 +214,13 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
-<script src="i18n.js?v=20261217-recent1"></script>
+<script src="i18n.js?v=20261217-cls1"></script>
 </head>
 <body>
 <section class="hero">
   <header class="hd">
     <span class="hd-l">
-      <a class="brand" href="./" aria-label="이방뭐야 홈"></a>
+      <a class="brand" href="./" aria-label="이방뭐야 홈"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><mask id="ibmhd" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M36 11.5v25" stroke="#000" stroke-width="2.4" stroke-dasharray="2.4 2.8" stroke-linecap="round"/><ellipse cx="15" cy="24" rx="5" ry="6.4" fill="#000"/><ellipse cx="27" cy="24" rx="5" ry="6.4" fill="#000"/></mask></defs><path d="M7 7h34a4 4 0 0 1 4 4v7.8a5.2 5.2 0 0 0 0 10.4V37a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4v-7.8a5.2 5.2 0 0 0 0-10.4V11a4 4 0 0 1 4-4z" fill="currentColor" mask="url(#ibmhd)"/><circle cx="17.5" cy="22.2" r="2.8" fill="currentColor"/><circle cx="29.5" cy="22.2" r="2.8" fill="currentColor"/></svg><span>이방뭐야</span></a>
       <span class="ver" id="siteVersion">
         <span class="ver-tag"><i aria-hidden="true">v</i><b id="siteVersionNumber">1.0.100</b><button type="button" id="siteVersionCheck" aria-label="최신 버전 확인" title="최신 버전 확인" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.6 2.4v3.4h-3.4"/></svg></button></span>
         <span class="ver-pop"><span id="siteVersionStatus" role="status"></span><button type="button" id="siteVersionUpdate" hidden>새 버전 열기</button></span>
@@ -235,7 +235,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
         <svg aria-hidden="true" width="26" height="26" viewBox="0 0 16 16" fill="none" stroke="#272727" stroke-width="2.4"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
       </button>
       <a class="how-btn" href="how.html"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="8"/><path d="M7.6 7.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="10" cy="14.6" r=".4" fill="currentColor"/></svg>사용법</a>
-      <a class="safe" href="inside.html"><span class="safe-i"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4.5 5.4v5.8c0 4.7 3.1 8.9 7.5 10.3 4.4-1.4 7.5-5.6 7.5-10.3V5.4L12 2.5z" fill="currentColor"/><rect x="8.6" y="11" width="6.8" height="5.4" rx="1.2" fill="#FFE45C"/><path d="M10 11V9.6a2 2 0 0 1 4 0V11" fill="none" stroke="#FFE45C" stroke-width="1.6"/></svg></span><span><b>대화는 한 글자도 이 폰을 떠나지 않습니다</b><span data-nn="on" hidden>자체 개발한 인공신경망이 폰 안에서 15초 안에 판단합니다.</span><span data-nn="off">분석은 처음부터 끝까지 폰 안에서 끝납니다.</span></span><span class="safe-go" aria-hidden="true">→</span></a>
+      <a class="safe" href="inside.html"><span class="safe-i"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4.5 5.4v5.8c0 4.7 3.1 8.9 7.5 10.3 4.4-1.4 7.5-5.6 7.5-10.3V5.4L12 2.5z" fill="currentColor"/><rect x="8.6" y="11" width="6.8" height="5.4" rx="1.2" fill="#FFE45C"/><path d="M10 11V9.6a2 2 0 0 1 4 0V11" fill="none" stroke="#FFE45C" stroke-width="1.6"/></svg></span><span><b>대화는 한 글자도 이 폰을 떠나지 않습니다</b><span data-nn="on">자체 개발한 인공신경망이 폰 안에서 15초 안에 판단합니다.</span><span data-nn="off" hidden>분석은 처음부터 끝까지 폰 안에서 끝납니다.</span></span><span class="safe-go" aria-hidden="true">→</span></a>
     </div>
   </div>
   <div class="fan" id="fan" aria-hidden="true" data-ib-tilt="4"></div>
@@ -246,7 +246,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 <dialog id="pick" aria-labelledby="pickT">
   <div class="up">
     <header class="up-hd"><h2 id="pickT">내 대화 올리기</h2><button class="up-x" type="button" id="pickClose" aria-label="닫기"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
-    <a class="up-safe" href="inside.html"><span class="safe-i"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4.5 5.4v5.8c0 4.7 3.1 8.9 7.5 10.3 4.4-1.4 7.5-5.6 7.5-10.3V5.4L12 2.5z" fill="currentColor"/><rect x="8.6" y="11" width="6.8" height="5.4" rx="1.2" fill="#FFE45C"/><path d="M10 11V9.6a2 2 0 0 1 4 0V11" fill="none" stroke="#FFE45C" stroke-width="1.6"/></svg></span><span><b>대화 내용은 기기 밖으로 나가지 않습니다</b><span data-nn="on" hidden>자체 개발한 인공신경망이 폰 안에서 15초 안에 판단합니다.</span><span data-nn="off">분석은 처음부터 끝까지 폰 안에서 끝납니다.</span></span><span class="safe-go" aria-hidden="true">→</span></a>
+    <a class="up-safe" href="inside.html"><span class="safe-i"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.5 4.5 5.4v5.8c0 4.7 3.1 8.9 7.5 10.3 4.4-1.4 7.5-5.6 7.5-10.3V5.4L12 2.5z" fill="currentColor"/><rect x="8.6" y="11" width="6.8" height="5.4" rx="1.2" fill="#FFE45C"/><path d="M10 11V9.6a2 2 0 0 1 4 0V11" fill="none" stroke="#FFE45C" stroke-width="1.6"/></svg></span><span><b>대화 내용은 기기 밖으로 나가지 않습니다</b><span data-nn="on">자체 개발한 인공신경망이 폰 안에서 15초 안에 판단합니다.</span><span data-nn="off" hidden>분석은 처음부터 끝까지 폰 안에서 끝납니다.</span></span><span class="safe-go" aria-hidden="true">→</span></a>
       <ul class="vow">
         <li><b>외부 AI를 쓰지 않습니다.</b> ChatGPT 같은 서비스에 대화를 보내지 않습니다.</li>
         <li><b>엔진은 직접 만들었습니다.</b> 발급 엔진과 인공신경망 모두 처음부터 저희가 개발했습니다.</li>
