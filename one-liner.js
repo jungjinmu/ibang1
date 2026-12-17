@@ -79,7 +79,11 @@
     [/안 ?사|안살|안삼/u, '안 산다더니'], [/안 ?봐|안봄|안볼/u, '안 본다더니'], [/안 ?해|안함|안할|못 ?해/u, '안 한다더니'], [/싫/u, '싫다더니'], [/안 ?자|안잠/u, '안 잔다더니']];
   function ending(t) { /* 원문 끝을 바꿀 수 있을 때만 */
     if (/할 ?거(?:임|야|다|에요)$/u.test(t)) return t.replace(/할 ?거(?:임|야|다|에요)$/u, ' 한다더니').replace(/\s+/g, ' ').trim(); if (/함$/u.test(t)) return t.replace(/함$/u, '한다더니');
-    if (/다$/u.test(t)) return t + '더니'; if (/해$/u.test(t)) return t.replace(/해$/u, '한다더니'); if (/야지$/u.test(t)) return t.replace(/야지$/u, '야 한다더니'); if (/할게$|할래$/u.test(t)) return t.replace(/할게$|할래$/u, '한다더니');
+    const G = [[/할게$|할래$/u, '한다더니'], [/갈게$|갈래$/u, '간다더니'], [/올게$/u, '온다더니'], [/잘게$|잘래$/u, '잔다더니'], [/먹을게$|먹을래$/u, '먹는다더니'], [/볼게$|볼래$/u, '본다더니'], [/끊을게$|끊을래$/u, '끊는다더니'],
+      [/해라$|하셈$/u, '하라더니'], [/지 ?마(?:라)?$/u, '지 말라더니'], [/자$/u, '자더니']];
+    if (/(?:심심|피곤|우울|행복|답답|짜증|불안|미안|조용|깨끗|급)해$/u.test(t)) return t.replace(/해$/u, '하다더니'); /* 형용사는 '~하다더니' */
+    if (/다$/u.test(t)) return t + '더니';
+    for (const [re, w] of G) if (re.test(t) && t.replace(re, '').trim().length >= 1) return t.replace(re, w); if (/해$/u.test(t)) return t.replace(/해$/u, '한다더니'); if (/야지$/u.test(t)) return t.replace(/야지$/u, '야 한다더니'); if (/할게$|할래$/u.test(t)) return t.replace(/할게$|할래$/u, '한다더니');
     return null; }
   function setup(m, q1) {
     const t = m.topic, sh = m.shape;

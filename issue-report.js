@@ -59,7 +59,7 @@
     if (a0 && aL) { const one = a0[0] === aL[0]; v.T1 = one ? a0[1] : a0[0]; v.TL = one ? aL[1] : aL[0]; }
     const out = [], find = take(set.조사) || '', k = m.know, ONE = typeof module !== 'undefined' && module.exports ? require('./one-liner') : root.OneLiner, line = ONE && ONE.L[m.family];
     /* 사진 속 첫 버전 모양: 올해의 + 반어 미덕 머리말, 장면 → 어긋난 사실 (one-liner.js) */
-    if (line) { Object.assign(v, ONE.weave(m, v)); const one = take(line.T.filter((x, k, l) => ok(x) && !l.slice(0, k).some(ok)).concat(line.T)); /* 앞쪽 틀이 되면 그걸로 (뒤쪽은 대비용) */ if (one) out.push({ h: '한 줄', lead: ONE.irony(m.family, seed), t: one }); }
+    if (line) { Object.assign(v, ONE.weave(m, v)); const best = line.T.find(ok), one = best ? (here.add(best.t), codes.push(T.code(best.t)), vary(T.fill(best.t, v))) : null; /* 앞쪽 틀이 되면 그걸로 (뒤쪽은 대비용). 같은 방에서 같은 틀이 또 나와도 됨: 다양함보다 한눈에 웃긴 게 먼저 */ if (one) out.push({ h: '한 줄', lead: ONE.irony(m.family, seed), t: one }); }
     if (!out.length) out.push({ h: '조사 결과', t: find }, { h: '판단', t: (KIND[m.family]?.[m.kind] && take(KIND[m.family][m.kind], true)) || take(set.판단) || '' });
     if (k) out.push({ h: '상식 대조', t: (k.mode && take(KNOW[k.mode])) || (k.pk && take(KNOW.price)) || '' });
     // facts = 공개용: 인용 없는 조사 문장만
