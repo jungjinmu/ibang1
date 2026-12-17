@@ -105,7 +105,7 @@
       const z = logits(head, idx.map(i => clean(M[i].x)), around(idx, o.family), o.family), plain = o.family === '들킴' && sure(o.shape, o.topic, M[idx[0]].x, M[idx[1]].x), f = plain ? Math.max(.7, sig(z.funny)) : sig(z.funny), s = sig(z.sense), g = GATE[o.family], c = CAL[o.family];
       if (small && !['들킴'].includes(o.family)) return false;
       if (f < g.funny || (!plain && s < g.sense)) return false;
-      out.push(Object.assign(o, { target: M[idx[o.own ?? 0]].a, funny: f, sense: s, score: c[0] + c[1] * f, rows: [...new Set(idx.map(i => M[i].row))], quotes: idx.map((i, k) => quote(i, roles[k])) }));
+      out.push(Object.assign(o, { target: M[idx[o.own ?? 0]].a, funny: f, sense: s, score: c[0] + c[1] * f, rows: [...new Set(idx.map(i => M[i].row))], quotes: idx.map((i, k) => quote(i, roles[k])), ix: idx.slice() }));
       return true;
     }
 
@@ -275,20 +275,33 @@
           lastKb.set(nm + a, M[i].t); const [sh, t] = KBSHAPE[nm]; caught(sh, t, nm.includes('→') ? '‘' + nm + '’: 한 말과 행동이 다름' : '‘' + nm + '’ 해놓고 반대로 함', '', i, j); break; }
       } }
     }
+    /* 재범: 같은 사람이 같은 주제의 같은 다짐을 서로 다른 날 두 번 이상 어김. 들킴 후보를 시간순으로 이어 붙임 (다짐 → 어김 → 다짐 → 어김 …) */
+    if (!small) { const chains = new Map();
+      for (const m of out) if (m.family === '들킴' && m.ix && PAY[m.topic] && TOPRE.has(m.topic) && TOPRE.get(m.topic).test(M[m.ix[0]].x) && PAY[m.topic].test(M[m.ix[1]].x)) { const k = m.target + '|' + m.shape + '|' + m.topic; if (!chains.has(k)) chains.set(k, []); chains.get(k).push(m); }
+      for (const L of chains.values()) { L.sort((p, q) => p.ix[0] - q.ix[0]); const C = [];
+        for (const m of L) { const last = C[C.length - 1]; if (!last || (m.ix[0] > last.ix[1] && Math.floor(M[m.ix[0]].t / DAY) > Math.floor(M[last.ix[0]].t / DAY))) C.push(m); }
+        if (C.length < 2) continue; const use = C.slice(0, 6), idx = use.flatMap(m => [m.ix[0], m.ix[1]]), gaps = use.map(m => G(m.ix[0], m.ix[1])), best = Math.min(...gaps), f0 = use[0], fl = use[use.length - 1], days = Math.max(1, Math.round(G(f0.ix[0], fl.ix[1]) / DAY));
+        out.push({ family: '재범', kind: f0.topic, shape: f0.shape, topic: f0.topic, group: '재범/' + f0.topic, degree: C.length, own: 0,
+          vars: { n: C.length, d: days, best: span(best), T: f0.topic, first: dateLabel(M[f0.ix[0]].m), last: dateLabel(M[fl.ix[1]].m) }, f: { n: C.length, d: days, best },
+          cite: { Q1: inline(f0.ix[0]), Q2: inline(f0.ix[1]), QL: inline(fl.ix[1]) }, say: {},
+          stats: [['다짐', C.length + '번'], ['어김', C.length + '번'], ['가장 빨리 어긴 기록', span(best)]],
+          viz: { t: 'chips', v: use.slice(0, 4).flatMap(m => [dateLabel(M[m.ix[0]].m) + ' 다짐', dateLabel(M[m.ix[1]].m) + ' 어김']), kpi: [['다짐', C.length + '번'], ['어김', C.length + '번'], ['최단 기록', span(best)]], note: '다짐 ' + C.length + '번, 어김 ' + C.length + '번. 가장 빨랐던 건 ' + span(best) + '.' },
+          target: f0.target, funny: Math.max(...use.map(m => m.funny)), sense: 1, score: Math.min(1, Math.max(...use.map(m => m.score)) + .08 * (C.length - 1)), rows: [...new Set(idx.map(i => M[i].row))],
+          quotes: idx.slice(0, 6).map((i, k) => quote(i, k % 2 ? 'payoff' : 'setup')), ix: idx }); } }
     return out;
   }
 
   /* ---------- 2. 사람마다 최대 5장 고르기 ---------- */
   const LIMIT = 5, PER_FAMILY = 2;
   /* 앞뒤가 어긋나는 장면(한 말 → 반대 행동)을 먼저. 횟수만 센 카드는 사람마다 2장까지, 숫자가 클 때만 (Hans: 사진 속 첫 버전처럼 한 장면이 웃겨야 함) */
-  const TURN = new Set(['들킴', '변심', '자백', '자답', '취침', '주가', '협상', '내로남불', '평정심', '김칫국']), COUNT = new Set(['모음', '할부', '집착', '유행어', '상습', '폭주', '호명', '감정', '총무', '이모티콘']);
+  const TURN = new Set(['들킴', '변심', '자백', '자답', '취침', '주가', '협상', '내로남불', '평정심', '김칫국', '재범', '부활', '불면', '번복', '창시']), COUNT = new Set(['모음', '할부', '집착', '유행어', '상습', '폭주', '호명', '감정', '총무', '이모티콘']);
   const MIN = { 모음: 40, 할부: 8, 집착: 10, 유행어: 8, 무시당함: 3, 호명: 20 };
   /* 한 줄의 결과 부분에 넣을 대화 낱말이 있어야 하는 종류. 없으면 '정반대 말을 함' 같은 흐린 문장이 되므로 내지 않음 */
   const PAY = { 잠: /(?:안|못) ?(?:자|잤|잠)|밤 ?새|밤샜|아직 ?(?:안|깨)|잠이 ?안|새벽 ?[2-5]시/u, 공부: /술|롤|게임|놀(?:다|러|자|고|았|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|한 판|배그|발로/iu, /* 공부는 원래 싫은 것: '공부하기 싫다'는 어긋남이 아님 (Hans). 실제 딴짓만 */
     시험: /술|롤|게임|놀(?:다|러|자|고|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|배그/iu, 과제: /술|롤|게임|놀(?:다|러|자|고|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|배그/iu,
     술: /술|맥주|소주|한잔|한 잔|마시|먹으러|취|생맥|하이볼|막걸리/u, 운동: /치킨|피자|라면|야식|술|누워|안 ?(?:감|갔)|포기|째/u, 다이어트: /먹|치킨|피자|라면|떡볶이|야식|마라|햄버거|케이크|술/u,
     게임: /롤|게임|옵치|오버워치|배그|발로|한판|한 판|랭|겜/u, 돈: /사|샀|질렀|결제|주문|술|먹|쏜다|플렉스/u };
-  const NEEDQ = { 들킴: 'Q2', 변심: 'Q2', 상습: 'QL', 평정심: 'Q2', 김칫국: 'Q3' };
+  const NEEDQ = { 들킴: 'Q2', 변심: 'Q2', 상습: 'QL', 평정심: 'Q2', 김칫국: 'Q3', 부활: 'Q3' };
   const plain = m => { if (!ONE || !ONE.clean) return true; const c = m.cite || {};
     if (m.family === '잠수') return !!ONE.clean(c.Q1) || +String((m.vars || {}).n || 0).replace(/,/g, '') >= 300; /* 돌아온 첫마디가 없으면 건너뛴 메시지가 300개 이상일 때만 */
     if (m.family === '상습') { const v = m.vars || {}; if (!(v.wn >= 6 && v.wn / v.wd >= 1.5)) return false; } /* 가장 몰린 구간에서 하루 1.5번 이상, 6번 이상일 때만. 숫자는 지어내지 않음 (Hans: 231일에 36번도 적음) */
@@ -296,18 +309,32 @@
     if (m.family === '집착' && ONE.nounish && !ONE.nounish(ONE.clean(c.W))) return false; /* 화제가 낱말 조각이면 안 냄 */
     if (m.family === '들킴' && TOPRE.has(m.topic) && !TOPRE.get(m.topic).test(ONE.clean(c.Q1) || '')) return false; /* 첫 말에 그 주제가 직접 나와야 함 */
     if (m.family === '들킴' && PAY[m.topic] && !PAY[m.topic].test(ONE.clean(c.Q2) || '')) return false; /* 결과가 주제와 맞게 어긋나야 함: 일찍 잔다더니 → 지각 안함 같은 건 안 냄 */
+    if (m.family === '부활' && !(ONE.clean(c.Q1) && ONE.clean(c.Q2))) return false;
+    if (m.family === '재범' && !(ONE.weave && ONE.weave(m, c).V)) return false; /* 다짐을 한 문장으로 옮길 수 있을 때만 */
     return !NEEDQ[m.family] || !!ONE.clean(c[NEEDQ[m.family]]); };
   /* 종류별 웃김 비율: Hans가 완성된 한 줄 353장을 판정한 결과(result_v3, 웃김 113장)를 종류마다 평균 쪽으로 6장만큼 당겨 씀.
      순서는 이 비율이 먼저, 같은 종류 안에서는 점수 모델(score)로. 15% 미만(폭주 · 상습 · 할부)은 그 사람 카드가 하나도 없을 때만 채움 */
-  const RATE = { 주가: .63, 들킴: .56, 유행어: .56, 김칫국: .55, 자답: .49, 평정심: .43, 내로남불: .42, 협상: .42, 자백: .42, 변심: .36, 잠수: .35, 감정: .32, 총무: .3, 이모티콘: .3, 호명: .29, 무시당함: .27, 집착: .26, 취침: .25, 모음: .22, 폭주: .15, 상습: .13, 할부: .11 };
+  const RATE = { 재범: .58, 창시: .5, 부활: .45, 불면: .42, 번복: .42, 주가: .63, 들킴: .56, 유행어: .56, 김칫국: .55, 자답: .49, 평정심: .43, 내로남불: .42, 협상: .42, 자백: .42, 변심: .36, 잠수: .35, 감정: .32, 총무: .3, 이모티콘: .3, 호명: .29, 무시당함: .27, 집착: .26, 취침: .25, 모음: .22, 폭주: .15, 상습: .13, 할부: .11 };
   const FILL = new Set(['폭주', '상습', '할부']);
-  const rank = m => (RATE[m.family] != null ? RATE[m.family] : .32) + .2 * m.score;
+  /* 같은 종류 안에서의 차이도 같은 판정에서 가져옴 (장수가 적어 평균 쪽으로 6장 당김):
+     잠수: 돌아온 첫마디가 복귀 · 인사 · 생존을 말하면 웃김 9/13, 아니면 19/67. 변심: 3시간 안 6/12, 넘으면 0/4. 취침: 40개 미만 0/6. 들킴: 1시간 안 6/7.
+     점수 모델(score)은 완성된 한 줄 판정과 같은 종류 안에서 맞지 않았음(종류 안 AUC 0.2~0.55) → 동점일 때만 씀. 완성 카드 판정으로 다시 학습할 때까지 */
+  const BACK = /살아|죽|부활|오랜만|년만|기상|복귀|잘못|데뷔|하이|안녕|여보|ㅎㅇ|얘들아|들아$|왔다|등장|생존|누가 ?(?:날|저를)/u;
+  const within = m => { const c = m.cite || {}, g = +m.degree || 0;
+    if (m.family === '잠수') return BACK.test((ONE && ONE.clean && ONE.clean(c.Q1)) || '') ? .57 : .29;
+    if (m.family === '변심') return g > 180 ? .19 : .44;
+    if (m.family === '취침') return g < 40 ? .16 : .35;
+    if (m.family === '들킴') return g <= 60 ? .61 : .51;
+    return RATE[m.family] != null ? RATE[m.family] : .32; };
+  /* 긴 이야기가 있으면 같은 일을 다룬 짧은 카드는 내지 않음 */
+  const SUPER = { 잠수: '부활', 취침: '불면', 변심: '번복' };
+  const rank = m => within(m) + .05 * m.score;
   function choose(list, people) {
-    const by = Array.from({ length: people }, () => []), rows = new Set();
+    const by = Array.from({ length: people }, () => []), rows = new Set(), longer = new Set(list.filter(m => (m.family === '재범' || Object.values(SUPER).includes(m.family)) && plain(m)).map(m => m.target + '|' + (m.family === '재범' ? '재범/' + m.topic : m.family)));
     for (const m of list.slice().sort((x, y) => rank(y) - rank(x) || x.rows[0] - y.rows[0])) {
       if ((MIN[m.family] && +String(m.degree || 0).replace(/,/g, '') < MIN[m.family]) || !plain(m)) continue;
       const mine = by[m.target]; if (!mine || mine.length >= LIMIT || mine.filter(x => x.family === m.family).length >= (TURN.has(m.family) ? 3 : PER_FAMILY) || mine.some(x => x.group === m.group) || m.rows.some(r => rows.has(r))) continue;
-      if (COUNT.has(m.family) && mine.filter(x => COUNT.has(x.family)).length >= 2) continue; if (FILL.has(m.family) && mine.length >= 1) continue; if (m.family === '모음' && mine.some(x => x.family === '모음')) continue;
+      if (COUNT.has(m.family) && mine.filter(x => COUNT.has(x.family)).length >= 2) continue; if ((FILL.has(m.family) || within(m) < .2) && mine.length >= 1) continue; if (longer.has(m.target + '|' + (SUPER[m.family] || (m.family === '들킴' ? '재범/' + m.topic : '')))) continue; if (m.family === '모음' && mine.some(x => x.family === '모음')) continue;
       mine.push(m); for (const r of m.rows) rows.add(r);
     }
     return by;

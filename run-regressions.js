@@ -4,7 +4,7 @@ const {spawnSync}=require('node:child_process');
 const flags=new Set(process.argv.slice(2));
 const all=flags.has('--all'),sql=all||flags.has('--sql'),browser=all||flags.has('--browser');
 const checks=[
- ['test.js'],['parse.test.js'],['zip.test.js'],['folder.test.js'],['kakao-formats.test.js'],
+ ['test.js'],['parse.test.js'],['zip.test.js'],['folder.test.js'],['kakao-formats.test.js'],['stories.test.js'],
  ['short-links.test.js',...(sql?['--sql']:[])],['issuance.test.js'],
  ['economics.test.js',...(sql?['--sql']:[])],['recap.test.js'],['moments.test.js'],['gather.test.js'],['scene-selector.test.js'],['scene-context.test.js']
 ];
