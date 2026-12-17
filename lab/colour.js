@@ -38,11 +38,11 @@
   }
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   /* 형광: 채도가 가장 높은 밝기에서 조금 밝게 */
-  function neon(h, lift = 0.04) { return col(clamp(peak(h) + lift, 0.72, 0.94), 1, h); }
+  function neon(h, lift = 0.04) { return col(clamp(peak(h) + lift, 0.7, 0.9), 0.78, h); } /* 형광도 채도 78%까지만: 덜 촌스럽게 */
   /* 그림 세 색: a 밝은 쪽, b 가장 진한 쪽, c 깊은 쪽. 모두 그 색상의 '가장 진한 밝기' 근처에서 */
-  const lightA = (h, j) => col(clamp(peak(h) + 0.1 + j, 0.82, 0.95), 0.7, h);
-  const midB = (h, j) => col(clamp(peak(h) - 0.02 + j, 0.55, 0.86), 1, h);
-  const deepC = (h, j) => col(clamp(peak(h) - 0.16 + j, 0.42, 0.74), 0.95, h);
+  const lightA = (h, j) => col(clamp(peak(h) + 0.1 + j, 0.82, 0.95), 0.48, h);
+  const midB = (h, j) => col(clamp(peak(h) - 0.04 + j, 0.55, 0.84), 0.68, h);
+  const deepC = (h, j) => col(clamp(peak(h) - 0.18 + j, 0.4, 0.72), 0.66, h);
   function luminance(x) { const n = parseInt(x.slice(1), 16); return 0.2126 * unlin((n >> 16) / 255) + 0.7152 * unlin(((n >> 8) & 255) / 255) + 0.0722 * unlin((n & 255) / 255); }
   function contrast(x, y) { const a = luminance(x), b = luminance(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
   /* 종이와 대비가 모자라면 글자 밝기를 종이 반대쪽으로 밀어냄 */
@@ -63,16 +63,16 @@
     if (kind === 'neon') {
       bg = col(0.15 + jitter() * 0.5, 0.35, h);
       a = neon(ha, 0.08); b = neon(h); c = col(clamp(peak(hc) - 0.12, 0.5, 0.8), 1, hc);
-      ink = inkFor(bg, 0.93, 0.55, h, true); label += ' 네온';
+      ink = inkFor(bg, 0.93, 0.3, h, true); label += ' 네온';
     } else if (kind === 'dark') {
-      bg = col(0.22 + jitter(), 0.42, h);
+      bg = col(0.22 + jitter(), 0.28, h);
       a = lightA(ha, jitter()); b = midB(h, jitter() + 0.04); c = deepC(hc, jitter() + 0.06);
       ink = inkFor(bg, 0.94, 0.25, h, true); label += ' 밤';
     } else {
       const tinted = r() < 0.3;             /* 30%는 색이 확실히 있는 종이 */
-      bg = col(tinted ? 0.92 + jitter() * 0.5 : 0.968, tinted ? 0.42 : 0.24, h);
+      bg = col(tinted ? 0.93 + jitter() * 0.5 : 0.968, tinted ? 0.2 : 0.1, h);
       a = lightA(ha, jitter()); b = midB(h, jitter()); c = deepC(hc, jitter());
-      ink = inkFor(bg, 0.32, 0.85, h, false); if (tinted) label += ' 색종이';
+      ink = inkFor(bg, 0.32, 0.55, h, false); if (tinted) label += ' 색종이';
     }
     const p = [label + ' · ' + Math.round(span) + '°', bg, ink, a, b, c];
     p.kind = kind; p.hue = Math.round(wrap(h));
@@ -95,7 +95,7 @@
   function arc(r) {
     if (r() < 0.6) { const q = pick(r, ARC), p = q.slice(0, 6); p.extra = q[6]; p.kind = 'light'; p.hue = 0; return p; }
     const h = r() * 360, h2 = h + (r() < 0.5 ? -1 : 1) * (25 + r() * 25), bg = '#FFFCEB', soft = (L, k, hh) => col(clamp(peak(hh) + L, 0.45, 0.93), k, hh);
-    const p = [hueName(h) + ' · ' + hueName(h2) + ' 번짐', bg, inkFor(bg, 0.5, 1, h, false, 4.5), soft(0.12, 0.5, h2), soft(-0.04, 0.7, h), soft(-0.14, 0.8, h)];
+    const p = [hueName(h) + ' · ' + hueName(h2) + ' 번짐', bg, inkFor(bg, 0.5, 1, h, false, 4.5), soft(0.12, 0.42, h2), soft(-0.04, 0.58, h), soft(-0.14, 0.62, h)];
     p.extra = soft(0, 0.6, h2); p.kind = 'light'; p.hue = Math.round(wrap(h));
     return p;
   }
