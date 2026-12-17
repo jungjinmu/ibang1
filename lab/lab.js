@@ -473,14 +473,51 @@
   }
   function fx(html,o){
     const f=o&&o.labFx; if(!f)return html;
-    const id='labfoil'+(FXN++), cls=' lab-fx lab-'+f.kind;
-    html=html.replace(/(class="tkx tk-card)([^"]*")([^>]*?style=")/,'$1'+cls+'$2$3--hue0:'+(f.hue||0)+';');
+    const id='labfoil'+(FXN++), cls=' lab-fx lab-'+f.kind+' lab-tex-'+(f.tex||'grain');
+    html=html.replace(/(class="tkx tk-card)([^"]*")([^>]*?style=")/,'$1'+cls+'$2 data-tex="'+(f.tex||'grain')+'" data-lo="'+(f.lo||'')+'" data-hi="'+(f.mid||f.hi||'')+'"$3--hue0:'+(f.hue||0)+';');
     html=gloss(html);
     const at=html.indexOf('<div class="tc-foot');
     if(at<0)return html;
     const open=html.indexOf('>',at)+1;
     const defs='<svg class="lab-foil-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop class="lf1" offset="0"/><stop class="lf2" offset=".5"/><stop class="lf3" offset="1"/></linearGradient></defs></svg>';
     return html.slice(0,at)+html.slice(at,open)+defs+html.slice(open).replace(/currentColor/g,'url(#'+id+')');
+  }
+  /* 픽셀 · 1비트 · 계조: 그림 SVG를 캔버스에 그려 다시 만들고, 유광 · 그레인 마스크도 같은 그림으로 바꿈 */
+  const BAYER8=(()=>{const m=[[0]];for(let n=1;n<8;n*=2){const o=[];for(let y=0;y<2*n;y++){o.push([]);for(let x=0;x<2*n;x++){const q=[[0,2],[3,1]][Math.floor(y/n)][Math.floor(x/n)];o[y].push(4*m[y%n][x%n]+q);}}m.splice(0,m.length,...o);}return m;})();
+  const hex=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16));
+  function raster(root){
+    root.querySelectorAll('.lab-fx[data-tex="pixel"],.lab-fx[data-tex="bit"],.lab-fx[data-tex="poster"]').forEach(card=>{
+      const svg=card.querySelector('.tc-gen>svg'); if(!svg||card.dataset.rastered)return; card.dataset.rastered='1';
+      const tex=card.dataset.tex, src=new XMLSerializer().serializeToString(svg).replace(/^<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"');
+      const img=new Image();
+      img.onload=()=>{try{
+        const W2=632,H2=540, step=tex==='pixel'?16:tex==='bit'?4:1, w=Math.round(W2/step), h=Math.round(H2/step);
+        const a=document.createElement('canvas'); a.width=w; a.height=h; const ax=a.getContext('2d'); ax.drawImage(img,0,0,w,h);
+        const d=ax.getImageData(0,0,w,h), p=d.data, lo=hex(card.dataset.lo||'#000000'), hi=hex(card.dataset.hi||'#ffffff');
+        /* 1비트: 밝기 범위를 0~1로 늘린 뒤 8×8 베이어 문턱으로 두 색 중 하나 */
+        let mn=1,mx=0; for(let k=0;k<p.length;k+=4)if(p[k+3]>=128){const L=(0.299*p[k]+0.587*p[k+1]+0.114*p[k+2])/255;mn=Math.min(mn,L);mx=Math.max(mx,L);}
+        const span=Math.max(0.05,mx-mn);
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const k=(y*w+x)*4; p[k+3]=p[k+3]<128?0:255; if(!p[k+3])continue;
+          if(tex==='bit'){const L=((0.299*p[k]+0.587*p[k+1]+0.114*p[k+2])/255-mn)/span, t=(BAYER8[y%8][x%8]+0.5)/64, c=L>t?hi:lo; p[k]=c[0];p[k+1]=c[1];p[k+2]=c[2];}
+          else if(tex==='poster'){for(let j=0;j<3;j++)p[k+j]=Math.round(Math.round(p[k+j]/255*4)/4*255);}
+        }
+        ax.putImageData(d,0,0);
+        const b=document.createElement('canvas'); b.width=W2; b.height=H2; const bx=b.getContext('2d'); bx.imageSmoothingEnabled=false; bx.drawImage(a,0,0,W2,H2);
+        const url=b.toDataURL(), el=document.createElement('img'); el.src=url; el.alt=''; el.className='lab-raster'; svg.replaceWith(el);
+        card.querySelectorAll('.lab-gloss,.lab-grain').forEach(g=>{const m="url('"+url+"') 50% 50%/100% 100% no-repeat";g.style.webkitMask=m;g.style.mask=m;});
+      }catch(e){}};
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(src);
+    });
+  }
+  /* 질감: 카드마다 시드로 하나. 덮개(그레인 · 고운 망점 · 하프톤 · 주사선)는 CSS, 픽셀 · 1비트 · 계조는 그림을 캔버스로 다시 그림 */
+  const TEX=[['grain','그레인',25],['fine','고운 망점',15],['halftone','하프톤',15],['scan','주사선',10],['pixel','픽셀',15],['bit','1비트 디더',10],['poster','계조',10]];
+  const TEX_KO=Object.fromEntries(TEX.map(t=>[t[0],t[1]]));
+  function texOf(st,i){
+    if(TEX_KO[st.tex])return st.tex;
+    let v=rngOf(st.seed+'|'+i+'|tex')()*100;
+    for(const [k,,w] of TEX){if((v-=w)<0)return k;}
+    return 'grain';
   }
   function build(st,i){
     const pool=poolOf(st);
@@ -499,9 +536,9 @@
     const look={finish:design.name,bg:design.bg,ink:design.ink,paper:design.bg,serial:30000+fnv(st.seed+i)%9999};
     const o={type:spec.type,issuer,issuerName:nameOf(issuer),titleFirst:true,foot2:true,title:spec.name,
       name:pick(r,NAMES),rid:spec.id,look,art:design.art,artBg:design.bg,print:null,
-      paper:{bg:design.bg,ink:design.ink},edge:ticket?edgeIx:0,labFx:{kind:design.kind,hue:design.hue}};
+      paper:{bg:design.bg,ink:design.ink},edge:ticket?edgeIx:0,labFx:{kind:design.kind,hue:design.hue,tex:texOf(st,i),lo:design.colors[2],hi:design.colors[0],mid:design.colors[1]}};
     return {o,spec,fin:{name:design.name},fam:design.type,paperName:design.name,
-      notes:[design.label+' · '+design.name],edgeName:ticket?IB._edgeNames()[edgeIx-1]:'단순'};
+      notes:[design.label+' · '+design.name+' · '+TEX_KO[o.labFx.tex]],edgeName:ticket?IB._edgeNames()[edgeIx-1]:'단순'};
   }
 
   /* ---------- 화면 ---------- */
@@ -521,10 +558,10 @@
   function stateOf(Q){
     const fam=Q.get('fam');
     return normalizeMode({seed:Q.get('seed')||'ibang',mode:Q.get('mode')==='5'?'5':'3',sym:'auto',edge:Q.get('edge')||'simple',
-      type:Q.get('type')||'all',cert:Q.get('cert')||'',fam,n:12,flip:{}});
+      type:Q.get('type')||'all',cert:Q.get('cert')||'',fam,tex:Q.get('tex')||'mixed',n:12,flip:{}});
   }
   var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
-  window.LAB = { demo: demo, build: build, fx: fx, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr, famOf: famOf, FAM: FAM_INFO };
+  window.LAB = { demo: demo, build: build, fx: fx, raster: raster, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr, famOf: famOf, FAM: FAM_INFO };
   var Q = new URLSearchParams(location.search);
   if (!document.getElementById('grid')) return;
   var st = stateOf(Q);
@@ -533,7 +570,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; }); }
   var TYPE_KO = { '칭호': '칭호', '표창장': '표창장', '인증서': '인증서', '고발서': '고발장', '질병': '진단서' };
   function query(extra) {
-    var o = { seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type };
+    var o = { seed: st.seed, mode: st.mode, sym: st.sym, edge: st.edge, type: st.type, tex: st.tex };
     if (st.cert) o.cert = st.cert; if (st.fam) o.fam = st.fam;
     return new URLSearchParams(Object.assign(o, extra || {}));
   }
@@ -573,7 +610,7 @@
         '<button type="button" class="lab-edge" data-i="' + i + '" aria-pressed="' + (c.o.edge ? 'true' : 'false') + '" title="테두리 · ' + esc(c.edgeName) + '" aria-label="테두리 바꾸기 · 지금 ' + esc(c.edgeName) + '">' + esc(c.edgeName) + '</button></span>' +
       '</figcaption></figure>';
     }
-    grid.innerHTML = html;
+    grid.innerHTML = html; raster(grid);
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-k]');
@@ -594,7 +631,7 @@
     open.querySelector('.lab-open-card').innerHTML = fx(IB.ticket(c.o), c.o) +
       '<div class="lab-open-acts"><button type="button" data-ib-photo>PNG 저장</button><button type="button" data-lab-share>URL 공유</button></div>' +
       '<div class="lab-open-notes"><b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b><span>' + esc(TYPE_KO[c.spec.type] + ' · ' + c.o.issuerName + ' · ' + c.fin.name + ' · 종이 ' + c.paperName) + '</span>' + c.notes.filter(Boolean).map(function (n) { return '<code>' + esc(n) + '</code>'; }).join('') + '</div>';
-    var info = open.querySelector('.lab-open-info'); info.innerHTML = IB.ticketInfo(c.o); info.scrollTop = 0;
+    raster(open); var info = open.querySelector('.lab-open-info'); info.innerHTML = IB.ticketInfo(c.o); info.scrollTop = 0;
     open.hidden = false; document.body.classList.add('lab-noscroll');
     if (IB.fit) IB.fit(open); if (IB.infoPlay) IB.infoPlay(info);
     if(location.protocol!=='file:') history.replaceState(null, '', '?' + query({ open: i }));

@@ -12,6 +12,7 @@
     document.getElementById('repLbl').textContent = person + ' · ' + mine.length + '장';
     document.getElementById('awards').innerHTML = room.map(item).join('');
     document.getElementById('rep').innerHTML = mine.map(item).join('');
+    LAB.raster(document);
   }
   document.getElementById('people').addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (!b) return; cur = +b.dataset.p; render(); });
   document.getElementById('brand').href = './?' + Q;

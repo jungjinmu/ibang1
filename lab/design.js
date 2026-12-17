@@ -74,7 +74,7 @@
     }else{
       art=AbstractMath.art(random,i,colors,spec.name,type==='point');
     }
-    return {art,bg,ink,name,label,type,kind:palette.kind,hue:palette.hue};
+    return {art,bg,ink,name,label,type,kind:palette.kind,hue:palette.hue,colors};
   }
   window.LabDesign={types,design,certificateType};
 })();
