@@ -55,7 +55,7 @@ function create(config,live){
  }
  function placements(cardSlots,banner){
   return {
-   cards:cardSlots.slice(0,2).map((element,i)=>observe(element,config?.statsCardUnits?.[i],'horizontal')),
+   cards:cardSlots.map((element,i)=>{const units=config?.statsCardUnits||[];return observe(element,units[i%Math.max(1,units.length)],'horizontal');}), // 통계 카드마다 광고 하나 (Hans 요청)
    bottom:observe(banner,config?.bottomBannerUnit,'rectangle')
   };
  }

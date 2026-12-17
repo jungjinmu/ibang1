@@ -102,7 +102,7 @@
     var p = [2, o.rid || '', ii >= 0 ? ii : o.issuer, o.name, o.room || '', (o.stats || []).map(function (x) { return [x[0], x[1]]; }),
       [fi >= 0 ? fi : L.finish, L.noise, L.edge, L.serial, art ? [+art[1], +art[2]] : 0, L.paper ? 1 : 0]];
     // 카탈로그 밖 문서나 발급 당시의 별도 기준 문구를 링크에 담음
-    var crit = d && d.crit || '', copy = spec ? 0 : [o.type, o.title, o.copy || '', crit].concat(o.sub ? [o.sub] : []);
+    var crit = d && d.crit || '', copy = spec ? 0 : [o.type, o.title, o.copy || '', crit].concat(o.sub || o.carry ? [o.sub || '', o.carry || ''] : []);
     if (spec && crit && crit !== spec.crit) copy = [null, null, null, crit];
     p.push(copy);
     if (d) {
@@ -122,7 +122,7 @@
     f = f || F[0] || ['', '#111', '', '#fff'];
     var spec = window.SPEC && p[1] && SPEC[p[1]], tx = p[7] || [];
     var o = { rid: p[1], issuer: typeof p[2] === 'number' ? ISS()[p[2]] : p[2], name: p[3], room: p[4], stats: p[5],
-      type: spec ? spec.type : tx[0], title: spec ? spec.name : tx[1], copy: spec ? spec.copy : tx[2], sub: tx[4] || '',
+      type: spec ? spec.type : tx[0], title: spec ? spec.name : tx[1], copy: spec ? spec.copy : tx[2], sub: tx[4] || '', carry: tx[5] || '',
       look: { finish: f[0], bg: f[1], holo: f[2], ink: f[3], noise: lk[1], edge: lk[2], serial: lk[3], article: lk[4] ? '제' + lk[4][0] + '조 제' + lk[4][1] + '항' : '', paper: !!lk[5] } };
     var d = p[8];
     if (d) {
