@@ -45,14 +45,20 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .nav button{min-height:44px;min-width:44px;border-radius:999px;border:1.5px solid #555;background:transparent;color:#FFEEDB;font:inherit;font-weight:700;padding:0 16px;cursor:pointer}
 .ad{margin:16px auto 0;width:min(480px,calc(100% - 40px));min-height:100px;text-align:center}
 .ad-bottom{margin-top:28px;width:min(640px,calc(100% - 40px));min-height:250px}
-.ad[hidden],.ad[data-ad-failed=true],.ad:has(ins[data-ad-status=unfilled]){display:none}
+.ad[hidden]{display:none}
 .go{display:block;margin:18px auto 0;width:min(340px,calc(100% - 40px));min-height:64px;background:#F86227;color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font:inherit;font-weight:900;font-size:20px;cursor:pointer}
 /* 불러오는 동안 자리 고정: 빈 카드 3장, 방 이름 · 점 · 카드 광고 · 아래 광고 자리를 처음부터 차지 */
 .card.sk{background:#1E1E1E;border-color:#2C2C2C;box-shadow:none}
 .room{min-height:44px;box-sizing:border-box}
 .dots{min-height:24px;box-sizing:border-box}
 #cardAds{min-height:116px}
-.ad-bottom[hidden],.ad-bottom[data-ad-failed=true],.ad-bottom:has(ins[data-ad-status=unfilled]){display:block;visibility:hidden}
+/* 광고 자리 표시(Hans 요청): 광고가 채워지기 전 · 안 채워졌을 때 · 막혔을 때 모두 점선 '광고' 상자가 보임. 광고가 오면 그 위를 덮음 */
+.ad-bottom[hidden]{display:block}
+.ad{position:relative;box-sizing:border-box}
+.ad:not(.ad-ph)::before,#cardAds:not(:has(>.ad:not([hidden])))::before{content:'광고';display:flex;align-items:center;justify-content:center;box-sizing:border-box;border:1.5px dashed #555;border-radius:12px;color:#8A8A8A;font-size:12px;font-weight:700;letter-spacing:.2em;pointer-events:none}
+.ad:not(.ad-ph)::before{position:absolute;inset:0}
+#cardAds:not(:has(>.ad:not([hidden])))::before{margin:16px auto 0;width:min(480px,calc(100% - 40px));height:100px}
+.ad>ins{position:relative;z-index:1}
 .ad-ph{display:flex;align-items:center;justify-content:center;border:1.5px dashed #555;border-radius:12px;color:#8A8A8A;font-size:12px;font-weight:700;letter-spacing:.2em}
 .go:disabled{background:#272727;color:#8A8A8A;border-color:#444;box-shadow:none;cursor:wait}
 </style>
