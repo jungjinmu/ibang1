@@ -18,12 +18,6 @@
   const BOLD = /낭만 ?(?:있|잇)|추억이 ?(?:될|된|지)|체력은? ?(?:ㄱㄴ|문제|괜)|걱정 ?(?:ㄴ|마|하지)|하나도 ?안 ?(?:무|힘|추|더|어)|개 ?쉽|껌이|껌임|식은 ?죽|문제 ?없|자신 ?(?:있|잇)|할 ?만 ?(?:하|해|함)|안 ?힘들|이 ?정도는|쌉가능|오히려 ?좋|각이다|무조건 ?(?:이|된|붙|됨)|가뿐|여유[다있임]/u;
   const REAL = /살려|힘들다|힘들어|힘드네|죽겠|못 ?하겠|못 ?해 ?먹|너무 ?(?:덥|춥|힘|무섭|무서|아프|어렵|피곤)|망했[어다네음]|망햇[어다네음]|좆됐|ㅈ됐|조졌|울고 ?싶|토할|토 ?나|지쳤|지친다/u;
   /* 누구나 흔히 쓰는 말. 여러 방에 두루 나온 것만 추림 */
-  /* 불면용: 잔다는 말로 시작하는 짧은 말 (뒤에 말이 조금 붙어도 됨) */
-  const SLEEP2 = /^(?:나 ?|난 ?|이제 ?|그럼 ?|진짜 ?|먼저 ?)*(?:잔다|잘게|잘께|자러|잘래|자야지|자야겠|굿밤|굿나잇|잘자)/u;
-  /* 창시용: 어느 방에나 있는 말투 · 맞장구 · 감탄은 방에서 태어난 말이 아님 (일반 낱말만, 직접 적은 목록) */
-  const PLAIN = /^(?:그리고|그래서|그러면|그럼|그런데|근데|아니면|아니야|아니지|아니|아닌가|아닌데|맞는데|맞아|맞음|맞네|맞지|그러게|그니까|그러니까|그치|그쵸|어차피|애초에|아무래도|갑자기|진지하게|솔직히|생각해보니까|잠시만|잠깐만|오케이|오키|알겠어|알았어|알겠음|감사합니다|고맙다|고마워|미안|미안해|죄송합니다|힘내|힘내라|화이팅|파이팅|배고파|배고프다|졸려|졸리다|피곤해|심심해|심심하다|안녕|안녕하세요|하이|하이요|잘자|굿밤|수고|수고했어|고생했어|축하해|축하|대박|미쳤다|미쳤네|미친|레전드|진짜|진짜로|정말|ㄹㅇ|인정|그래|그럴듯|좋아|좋다|좋네|좋지|싫어|몰라|모르겠다|모르겠음|왜|뭐야|뭐지|뭐임|뭐함|뭐해|어디|어디야|언제|누구|가자|고고|나도|저도|나는|너는|일단|근데진짜|아니근데|아근데|근데지금|근데뭐|나근데|웃기네|웃기다|개웃기네|ㅈㄴ웃기네|귀엽다|귀여워|무섭다|부럽다|아쉽다|다행이다|큰일났다|망했다|화난다|짜증나|어쩔까|어쩔래|어떡해|어떡하지|됐다|됐어|했어|했음|했다|갔다|왔다|간다|온다|먹자|자자|하자|보자|가즈아|ㅇㅋ|ㄱㄱ|ㄴㄴ|시끄러|시끄러워|조용|조용히해|닥쳐|꺼져|나와|나와라|들어와|들어와라|빨리|빨리와|어서와|환영|ㅎㅇ|ㅂㅂ|ㅂㅇ|바이|잘가|조심히가|도착|출발|밥먹자|밥|점심|저녁|아침|퇴근|출근|등교|하교)[?!~.]*$/u;
-  /* 돌아온 사람의 첫마디 중 Hans 판정에서 웃김 비율이 높았던 꼴: 복귀 · 인사 · 생존을 말함 */
-  const BACK = /살아|죽|부활|오랜만|년만|기상|복귀|잘못|데뷔|하이|안녕|여보|ㅎㅇ|얘들아|들아$|왔다|등장|생존|누가 ?(?:날|저를)/u;
   const COMMON = new Set('가는거 가는게 가는데 가는중 가능한 가려고 가야지 가지고 간다고 갈거임 감사합니다 갑자기 갔는데 갔다가 같기도 같아서 같은거 같은데 개소리야 개웃기네 거기서 거기에 고등학교 고마워 고맙다 고민중 공부를 괜찮아 괜찮은데 괜찮음 교수님 궁금해서 귀엽네 귀찮아서 그걸로 그것도 그나마 그니까 그대로 그래그래 그래도 그래서 그랫는데 그러게 그러고 그러냐 그러네 그러니까 그러다가 그러면 그런가 그런거 그런데 그런듯 그럴걸 그럴까 그렇게 그렇고 그렇네 그렇다고 그렇지 그리고 그정도 그정도로 그정도면 금요일 금요일에 기다려 기분이 기숙사 기억이 까먹음 끝까지 끝나고 끝나면 끝나서 나가면 나가서 나근데 나머지 나머지는 나보고 나보다 나오고 나오면 나와서 나왔는데 나중에 나지금 나한테 남자가 내년에 내려서 내일부터 내일은 내친구 너한테 넘어서 누구랑 누구야 누군데 누군지 느낌이 다같이 다른거 다음날 다음에 다음주 다음주에 다행이네 다행이다 담주에 당연하지 당연히 대부분 데이트 도대체 도착함 동아리 되는거 되는데 되니까 되잖아 둘이서 드디어 들어가 들어가면 들어가서 들어서 들어옴 들었는데 들으면 때문에 똑같이 레전드 마시고 마시면 마음에 마음이 마지막 마지막에 만나고 만나면 만나서 만나자 만약에 많아서 많은데 말안되네 말하면 맞긴한데 맞긴함 맞긴해 맞는데 먹으면 몇시에 모두가 모르겟다 모르겟음 모르겠네 모르겠는데 모르겠다 모르겠음 모르고 모르는 모르는데 모르지 목요일 목요일에 몰라서 못하고 못해서 무조건 문제가 문제는 물어볼게 물어봄 물어봐 뭐라고 뭐하냐 미안하다 미안한데 미안해 밥먹고 버리고 보내고 보내면 보내줘 보냈습니다 보는데 보니까 보여줘 봤는데 부럽다 분까지 분위기 빠르게 사라짐 사람도 사람들 사람들이 사람은 사람을 사람이 상관없음 상당히 생각보다 생각하고 생각해 생각해보니까 서울대 솔직히 수능끝나고 수업이 수요일 술먹고 스토리 시간은 시간을 시간이 시간표 시까지 시반에 시부터 시쯤에 시험이 신기하네 실제로 심심해 심지어 싶은데 아근데 아는데 아니고 아니근데 아니냐 아니네 아니다 아니라 아니라고 아니면 아니뭐 아니야 아니요 아니잖아 아니지 아닌가 아닌데 아닐걸 아닐까 아닙니다 아마도 아맞다 아무것도 아무도 아무래도 아무리 아뭐야 아빠가 아이고 아직도 아침에 안녕하세요 안되고 안되나 안되냐 안되네 안되는데 안되면 안되지 안된다 안될듯 안하고 안하면 안하지 안해도 안해서 안했는데 않을까 알려줌 알려줘 알빠노 알아서 알았는데 앞에서 앞으로 애들은 애들이 애들이랑 애초에 얘들아 어느정도 어디냐 어디로 어디서 어디야 어디임 어딘데 어떤데 어떻게 어쩐지 어차피 어카냐 언제까지 언제임 얼굴이 얼마나 엄마가 없긴해 없는데 없는디 없다고 없어서 없으면 없잖아 에바야 에바임 에반데 여기서 여기에 여자가 여자는 여자랑 여자친구 여친이 역대급 연락을 열심히 옆에서 예전에 오는데 오늘도 오늘부터 오늘은 오랜만에 오케이 오히려 왔는데 우리가 우리과 우리는 우리도 우리랑 웃기네 월요일 월요일에 유튜브 이걸로 이것도 이라고 이래서 이러고 이러네 이러면 이런거 이런식으로 이렇게 이름이 이번에 이번엔 이번주 이상한 이유가 이정도면 이후로 이후에 인생이 인스타 일어나서 일어남 일요일 일요일에 일정이 잇는데 있긴한데 있는거 있는게 있는데 있다가 있다고 있던데 있어서 있어요 있었는데 있었음 있으니까 있으면 있을까 있잖아 자기가 자체가 작년에 재밌게 재밌겠다 저녁에 저렇게 저번에 적당히 전까지 정도로 제대로 조금만 좋겠다 좋아요 좋아하는 좋아함 좋은데 죄송합니다 주말에 주변에 중간에 지금까지 지금도 지금은 지하철 진지하게 진짜로 집가서 집에서 찍어서 찐으로 차라리 천천히 최근에 최대한 축하한다 충분히 친구가 친구들 친구들이랑 친구랑 클릭하세요 토요일 토요일에 편하게 하나도 하나만 하는거 하는게 하는데 하니까 하다가 하던데 하려고 하루에 하루종일 하면서 하지만 학교에서 한다고 한명은 한번도 한번만 한시간 할거임 합니다 해볼게 해야됨 해야지 햇는데 했는데 화요일 화이팅 화장실 확실히 힘든데 힘들다 힘들어'.split(' '));
   const SURNAME = /^[김이박최정강조윤장임한오서신권황안송전홍유고문양손배백허남심노하곽성차주우구민류진지엄채원천방공현함변염여추도소석선설길연위표명기반]/u;
   const PART = /(?:에서는|에서도|이라는|이랑|에서|에는|에도|으로|까지|부터|처럼|보다|한테|이나|이는|이가|은|는|이|가|을|를|도|만|에|의|로|랑|나|야|과|와)$/u, VERB = /(?:다|요|네|지|고|서|면|데|까|자|게|래|냐|니|함|음|임|됨|든|해|돼|어|아|려|던|겠|했|한|할|히|듯|죠|용|노|누|걸|줄|거|건|하|되)$/u;
@@ -220,55 +214,6 @@
       if (!got || got.v < .3) continue; const { i, j, g } = got, after = []; for (let z = j + 1; z < N && G(j, z) <= 3 && after.length < 2; z++) if (M[z].a === a && ok(z) && !EMPTY.test(M[z].x) && M[z].x.length >= 3 && M[z].x.length <= 20) after.push(z);
       const idx = [i, j, ...after], v = bin(i, j, 24).v; put({ family: '현실', degree: g, vars: { gap: span(g) }, cite: { Q1: inline(i), Q2: inline(j) }, f: { g }, say: { h1: sayHour(M[i].t), first: dateLabel(M[i].m) }, stats: [['예상', dateLabel(M[i].m)], ['현실', dateLabel(M[j].m)], ['간격', span(g)]],
         viz: { t: 'two', g: span(g), v, kpi: [['버틴 시간', longSpan(g)], ['그 사이 메시지', num(j - i - 1) + '개'], ['무너진 시각', clock(M[j].m)]], note: '예상은 ' + sayHour(M[i].t) + ', 현실은 ' + sayHour(M[j].t) + '에 접수되었다.', a: g < DAY ? clock(M[i].m) : dateLabel(M[i].m), b: g < DAY ? clock(M[j].m) : dateLabel(M[j].m) } }, a, idx, .45 + got.v * .4, { roles: ['setup', ...idx.slice(1, -1).map(() => 'reply'), 'payoff'] }); }
-    /* ── 긴 이야기: 한 장면이 아니라 한 해에 걸쳐 되풀이된 일. 횟수 + 비율 + 기록 하나 ── */
-    /* 부활: 5일 넘게 사라졌다 돌아온 게 세 번 이상. 돌아올 때마다 한 첫마디 셋을 나란히 놓음 */
-    if (group && !small) for (const [a, I] of mine) { if (I.length < 20) continue; if (late()) return out; const Gp = [];
-      for (let k = 1; k < I.length; k++) { const p = I[k - 1], b = I[k], d = G(p, b) / DAY, o = b - p - 1; if (d >= 5 && o >= 50) Gp.push({ b, d: Math.floor(d), o }); }
-      if (Gp.length < 3) continue;
-      const W = Gp.filter(g => ok(g.b) && M[g.b].x.length >= 2 && M[g.b].x.length <= 20 && !EMPTY.test(M[g.b].x) && !/@|https?:|\d{4,}|\n|sent a |sticker|photo|이모티콘|사진|^\(.*\)$/iu.test(M[g.b].x)).map(g => Object.assign({ s: fun([M[g.b].x]) + Math.min(g.d, 120) * .01 + (BACK.test(M[g.b].x) ? .3 : 0) - Math.max(0, M[g.b].x.length - 12) * .02 }, g)).sort((p, q) => q.s - p.s || p.b - q.b).filter((g, k, l) => l.findIndex(h => key(M[h.b].x) === key(M[g.b].x)) === k || g.d >= 14).slice(0, 3).sort((p, q) => p.d - q.d || p.b - q.b); /* 가장 오래 비운 복귀를 맨 뒤에: 한 줄의 마지막이 가장 셈 */
-      const sum0 = Gp.reduce((x, g) => x + g.d, 0); if (W.length < 3 || sum0 < 30) continue;
-      const sum = Gp.reduce((x, g) => x + g.d, 0), max = Math.max(...Gp.map(g => g.d)), miss = Gp.reduce((x, g) => x + g.o, 0), show = Gp.slice().sort((p, q) => q.d - p.d || p.b - q.b).slice(0, 6).sort((p, q) => p.b - q.b);
-      put({ family: '부활', degree: Gp.length, vars: { k: Gp.length, sum: num(sum), d: max, n: num(miss) }, f: { k: Gp.length, sum, max }, say: { d1: W[0].d, d2: W[1].d, d3: W[2].d },
-        stats: [['사라진 횟수', Gp.length + '번'], ['합친 기간', num(sum) + '일'], ['가장 길었던 때', max + '일']],
-        viz: { t: 'bars', v: show.map(g => g.d), l: show.map(g => dateLabel(M[g.b].m)), u: '일', kpi: [['사라진 횟수', Gp.length + '번'], ['합친 기간', num(sum) + '일'], ['밀린 메시지', num(miss) + '개']], note: '돌아온 날과 그때까지 비운 날수. 가장 길었던 건 ' + max + '일.' },
-        cite: { Q1: inline(W[0].b), Q2: inline(W[1].b), Q3: inline(W[2].b) } }, a, W.map(g => g.b), .72 + Math.min(.12, Gp.length * .015), {}); }
-
-    /* 불면: 잔다고 한 밤이 다섯 번 이상인데 그중 열에 넷 이상은 10개 넘게 더 보냄. 기록은 가장 많이 더 보낸 밤 */
-    if (!small) for (const [a, I] of mine) { const Nt = []; let lastT = -1e9;
-      for (let k = 0; k < I.length; k++) { const i = I[k]; if (M[i].x.length > 14 || !SLEEP2.test(M[i].x) || M[i].t - lastT < 360) continue; lastT = M[i].t; let c = 0, e = i; for (let z = k + 1; z < I.length && G(i, I[z]) <= 120; z++) { c++; e = I[z]; } Nt.push({ i, c, e }); }
-      const talk = Nt.filter(n => n.c >= 10); if (Nt.length < 5 || talk.length < 3 || talk.length / Nt.length < .4) continue;
-      const rec = talk.slice().sort((p, q) => q.c - p.c || p.i - q.i)[0], show = Nt.slice(-8); if (rec.c < 20) continue;
-      put({ family: '불면', degree: talk.length, vars: { n: Nt.length, m: talk.length, max: rec.c, pct: Math.round(talk.length / Nt.length * 100) }, f: { n: Nt.length, m: talk.length, max: rec.c }, say: { h1: sayHour(M[rec.i].t), h2: sayHour(M[rec.e].t), span: secs(G(rec.i, rec.e)) },
-        stats: [['잔다고 한 밤', Nt.length + '번'], ['10개 넘게 더 보낸 밤', talk.length + '번'], ['최고 기록', rec.c + '개']],
-        viz: { t: 'bars', v: show.map(n => n.c), l: show.map(n => dateLabel(M[n.i].m)), u: '개', kpi: [['잔다고 한 밤', Nt.length + '번'], ['더 떠든 밤', talk.length + '번'], ['최고 기록', rec.c + '개']], note: '잔다고 한 뒤 2시간 동안 더 보낸 메시지 수. 최근 ' + show.length + '번.' } },
-        a, [rec.i, rec.e], .74 + Math.min(.1, talk.length * .01), {}); }
-
-    /* 번복: 안 간다고 한 게 네 번 이상, 그중 셋 이상은 하루 안에 결국 감 */
-    if (!small) for (const [a, I] of mine) { let r = 0, f = 0, best = null, lastT = -1e9; const [NO, GO, HI] = FLIPS[0];
-      for (let k = 0; k < I.length; k++) { const i = I[k], s = M[i].x; if (s.length > 22 || !ok(i) || OTHER.test(s) || M[i].t - lastT < 180 || !NO.test(s)) continue; lastT = M[i].t; r++;
-        for (let z = k + 1; z < I.length && G(i, I[z]) <= HI; z++) { const j = I[z], y = M[j].x; if (y.length > 22 || !ok(j) || OTHER.test(y) || /안 |못 |안[가-힣]|담에|다음|내일|나중|집/u.test(y) || !GO.test(y)) continue; f++; const g = G(i, j); if (!best || g < best.g) best = { i, j, g }; break; } }
-      if (r < 4 || f < 3 || f / r < .3) continue;
-      put({ family: '번복', degree: f, vars: { n: r, m: f, best: span(best.g), pct: Math.round(f / r * 100) }, f: { n: r, m: f, g: best.g }, say: {},
-        stats: [['안 간다고 한 횟수', r + '번'], ['그러고 간 횟수', f + '번'], ['가장 빨리 뒤집은 기록', span(best.g)]],
-        viz: { t: 'share', v: [f, r - f], m: months(I), kpi: [['안 간다', r + '번'], ['결국 감', f + '번'], ['최단 기록', span(best.g)]], note: '안 간다고 한 ' + r + '번 가운데 ' + f + '번은 하루 안에 갔다.' } },
-        a, [best.i, best.j], .74 + Math.min(.1, f * .015), {}); }
-
-    /* 창시: 한 사람이 처음 쓴 짧은 한마디(2~8자)가 세 명 이상에게 번져 한 달 넘게 쓰임. 방에서 태어난 말만: 앞쪽 15%(적어도 2,000개) 동안 아무도 안 썼어야 함 */
-    if (group && !small && N >= 2500) { const W = new Map(), born = Math.max(1200, Math.floor(N * .12)), names = new Set((chat.people || []).flatMap(p => [p, p.slice(-2), p.slice(0, 3)]).map(key));
-      for (let i = 0; i < N; i++) { if ((i & 8191) === 0 && late()) return out; const x = M[i].x; if (x.length < 2 || x.length > 8) continue; const kx = key(x); if (kx.length < 3 || kx.length > 7 || !/[가-힣]{2}/u.test(kx) || COMMON.has(kx) || PLAIN.test(kx) || PLAIN.test(kx.replace(/[ㄱ-ㅎ]/gu, '').replace(/^(?:아|와|오|어|헐|엥|음|흠)(?=[가-힣]{2})/u, '')) || names.has(kx)) continue;
-        let w = W.get(kx); if (!w) W.set(kx, w = { n: 0, first: i, ppl: new Map() }); w.n++; w.ppl.set(M[i].a, (w.ppl.get(M[i].a) || 0) + 1); w.last = i; }
-      const C = [];
-      for (const [kx, w] of W) { if (w.n < 12 || w.ppl.size < 3 || /(?:게요|어요|아요|세요|해요|니다|이요|네요|는데|인데|거든|잖아)$|^[가-힣]{2,3}[아야]$|ㅈ같|ㅅㅂ|시발|씨발|좆|아니지$|아닌데$/u.test(kx) || w.first < born || !ok(w.first) || SURNAME.test(kx) && kx.length === 3) continue; const who = M[w.first].a, own = w.ppl.get(who) || 0, d = Math.round(G(w.first, w.last) / DAY); if (w.n - own < 5 || d < 21) continue;
-        const second = (() => { for (let z = w.first + 1; z < N; z++) if (M[z].a !== who && M[z].x.length <= 8 && key(M[z].x) === kx) return z; return -1; })(); if (second < 0) continue;
-        C.push({ kx, w, who, own, d, second, sc: w.ppl.size * 2 + Math.min(w.n, 80) / 10 }); }
-      const seen = new Set();
-      for (const c of C.sort((p, q) => q.sc - p.sc)) { if (seen.has(c.who)) continue; seen.add(c.who); const { w, who, own, d, second } = c, mm = new Array(12).fill(0); for (let i = w.first; i <= w.last; i++) if (M[i].x.length <= 8 && key(M[i].x) === c.kx) mm[Math.min(11, Math.max(0, new Date(Date.UTC(2026, 0, 1) + M[i].t * 60000).getUTCMonth()))]++;
-        put({ family: '창시', degree: w.n, vars: { n: num(w.n), people: w.ppl.size, d, own, first: dateLabel(M[w.first].m), rest: num(w.n - own), gap: span(Math.max(1, G(w.first, second))) }, f: { n: w.n, people: w.ppl.size, d }, say: { W: inline(w.first) },
-          stats: [['처음 나온 날', dateLabel(M[w.first].m)], ['따라 쓴 사람', (w.ppl.size - 1) + '명'], ['지금까지', num(w.n) + '번']],
-          viz: { t: 'bars', v: mm, l: mm.map((_, k) => (k + 1) + '월'), u: '', kpi: [['처음 나온 날', dateLabel(M[w.first].m)], ['쓴 사람', w.ppl.size + '명'], ['지금까지', num(w.n) + '번']], note: '달마다 방에서 이 말이 나온 횟수.' },
-          cite: { Q1: inline(w.first), Q2: inline(second), W: inline(w.first) } }, who, [w.first, second], .7 + Math.min(.15, w.ppl.size * .02), {}); }
-    }
-
     /* 주가: 며칠 사이 방에서 큰 돈 숫자가 오르내림 (사진 속 첫 버전 '올해의 주가'). 단위는 만원.
        예) 100 → 900 → 3,000 → 500 → 0 (지어낸 예). 10일 안에 5번 이상, 최고가 300만원 이상, 50만원 미만 금액은 빼고(0원은 셈), 최고의 5분의 1 이상 차이, 끝은 최고의 절반 이하 */
     if (!small) { const AMT = /(?:^|[^\d.,])(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(억|천만|백만|만\s?원|만|원)(?![가-힣]{0,1}(?:대|짜리|씩|어치|이상|이하|정도))/u, H = [];
@@ -283,13 +228,13 @@
         const a = [...by].sort((p, q) => q[1] - p[1])[0][0], fmt = x => x >= 1 ? num(Math.round(x)) : x === 0 ? '0' : String(Math.round(x * 10000)) + '원', top = Math.max(...v);
         const pick = P.length <= 6 ? P : [P[0], P[v.indexOf(top)], P[P.length - 2], P[P.length - 1]].filter((x, k, l) => l.indexOf(x) === k).sort((p, q) => p - q);
         put({ family: '주가', degree: S.length, vars: { n: S.length, span: lasts(P[0], P[P.length - 1]), top: num(Math.round(top)), last: fmt(v[v.length - 1]) + (v[v.length - 1] >= 1 || v[v.length - 1] === 0 ? (v[v.length - 1] ? '만원' : '원') : '') }, f: { n: S.length, zero: v[v.length - 1] === 0 },
-          say: { series: v.map(fmt).join(' → '), seriesA: (() => { const pi = P[v.indexOf(top)]; let note = ''; for (let z = pi + 1; z < Math.min(N, pi + 4) && G(pi, z) <= 3; z++) { const y = M[z].x.replace(/[ㅋㅎㅠㅜ?!.~\s]+$/u, ''); if (M[z].a !== M[pi].a && y.length >= 3 && y.length <= 14 && ok(z) && !/\d|https?:|\n|ㅂㅅ/u.test(y) && !EMPTY.test(y) && /[?!ㅋ]|와|헐|미친|대박|지랄|부자|탈출|좋[겠겟]|개꿀|실화|진짜/u.test(M[z].x)) { note = y; break; } } return note ? v.map((x, q) => fmt(x) + (q === v.indexOf(top) ? '(' + note + ')' : '')).join(' → ') : ''; })() }, stats: [['최고가', num(Math.round(top)) + '만원'], ['마지막', fmt(v[v.length - 1]) + (v[v.length - 1] >= 1 ? '만원' : '')], ['걸린 시간', lasts(P[0], P[P.length - 1])]],
+          say: { series: v.map(fmt).join(' → ') }, stats: [['최고가', num(Math.round(top)) + '만원'], ['마지막', fmt(v[v.length - 1]) + (v[v.length - 1] >= 1 ? '만원' : '')], ['걸린 시간', lasts(P[0], P[P.length - 1])]],
           viz: { t: 'bars', v: v.map(x => Math.round(x)), l: S.map(r => dateLabel(M[r[0]].m)), u: '만원', kpi: [['최고가', num(Math.round(top)) + '만원'], ['마지막', fmt(v[v.length - 1])], ['오르내린 횟수', S.length + '번']], note: '최고가 ' + num(Math.round(top)) + '만원에서 ' + fmt(v[v.length - 1]) + (v[v.length - 1] >= 1 ? '만원' : '') + '으로 마감했다.' } },
           a, pick, .86, {}); } }
 
     /* Claude가 실제 방 158개에서 뽑은 카드 292장을 판정한 결과(웃김 비율)로 종류마다 점수와 최소 조건을 맞춤.
        일정 0% · 현실 19%(오작동 62%) · 종결 6% · 재개 12%는 내지 않음. 모음은 10번 미만이면 10%, 30번 이상이면 47% */
-    const PRIOR = { 창시: .8, 부활: .8, 불면: .8, 번복: .8, 김칫국: .86, 내로남불: .84, 평정심: .8, 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
+    const PRIOR = { 김칫국: .86, 내로남불: .84, 평정심: .8, 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
     return out.filter(o => {
       if (/^(?:일정|현실|종결|재개)$/.test(o.family)) return false;
       const n = +String(o.degree || 0).replace(/,/g, '');

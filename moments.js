@@ -125,7 +125,7 @@
         const [pd, pn] = [...perDay].sort((x, y) => y[1] - x[1] || x[0] - y[0])[0]; gone.peak = dayLabel(pd); gone.pn = pn;
         for (let z = 1; z < I.length; z++) { const dz = G(I[z - 1], I[z]) / DAY; if (dz < 5 || I[z] - I[z - 1] - 1 < 80) continue; if (z <= k) gone.times++; if (dz > d) gone.longest = false; }
         { const z = new Set(); for (let j = b + 1; j < N && G(b, j) <= 5; j++) if (M[j].a !== M[b].a) z.add(M[j].a); gone.greet = z.size; }
-        emit({ family: '잠수', kind, shape: '', topic: '', group: '잠수/' + kind, degree: days, own: prev >= 0 ? 1 : 0,
+        emit({ family: '잠수', kind, shape: '', topic: '', group: '잠수/' + kind, degree: days, own: prev >= 0 ? 1 : 0, pay: t,
           vars: { d: days, n: num(o), first: dateLabel(M[a].m), last: dateLabel(M[b].m) }, cite: Object.assign({ Q1: inline(t) }, prev >= 0 ? { Q0: inline(prev) } : {}),
           f: { d: days, o, prev: prev >= 0, people: gone.people, pn: gone.pn, times: gone.times, longest: gone.longest, late: isLate(M[b].t), greet: gone.greet, hello: /안녕|하이|ㅎㅇ|미안|죄송|오랜만|ㅈㅅ/u.test(M[t].x) },
           say: { d0: prev >= 0 ? dateLabel(M[prev].m) : '', h0: prev >= 0 ? sayHour(M[prev].t) : '', h1: sayHour(M[b].t), w1: sayDay(M[b].t), people: gone.people, per: num(Math.max(1, Math.round(o / days))), read: longSpan(o * 2 / 60), peak: gone.peak, pn: num(gone.pn), times: gone.times, greet: gone.greet },
@@ -275,33 +275,51 @@
           lastKb.set(nm + a, M[i].t); const [sh, t] = KBSHAPE[nm]; caught(sh, t, nm.includes('→') ? '‘' + nm + '’: 한 말과 행동이 다름' : '‘' + nm + '’ 해놓고 반대로 함', '', i, j); break; }
       } }
     }
-    /* 재범: 같은 사람이 같은 주제의 같은 다짐을 서로 다른 날 두 번 이상 어김. 들킴 후보를 시간순으로 이어 붙임 (다짐 → 어김 → 다짐 → 어김 …) */
-    if (!small) { const chains = new Map();
-      for (const m of out) if (m.family === '들킴' && m.ix && PAY[m.topic] && TOPRE.has(m.topic) && TOPRE.get(m.topic).test(M[m.ix[0]].x) && PAY[m.topic].test(M[m.ix[1]].x)) { const k = m.target + '|' + m.shape + '|' + m.topic; if (!chains.has(k)) chains.set(k, []); chains.get(k).push(m); }
-      for (const L of chains.values()) { L.sort((p, q) => p.ix[0] - q.ix[0]); const C = [];
-        for (const m of L) { const last = C[C.length - 1]; if (!last || (m.ix[0] > last.ix[1] && Math.floor(M[m.ix[0]].t / DAY) > Math.floor(M[last.ix[0]].t / DAY))) C.push(m); }
-        if (C.length < 2) continue; const use = C.slice(0, 6), idx = use.flatMap(m => [m.ix[0], m.ix[1]]), gaps = use.map(m => G(m.ix[0], m.ix[1])), best = Math.min(...gaps), f0 = use[0], fl = use[use.length - 1], days = Math.max(1, Math.round(G(f0.ix[0], fl.ix[1]) / DAY));
-        out.push({ family: '재범', kind: f0.topic, shape: f0.shape, topic: f0.topic, group: '재범/' + f0.topic, degree: C.length, own: 0,
-          vars: { n: C.length, d: days, best: span(best), T: f0.topic, first: dateLabel(M[f0.ix[0]].m), last: dateLabel(M[fl.ix[1]].m) }, f: { n: C.length, d: days, best },
-          cite: { Q1: inline(f0.ix[0]), Q2: inline(f0.ix[1]), QL: inline(fl.ix[1]) }, say: {},
-          stats: [['다짐', C.length + '번'], ['어김', C.length + '번'], ['가장 빨리 어긴 기록', span(best)]],
-          viz: { t: 'chips', v: use.slice(0, 4).flatMap(m => [dateLabel(M[m.ix[0]].m) + ' 다짐', dateLabel(M[m.ix[1]].m) + ' 어김']), kpi: [['다짐', C.length + '번'], ['어김', C.length + '번'], ['최단 기록', span(best)]], note: '다짐 ' + C.length + '번, 어김 ' + C.length + '번. 가장 빨랐던 건 ' + span(best) + '.' },
-          target: f0.target, funny: Math.max(...use.map(m => m.funny)), sense: 1, score: Math.min(1, Math.max(...use.map(m => m.score)) + .08 * (C.length - 1)), rows: [...new Set(idx.map(i => M[i].row))],
-          quotes: idx.slice(0, 6).map((i, k) => quote(i, k % 2 ? 'payoff' : 'setup')), ix: idx }); } }
+    /* 장면 넓혀 읽기: 두 박자 카드도 앞뒤 대화를 더 읽어 그 장면의 세 번째 박자를 찾음 (Hans: 더 긴 구간을 보고 더 복잡한 이야기를)
+       - 반응(QR): 결과가 나온 직후 8분 · 5개 안에서 다른 사람이 한 말. 받아치는 말(역시 · 그럴 줄 · 뭐야 …)만
+       - 계기(QT): 결과 바로 앞 30분 안에서 다른 사람이 한 말 (변심 · 들킴만: 누가 무슨 말로 마음을 돌렸나) */
+    const RX = /역시|그럴 ?줄|그렇지|그치|그럼 ?그렇|또 |또$|양심|뭐야|뭐임|뭐냐|뭔데|미친|미쳤|어이|레전드|ㄹㅇ|실화|헐|구라|거짓|믿|말이 ?되|노답|ㅉㅉ|에휴|하이고|아이고|어휴|웃기|개웃|이럴 ?줄|그러면 ?그렇|그 ?말 ?할 ?줄|알았다|알았어|알고 ?있었|맞지|봐봐|거봐|거 ?봐|ㄱㅂ|ㅋㅋ.*\?|\?\?/u;
+    const tidy = z => { if (hush(z)) return ''; const t = M[z].x.replace(/\n/g, ' ').replace(/^[ㅋㅎㅠㅜ.!?~\s]+|[ㅋㅎㅠㅜ.!~\s]+$/gu, '').trim(); return t.length >= 2 && t.length <= 24 && (t.match(/[가-힣]/gu) || []).length >= 2 && !/https?:|@|\d{5,}/u.test(t) ? t : ''; };
+    const nick = a => { const n = String(chat.people[a] || '').trim().split(/\s+/)[0]; return /^[가-힣]{3}$/u.test(n) ? n.slice(1) : /^[가-힣]{2,4}$/u.test(n) ? n : null; };
+    const SCENE = new Set(['들킴', '변심', '평정심', '내로남불', '자백', '자답', '김칫국', '취침', '잠수', '주가', '협상']);
+    /* 한 마디가 여러 줄로 끊겨 온 경우(지금 / 과외 하다가 / 망했거든) 앞뒤 1분 안의 같은 사람 줄을 붙여 한 문장으로 인용 */
+    const lone = j => R.low.test(M[j].x) || hush(j) || (M[j].x.match(/[가-힣]/gu) || []).length < 2 || /[ㄱ-ㅎ]{2,}/u.test(M[j].x);
+    const burst = i => { const me = M[i].a, P = [i]; let len = M[i].x.length; const seen = new Set([M[i].x.trim()]);
+      if (M[i].x.trim().length < 12) for (let j = i - 1, c = 0; j >= 0 && c < 2 && M[j].a === me && G(j, j + 1) <= 1; j--, c++) { const x = M[j].x.trim(); if (lone(j) || seen.has(x) || x.length > 14 || len + x.length > 24) break; P.unshift(j); seen.add(x); len += x.length; }
+      if (M[i].x.trim().length < 6) for (let j = i + 1, c = 0; j < N && c < 2 && M[j].a === me && G(j - 1, j) <= 1; j++, c++) { const x = M[j].x.trim(); if (lone(j) || seen.has(x) || len + x.length > 24) break; P.push(j); seen.add(x); len += x.length; }
+      if (P.length === 1) return null; const t = P.map(j => M[j].x.replace(/\s+/g, ' ').trim()).join(' ').replace(/[「」]/g, '');
+      return /https?:|@|\d{8,}/u.test(t) ? null : '「' + t + '」'; };
+    for (const m of out) { if (!m.ix || !m.cite || !SCENE.has(m.family)) continue; const pay = m.pay != null ? m.pay : m.ix[m.ix.length - 1], old = inline(pay), nw = burst(pay); if (!nw) continue;
+      for (const key of Object.keys(m.cite)) if (/^Q[0-9L]$/.test(key) && key !== 'Q1' && m.cite[key] === old) m.cite[key] = nw; if (m.family === '잠수' && m.cite.Q1 === old) m.cite.Q1 = nw; }
+    for (const m of out) { const vm = m.vars && m.vars.m != null ? +String(m.vars.m).replace(/,/g, '') : NaN; if (!isNaN(vm) && (m.family === '유행어' || m.family === '무시당함')) m.f = Object.assign({}, m.f, { m: vm });
+      if (m.family === '잠수' && m.cite) { const q = String(m.cite.Q1 || ''); m.f = Object.assign({}, m.f, { food: /(?:^|[\s「])밥(?=[\s」먹]|$)|배고|먹을 ?사람|밥 ?먹|먹자|치킨|라면|피자|야식|떡볶이|국밥/u.test(q), bye: /갈게|올게|간다|잘게|잘자|수고|감사|ㅂㅂ|바이|나중에|이따|금방|볼게|연락|바로|곧 ?감|가보|들어가|자러|출발/u.test(String(m.cite.Q0 || '')), ask: /\?」$|[냐니]」$|사람」$|어디|뭐해|누구 ?(?:있|옴|가)/u.test(q) }); } }
+    const PERS = /와라|오자|가자|ㄱㄱ|고고|빨리|같이|제발|오면|와야|먹자|마시자|하자|가즈아|나와|올래|갈래|안 ?오|안 ?가|기다릴|기다림|너 ?없|너만|보고 ?싶|벌점|출석|마지막/u;
+    const toks = z => new Set((M[z].x.match(/[가-힣]{2,}/gu) || []).map(w => w.slice(0, 2)));
+    const nearT = (z, pay, i0) => { const a = toks(z), b = new Set([...toks(pay), ...toks(i0)]); return PERS.test(M[z].x) || [...a].some(w => b.has(w)); };
+    for (const m of out) { if (!SCENE.has(m.family) || !m.ix) continue; const pay = m.pay != null ? m.pay : m.ix[m.ix.length - 1], me = M[pay].a; let best = null;
+      { let bn = 0; for (let z = m.ix[0] + 1; z < pay; z++) if (M[z].a !== me && !lone(z)) bn++;
+        let asked = false; for (let z = pay - 1; z >= 0 && G(z, pay) <= 15; z--) if (M[z].a !== me && /\?|냐|니$|어디|뭐해|뭐함|언제|왜/u.test(M[z].x)) { asked = true; break; }
+        const h = hourOf(M[pay].t), hp = h >= 1 && h < 6 ? sayHour(M[pay].t) : null;
+        m.say = Object.assign({}, m.say, { bn }, hp ? { hp } : {}); m.f = Object.assign({}, m.f, { bn, self: !asked && m.family === '들킴' && /그만둠|계획|이탈|마지막/u.test(m.shape || '') }); }
+      { const tp = toks(pay); for (let z = pay + 1; z < Math.min(N, pay + 9) && G(pay, z) <= 10; z++) { if (M[z].a === me) continue; const t = tidy(z); if (!t) continue; const echo = M[z].x.replace(/\s/g, '') === M[pay].x.replace(/\s/g, ''), call = /^[가-힣]{1,4}[아야]$/u.test(t) || nick(M[z].a) === t;
+          if (echo || call) continue; const hit = RX.test(M[z].x) || (m.family === '잠수' && /살아|죽었|누구|오랜만|돌아|생존|부활/u.test(M[z].x)); if (!hit && (m.family === '잠수' || t.length < 6 || ![...toks(z)].some(w => tp.has(w)))) continue; best = z; break; } }
+      { const who = new Set(); for (let z = pay + 1; z < Math.min(N, pay + 16) && G(pay, z) <= 5; z++) if (M[z].a !== me && /ㅋㅋ|ㅎㅎ|^ㅋ+$|개웃|웃기/u.test(M[z].x)) who.add(M[z].a); if (who.size >= 2) m.say = Object.assign({}, m.say, { lc: who.size }); }
+      if (best != null && nick(M[best].a)) { m.cite.QR = '「' + tidy(best) + '」'; m.say = Object.assign({}, m.say, { rn: nick(M[best].a) }); }
+      if (m.family === '변심' || m.family === '들킴') { const i0 = m.ix[0]; for (let z = pay - 1; z > i0 && G(z, pay) <= 30; z--) { if (M[z].a === me) continue; if (!nearT(z, pay, i0)) continue; const t = tidy(z); if (t && nick(M[z].a)) { m.cite.QT = '「' + t + '」'; m.say = Object.assign({}, m.say, { tn: nick(M[z].a) }); } break; } } }
     return out;
   }
 
   /* ---------- 2. 사람마다 최대 5장 고르기 ---------- */
   const LIMIT = 5, PER_FAMILY = 2;
   /* 앞뒤가 어긋나는 장면(한 말 → 반대 행동)을 먼저. 횟수만 센 카드는 사람마다 2장까지, 숫자가 클 때만 (Hans: 사진 속 첫 버전처럼 한 장면이 웃겨야 함) */
-  const TURN = new Set(['들킴', '변심', '자백', '자답', '취침', '주가', '협상', '내로남불', '평정심', '김칫국', '재범', '부활', '불면', '번복', '창시']), COUNT = new Set(['모음', '할부', '집착', '유행어', '상습', '폭주', '호명', '감정', '총무', '이모티콘']);
+  const TURN = new Set(['들킴', '변심', '자백', '자답', '취침', '주가', '협상', '내로남불', '평정심', '김칫국']), COUNT = new Set(['모음', '할부', '집착', '유행어', '상습', '폭주', '호명', '감정', '총무', '이모티콘']);
   const MIN = { 모음: 40, 할부: 8, 집착: 10, 유행어: 8, 무시당함: 3, 호명: 20 };
   /* 한 줄의 결과 부분에 넣을 대화 낱말이 있어야 하는 종류. 없으면 '정반대 말을 함' 같은 흐린 문장이 되므로 내지 않음 */
   const PAY = { 잠: /(?:안|못) ?(?:자|잤|잠)|밤 ?새|밤샜|아직 ?(?:안|깨)|잠이 ?안|새벽 ?[2-5]시/u, 공부: /술|롤|게임|놀(?:다|러|자|고|았|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|한 판|배그|발로/iu, /* 공부는 원래 싫은 것: '공부하기 싫다'는 어긋남이 아님 (Hans). 실제 딴짓만 */
     시험: /술|롤|게임|놀(?:다|러|자|고|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|배그/iu, 과제: /술|롤|게임|놀(?:다|러|자|고|았)|유튜브|넷플|옵치|오버워치|피시방|pc방|노래방|한판|배그/iu,
     술: /술|맥주|소주|한잔|한 잔|마시|먹으러|취|생맥|하이볼|막걸리/u, 운동: /치킨|피자|라면|야식|술|누워|안 ?(?:감|갔)|포기|째/u, 다이어트: /먹|치킨|피자|라면|떡볶이|야식|마라|햄버거|케이크|술/u,
     게임: /롤|게임|옵치|오버워치|배그|발로|한판|한 판|랭|겜/u, 돈: /사|샀|질렀|결제|주문|술|먹|쏜다|플렉스/u };
-  const NEEDQ = { 들킴: 'Q2', 변심: 'Q2', 상습: 'QL', 평정심: 'Q2', 김칫국: 'Q3', 부활: 'Q3' };
+  const NEEDQ = { 들킴: 'Q2', 변심: 'Q2', 상습: 'QL', 평정심: 'Q2', 김칫국: 'Q3' };
   const plain = m => { if (!ONE || !ONE.clean) return true; const c = m.cite || {};
     if (m.family === '잠수') return !!ONE.clean(c.Q1) || +String((m.vars || {}).n || 0).replace(/,/g, '') >= 300; /* 돌아온 첫마디가 없으면 건너뛴 메시지가 300개 이상일 때만 */
     if (m.family === '상습') { const v = m.vars || {}; if (!(v.wn >= 6 && v.wn / v.wd >= 1.5)) return false; } /* 가장 몰린 구간에서 하루 1.5번 이상, 6번 이상일 때만. 숫자는 지어내지 않음 (Hans: 231일에 36번도 적음) */
@@ -309,16 +327,13 @@
     if (m.family === '집착' && ONE.nounish && !ONE.nounish(ONE.clean(c.W))) return false; /* 화제가 낱말 조각이면 안 냄 */
     if (m.family === '들킴' && TOPRE.has(m.topic) && !TOPRE.get(m.topic).test(ONE.clean(c.Q1) || '')) return false; /* 첫 말에 그 주제가 직접 나와야 함 */
     if (m.family === '들킴' && PAY[m.topic] && !PAY[m.topic].test(ONE.clean(c.Q2) || '')) return false; /* 결과가 주제와 맞게 어긋나야 함: 일찍 잔다더니 → 지각 안함 같은 건 안 냄 */
-    if (m.family === '부활' && !(ONE.clean(c.Q1) && ONE.clean(c.Q2))) return false;
-    if (m.family === '재범' && !(ONE.weave && ONE.weave(m, c).V)) return false; /* 다짐을 한 문장으로 옮길 수 있을 때만 */
     return !NEEDQ[m.family] || !!ONE.clean(c[NEEDQ[m.family]]); };
   /* 종류별 웃김 비율: Hans가 완성된 한 줄 353장을 판정한 결과(result_v3, 웃김 113장)를 종류마다 평균 쪽으로 6장만큼 당겨 씀.
      순서는 이 비율이 먼저, 같은 종류 안에서는 점수 모델(score)로. 15% 미만(폭주 · 상습 · 할부)은 그 사람 카드가 하나도 없을 때만 채움 */
-  const RATE = { 재범: .58, 창시: .5, 부활: .45, 불면: .42, 번복: .42, 주가: .63, 들킴: .56, 유행어: .56, 김칫국: .55, 자답: .49, 평정심: .43, 내로남불: .42, 협상: .42, 자백: .42, 변심: .36, 잠수: .35, 감정: .32, 총무: .3, 이모티콘: .3, 호명: .29, 무시당함: .27, 집착: .26, 취침: .25, 모음: .22, 폭주: .15, 상습: .13, 할부: .11 };
+  const RATE = { 주가: .63, 들킴: .56, 유행어: .56, 김칫국: .55, 자답: .49, 평정심: .43, 내로남불: .42, 협상: .42, 자백: .42, 변심: .36, 잠수: .35, 감정: .32, 총무: .3, 이모티콘: .3, 호명: .29, 무시당함: .27, 집착: .26, 취침: .25, 모음: .22, 폭주: .15, 상습: .13, 할부: .11 };
   const FILL = new Set(['폭주', '상습', '할부']);
-  /* 같은 종류 안에서의 차이도 같은 판정에서 가져옴 (장수가 적어 평균 쪽으로 6장 당김):
-     잠수: 돌아온 첫마디가 복귀 · 인사 · 생존을 말하면 웃김 9/13, 아니면 19/67. 변심: 3시간 안 6/12, 넘으면 0/4. 취침: 40개 미만 0/6. 들킴: 1시간 안 6/7.
-     점수 모델(score)은 완성된 한 줄 판정과 같은 종류 안에서 맞지 않았음(종류 안 AUC 0.2~0.55) → 동점일 때만 씀. 완성 카드 판정으로 다시 학습할 때까지 */
+  /* 같은 종류 안에서의 차이도 Hans 판정(v3)에서 가져옴: 잠수는 돌아온 첫마디가 복귀 · 인사 · 생존을 말하면 웃김 9/13, 아니면 19/67.
+     변심은 3시간 안 6/12, 넘으면 0/4. 취침은 40개 미만 0/6. 들킴은 1시간 안 6/7. 점수 모델은 완성 카드 판정과 종류 안에서 맞지 않아 동점일 때만 씀 */
   const BACK = /살아|죽|부활|오랜만|년만|기상|복귀|잘못|데뷔|하이|안녕|여보|ㅎㅇ|얘들아|들아$|왔다|등장|생존|누가 ?(?:날|저를)/u;
   const within = m => { const c = m.cite || {}, g = +m.degree || 0;
     if (m.family === '잠수') return BACK.test((ONE && ONE.clean && ONE.clean(c.Q1)) || '') ? .57 : .29;
@@ -326,15 +341,13 @@
     if (m.family === '취침') return g < 40 ? .16 : .35;
     if (m.family === '들킴') return g <= 60 ? .61 : .51;
     return RATE[m.family] != null ? RATE[m.family] : .32; };
-  /* 긴 이야기가 있으면 같은 일을 다룬 짧은 카드는 내지 않음 */
-  const SUPER = { 잠수: '부활', 취침: '불면', 변심: '번복' };
   const rank = m => within(m) + .05 * m.score;
   function choose(list, people) {
-    const by = Array.from({ length: people }, () => []), rows = new Set(), longer = new Set(list.filter(m => (m.family === '재범' || Object.values(SUPER).includes(m.family)) && plain(m)).map(m => m.target + '|' + (m.family === '재범' ? '재범/' + m.topic : m.family)));
+    const by = Array.from({ length: people }, () => []), rows = new Set();
     for (const m of list.slice().sort((x, y) => rank(y) - rank(x) || x.rows[0] - y.rows[0])) {
       if ((MIN[m.family] && +String(m.degree || 0).replace(/,/g, '') < MIN[m.family]) || !plain(m)) continue;
       const mine = by[m.target]; if (!mine || mine.length >= LIMIT || mine.filter(x => x.family === m.family).length >= (TURN.has(m.family) ? 3 : PER_FAMILY) || mine.some(x => x.group === m.group) || m.rows.some(r => rows.has(r))) continue;
-      if (COUNT.has(m.family) && mine.filter(x => COUNT.has(x.family)).length >= 2) continue; if ((FILL.has(m.family) || within(m) < .2) && mine.length >= 1) continue; if (longer.has(m.target + '|' + (SUPER[m.family] || (m.family === '들킴' ? '재범/' + m.topic : '')))) continue; if (m.family === '모음' && mine.some(x => x.family === '모음')) continue;
+      if (COUNT.has(m.family) && mine.filter(x => COUNT.has(x.family)).length >= 2) continue; if ((FILL.has(m.family) || within(m) < .2) && mine.length >= 1) continue; if (m.family === '모음' && mine.some(x => x.family === '모음')) continue;
       mine.push(m); for (const r of m.rows) rows.add(r);
     }
     return by;
