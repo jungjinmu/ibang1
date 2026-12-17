@@ -30,7 +30,7 @@
     ['렌즈', r => { const s = pick(r, [[40, 40], [70, 20]]); return `M20 250Q${s[0]} ${s[1]} 296 20Q${W - s[0]} ${H - s[1]} 20 250Z`; }],
     ['톱니', r => { const n = pick(r, [3, 4]), w = (W - 2 * T) / n, lo = pick(r, [112, 132]); let d = `M${T} ${B}V${lo}`; for (let k = 0; k < n; k++) d += `L${T + w * (k + 1)} 36V${lo}`; return d.replace(/V\d+$/, '') + `V${B}Z`; }]
   ];
-  /* 부드러운 모양(Arc 카드 참고): 잎 · 물결 모서리 · 물결 아래 · 물결 양 모서리 · 물결 띠 · 우표 · 다리 · 원. 색은 여러 겹 번진 색(메쉬) */
+  /* 부드러운 모양(Arc 카드 참고): 잎 · 물결 모서리 · 물결 아래 · 물결 양 모서리 · 물결 띠 · 다리 · 원. 색은 여러 겹 번진 색(메쉬) */
   /* 모서리마다 반지름이 다른 사각형: [왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래] */
   const rrect = (x, y, w, h, [a, b, c, d]) => `M${x + a} ${y}H${x + w - b}${b ? `A${b} ${b} 0 0 1 ${x + w} ${y + b}` : ''}V${y + h - c}${c ? `A${c} ${c} 0 0 1 ${x + w - c} ${y + h}` : ''}H${x + d}${d ? `A${d} ${d} 0 0 1 ${x} ${y + h - d}` : ''}V${y + a}${a ? `A${a} ${a} 0 0 1 ${x + a} ${y}` : ''}Z`;
   /* 물결 모서리: 위 가장자리 x0에서 오른쪽 가장자리 y1까지 대각선을 따라 반원을 번갈아(안 · 밖) 이어 붙임 */
@@ -46,12 +46,11 @@
     for (let k = 0; k < n; k++) d += `A${rad} ${rad} 0 0 ${(k + flip) % 2 ? 0 : 1} ${(x1 + dx * (k + 1)).toFixed(1)} ${(y1 + dy * (k + 1)).toFixed(1)}`;
     return d;
   }
-  /* 물결 모양들: 아래 가장자리 · 양쪽 모서리 · 위아래 물결 띠 · 우표(네 변 모두) */
+  /* 물결 모양들: 아래 가장자리 · 양쪽 모서리 · 위아래 물결 띠 */
   const WAVES = [
     ['물결 아래', r => { const y = pick(r, [188, 204]), n = pick(r, [4, 5, 6]); return `M0 0H${W}V${y}` + waveTo(W, y, 0, y, n) + 'Z'; }],
     ['물결 양 모서리', r => { const x0 = pick(r, [140, 160]), y1 = pick(r, [104, 120]), n = pick(r, [3, 4]); return `M0 0H${x0}` + waveTo(x0, 0, W, y1, n) + `V${H}H${W - x0}` + waveTo(W - x0, H, 0, H - y1, n) + 'Z'; }],
     ['물결 띠', r => { const t = pick(r, [56, 70]), b = pick(r, [204, 214]), n = pick(r, [4, 5]); return `M0 ${t}` + waveTo(0, t, W, t, n) + `V${b}` + waveTo(W, b, 0, b, n, n % 2) + 'Z'; }],
-    ['우표', r => { const m = 16, nx = pick(r, [8, 10]), ny = pick(r, [6, 8]); return `M${m} ${m}` + waveTo(m, m, W - m, m, nx) + waveTo(W - m, m, W - m, H - m, ny, nx % 2) + waveTo(W - m, H - m, m, H - m, nx, (nx + ny) % 2) + waveTo(m, H - m, m, m, ny, ny % 2) + 'Z'; }]
   ];
   const SOFT = [
     ['잎', r => { const R = pick(r, [150, 170]); return pick(r, [0, 1]) ? rrect(T, T, W - 2 * T, B - T, [R, 6, R, 6]) : rrect(T, T, W - 2 * T, B - T, [6, R, 6, R]); }],
