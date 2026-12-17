@@ -4,7 +4,7 @@
   'use strict';
   const node = typeof module !== 'undefined' && module.exports, T = node ? require('./gather-text') : root.GatherText;
   const DAY = 1440, EMPTY = /^[ㅋㅎㅠㅜㅇㄴㅂㅅ.?!~^@;,\s]+$/u, QUIET = 360;
-  const FEEL = [['더위', /덥|더워|더울/u], ['추위', /춥|추워/u], ['슬픔', /슬프|슬퍼|울고 ?싶|서럽|눈물/u], ['분노', /화가 ?난|화난|화나|빡[치쳐친]|열받|짜증/u], ['공포', /무섭|무서워|무섲|두렵|쫄/u], ['졸음', /졸리|졸려|피곤/u], ['배고픔', /배고/u], ['기쁨', /좋다|행복|신난|신나|재밌다|재밋다|즐겁/u], ['절망', /망했|살려|죽겠|끝났다|조졌/u], ['지루함', /심심|귀찮/u], ['외로움', /외롭|외로워/u], ['감동', /감동|고마워|사랑해/u]];
+  const FEEL = [['더위', /덥|더워|더울/u], ['추위', /춥|추워/u], ['슬픔', /슬프|슬퍼|울고 ?싶|서럽|눈물/u], ['분노', /화가 ?난|화난|화나|빡[치쳐친]|열받|짜증/u], ['공포', /무섭|무서워|무섲|두렵|쫄/u], ['졸음', /졸리|졸려|피곤/u], ['배고픔', /배고/u], ['기쁨', /좋다|행복|신난|신나|재밌다|재밋다|즐겁/u], ['절망', /망했|살려|죽겠|끝났다|조졌/u], ['지루함', /심심|귀찮/u], ['외로움', /외롭|외로워/u], ];
   const ME = '^(?:(?:나|난|저|전|걍|그냥|음|음걍|아|하|오늘|오늘은|내일|그럼|진짜|아니|이번엔|ㅅㅂ)[은는도]? ?)*', X = t => new RegExp(t, 'u');
   const NO_A = X(ME + '(?:안|못) ?(?:간다|가[ㅋㅎ~.!ㅠㅜ]*$|갈래|갈게|갈란다|갈 ?거|감[ㅋㅎ~.!ㅠㅜ]*$|갈듯|가겠)|' + ME + '(?:안 ?가고 ?싶|가기 ?싫)');
   const GO_A = /(?<![안못] ?)(?:갈게[요용염ㅋㅎ~.!]*$|간다[ㅋㅎ~.!]*$|갈래[ㅋㅎ~.!]*$|가야지|가야겠|가는 ?중|출발했|출발함|지금 ?출발)/u;
@@ -119,7 +119,7 @@
     /* 협상: 2분 늦는다 → 5분..? */
     for (const [a, I] of mine) { let got = null; const H = [];
       for (const i of I) { const s = M[i].x, m = s.length <= 30 && MIN.exec(s); if (m && ok(i) && !/대[;요ㅋ.~]*$|엄마|아빠|누나|분에|분 ?(?:도착|출발|기차|버스|차|꺼|부터|까지|시작|영상|짜리)|시간|시 /u.test(s)) H.push([i, +m[1], LATE.test(s), s.length]); }
-      for (let k = 0; k < H.length; k++) { const [i, v0, l0] = H[k]; if (!l0 || v0 < 1 || v0 > 60 || /전에|전 |지났|됐|컵라면|몇/u.test(M[i].x)) continue; const R = [H[k]]; for (let z = k + 1; z < H.length && G(i, H[z][0]) <= 150; z++) { const [j, v, l, len] = H[z]; if (v > R[R.length - 1][1] && v <= 180 && (l || /^(?:아니|한|아|음|그럼|아마)? ?\d{1,3} ?분[.\s?!~ㅋㅎㅠㅜ정도쯤만뒤요]*$/u.test(M[j].x)) && !/전에|전 /u.test(M[j].x)) R.push(H[z]); } if (R.length < 2) continue; const v = R.length * 2 + Math.log2(R[R.length - 1][1] / v0); if (!got || v > got.v) got = { R, v }; }
+      for (let k = 0; k < H.length; k++) { const [i, v0, l0] = H[k]; if (!l0 || v0 < 1 || v0 > 60 || /전에|전 |지났|됐|컵라면|몇/u.test(M[i].x)) continue; const R = [H[k]]; for (let z = k + 1; z < H.length && G(i, H[z][0]) <= 150; z++) { const [j, v, l, len] = H[z]; if (v > R[R.length - 1][1] && v <= 180 && (l || /^(?:아니|한|아|음|그럼|아마)? ?\d{1,3} ?분[.\s?!~ㅋㅎㅠㅜ정도쯤만뒤요]*$/u.test(M[j].x)) && !/전에|전 /u.test(M[j].x)) R.push(H[z]); } if (R.length < 2) continue; if (new Set(R.map(r => M[r[0]].x)).size < R.length) continue; const v = R.length * 2 + Math.log2(R[R.length - 1][1] / v0); if (!got || v > got.v) got = { R, v }; }
       if (!got) continue; const R = got.R.slice(0, 5), P = R.map(r => r[0]), v0 = R[0][1], v1 = R[R.length - 1][1];
       put({ family: '협상', degree: v1 - v0, vars: { a: v0, b: v1, n: R.length }, f: { n: R.length }, say: { span: lasts(P[0], P[P.length - 1]), diff: v1 - v0 }, stats: [['최초 견적', v0 + '분'], ['최종 견적', v1 + '분'], ['수정 횟수', (R.length - 1) + '번']],
         viz: { t: 'bars', v: R.map(r => r[1]), l: R.map(r => clock(M[r[0]].m)), u: '분', kpi: [['최초 견적', v0 + '분'], ['최종 견적', v1 + '분'], ['늘어난 시간', (v1 - v0) + '분']], note: '처음 말한 시간의 ' + (Math.round(v1 / v0 * 10) / 10) + '배가 되었다.' } }, a, P, .72, { joined: true }); }
@@ -144,7 +144,7 @@
 
     /* 집착: 흔하지 않은 낱말 하나를 자꾸 꺼냄 */
     { const use = new Map(), nameSet = chat.people.map(String);
-      for (let i = 0; i < N; i++) { if ((i & 4095) === 0 && late()) return out; const s = M[i].x; if (s.length > 80 || /https?:|정산/u.test(s)) continue; const ws = new Set(); for (const w of s.match(/[가-힣]{3,8}/gu) || []) { const k = w.replace(PART, ''); if (k.length < 3 || /(?:형|누나|언니|오빠|선배|햄|님|씨|쌤|때|애|놈|들|여|라|학부|학과)$/u.test(k) || (k.length === 3 && SURNAME.test(k)) || k.length > 6 || COMMON.has(k) || COMMON.has(w) || VERB.test(k)) continue; ws.add(k); } for (const k of ws) { if (!use.has(k)) use.set(k, new Map()); const u = use.get(k), a = M[i].a; if (!u.has(a)) u.set(a, []); u.get(a).push(i); } }
+      for (let i = 0; i < N; i++) { if ((i & 4095) === 0 && late()) return out; const s = M[i].x; if (s.length > 80 || /https?:|정산/u.test(s)) continue; const ws = new Set(); for (const w of s.match(/[가-힣]{3,8}/gu) || []) { const k = w.replace(PART, ''); if (k.length < 3 || /웃김|웃기|시발|씨발|ㅅㅂ|[실시]$|[가-힣]가$|올라|내려/u.test(k) || /(?:형|누나|언니|오빠|선배|햄|님|씨|쌤|때|애|놈|들|여|라|학부|학과)$/u.test(k) || (k.length === 3 && SURNAME.test(k)) || k.length > 6 || COMMON.has(k) || COMMON.has(w) || VERB.test(k)) continue; ws.add(k); } for (const k of ws) { if (!use.has(k)) use.set(k, new Map()); const u = use.get(k), a = M[i].a; if (!u.has(a)) u.set(a, []); u.get(a).push(i); } }
       const cand = []; let tries = N > 30000 ? 400 : 0; for (const [w, u] of use) { if ([...u.values()].every(l => l.length < 3)) continue; if (u.size * 3 < 60 && tries < 400) { tries++; u.clear(); for (let i = 0; i < N; i++) if (M[i].x.length <= 80 && M[i].x.includes(w)) { if (!u.has(M[i].a)) u.set(M[i].a, []); u.get(M[i].a).push(i); } } const [a, I] = [...u].sort((p, q) => q[1].length - p[1].length)[0], n = I.length; if (n < 5 || counts.get(a) < 20) continue; const all = [...u.values()].reduce((s, l) => s + l.length, 0); if (n / all < .4 || hush(I[0]) || nameSet.some(p => p.includes(w) || w.includes(p) || (p.length > 2 && w.includes(p.slice(-2))))) continue; const lift = (n / counts.get(a)) / ((all - n + .5) / Math.max(1, N - counts.get(a))), dc = new Set(I.map(dayOf)).size; if (lift < 1.5 || dc < 2) continue; cand.push({ w, a, I, n, all, dc, v: Math.log2(n) * Math.min(3, Math.log2(lift + 1)) * (1 + Math.min(1, dc / 6)) }); }
       const took = new Set(); if (!small) for (const c of cand.sort((p, q) => q.v - p.v || (p.w < q.w ? -1 : 1))) { if (took.has(c.a)) continue; const P = pickQ(c.I, 5, 5); if (P.length < 3) continue; took.add(c.a); const { I, n, all } = c, rest = all - n;
         put({ family: '집착', degree: n, vars: { n: num(n), first: dateLabel(M[I[0]].m), last: dateLabel(M[I[n - 1]].m) }, cite: { W: '‘' + c.w + '’' }, f: { n, rest, k: c.dc }, say: { all: num(all), rest: num(rest), k: c.dc }, stats: [['본인', n + '번'], ['나머지 전원', rest + '번'], ['나온 날', c.dc + '일']],
@@ -184,7 +184,18 @@
       if (!got || got.v < .3) continue; const { i, j, g } = got, after = []; for (let z = j + 1; z < N && G(j, z) <= 3 && after.length < 2; z++) if (M[z].a === a && ok(z) && !EMPTY.test(M[z].x) && M[z].x.length >= 3 && M[z].x.length <= 20) after.push(z);
       const idx = [i, j, ...after], v = bin(i, j, 24).v; put({ family: '현실', degree: g, vars: { gap: span(g) }, cite: { Q1: inline(i), Q2: inline(j) }, f: { g }, say: { h1: sayHour(M[i].t), first: dateLabel(M[i].m) }, stats: [['예상', dateLabel(M[i].m)], ['현실', dateLabel(M[j].m)], ['간격', span(g)]],
         viz: { t: 'two', g: span(g), v, kpi: [['버틴 시간', longSpan(g)], ['그 사이 메시지', num(j - i - 1) + '개'], ['무너진 시각', clock(M[j].m)]], note: '예상은 ' + sayHour(M[i].t) + ', 현실은 ' + sayHour(M[j].t) + '에 접수되었다.', a: g < DAY ? clock(M[i].m) : dateLabel(M[i].m), b: g < DAY ? clock(M[j].m) : dateLabel(M[j].m) } }, a, idx, .45 + got.v * .4, { roles: ['setup', ...idx.slice(1, -1).map(() => 'reply'), 'payoff'] }); }
-    return out;
+    /* Claude가 실제 방 158개에서 뽑은 카드 292장을 판정한 결과(웃김 비율)로 종류마다 점수와 최소 조건을 맞춤.
+       일정 0% · 현실 19%(오작동 62%) · 종결 6% · 재개 12%는 내지 않음. 모음은 10번 미만이면 10%, 30번 이상이면 47% */
+    const PRIOR = { 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
+    return out.filter(o => {
+      if (/^(?:일정|현실|종결|재개)$/.test(o.family)) return false;
+      const n = +String(o.degree || 0).replace(/,/g, '');
+      if (o.family === '모음') { if (n < 10) return false; o.score = Math.min(.66, .22 + .3 * Math.min(1, (n - 10) / 50) + (o.score - .5) * .3); return true; }
+      if (o.family === '호명' && n < 30) return false;
+      if (o.family === '취침' && n < 20) return false;
+      if (PRIOR[o.family] != null) o.score = PRIOR[o.family] + Math.max(-.08, Math.min(.08, (o.score - .6) * .4));
+      return true;
+    });
   }
   const api = { find, text: T };
   if (node) module.exports = api; else root.Gather = api;
