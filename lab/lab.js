@@ -431,7 +431,7 @@
     return SHAPE(shape,fill,false);
   }
   /* 반사 성질: 그림 칸은 유광(빛 점 · 띠가 기울기를 따라감), 아래쪽 로고 · 번호는 홀로그램 포일(기울이면 색이 돎), 종이는 무광.
-     카드 HTML(IB.ticket)을 받아 실험실에서만 덧씌움. 네온 카드는 그림에 빛 번짐 */
+     카드 HTML(IB.ticket)을 받아 실험실에서만 덧씌움 */
   let FXN=0;
   /* 유광 층은 그림 모양대로만: 그림 SVG를 그대로 마스크로 써서 종이 부분엔 빛이 안 닿게 */
   const dataUrl=svg=>"url('data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+"')";
@@ -458,7 +458,7 @@
   function fx(html,o){
     const f=o&&o.labFx; if(!f)return html;
     const id='labfoil'+(FXN++), cls=' lab-fx lab-'+f.kind;
-    html=html.replace(/(class="tkx tk-card)([^"]*")([^>]*?style=")/,'$1'+cls+'$2$3--glow:'+(f.glow||'transparent')+';--hue0:'+(f.hue||0)+';');
+    html=html.replace(/(class="tkx tk-card)([^"]*")([^>]*?style=")/,'$1'+cls+'$2$3--hue0:'+(f.hue||0)+';');
     html=gloss(html);
     const at=html.indexOf('<div class="tc-foot');
     if(at<0)return html;
@@ -483,7 +483,7 @@
     const look={finish:design.name,bg:design.bg,ink:design.ink,paper:design.bg,serial:30000+fnv(st.seed+i)%9999};
     const o={type:spec.type,issuer,issuerName:nameOf(issuer),titleFirst:true,foot2:true,title:spec.name,
       name:pick(r,NAMES),rid:spec.id,look,art:design.art,artBg:design.bg,print:null,
-      paper:{bg:design.bg,ink:design.ink},edge:ticket?edgeIx:0,labFx:{kind:design.kind,glow:design.glow,hue:design.hue}};
+      paper:{bg:design.bg,ink:design.ink},edge:ticket?edgeIx:0,labFx:{kind:design.kind,hue:design.hue}};
     return {o,spec,fin:{name:design.name},fam:design.type,paperName:design.name,
       notes:[design.label+' · '+design.name],edgeName:ticket?IB._edgeNames()[edgeIx-1]:'단순'};
   }

@@ -1,7 +1,7 @@
 /* 색 고르기: 메인 색(색상각 하나)을 무작위로 뽑고, OKLCH 공간에서 수학적으로 팔레트를 만듦.
    - 밝기(L)와 '그 밝기 · 색상에서 낼 수 있는 가장 진한 채도' 대비 비율로 정해서, 어떤 색상이든 같은 정도로 선명함
-   - 배색: 유사색 · 보색 · 분할보색 · 단색 · 삼각
-   - 종이: 밝은 종이 / 어두운 종이 / 네온(거의 검은 종이 + 형광색 + 빛 번짐)
+   - 그림은 한 색의 어두운 → 밝은 단계(색상 흐름 최대 80°)
+   - 종이: 밝은 종이 / 어두운 종이 / 네온(거의 검은 종이 + 형광색). 빛 번짐 없음
    - 글자색은 종이와 대비가 6:1 이상이 될 때까지 밝기를 밀어냄
    결과는 예전 고정 팔레트와 같은 모양 [이름, 종이, 글자, a, b, c] (a → b → c 가 그림 그라데이션) */
 (function (root) {
@@ -53,41 +53,29 @@
   }
   const HUE_KO = [[15, '분홍'], [45, '빨강'], [75, '주황'], [115, '노랑'], [135, '연두'], [165, '초록'], [200, '청록'], [240, '하늘'], [280, '파랑'], [310, '보라'], [340, '자주'], [360, '분홍']];
   const hueName = h => { h = wrap(h); for (const [end, n] of HUE_KO) if (h < end) return n; return '분홍'; };
-  /* 배색: 메인 색상에서 a · b · c 색상각을 어떻게 벌릴지 */
-  const SCHEMES = [
-    ['유사색', h => [h - 32, h, h + 32]],
-    ['유사색', h => [h + 28, h, h - 28]],
-    ['보색', h => [h, h, h + 180]],
-    ['분할보색', h => [h + 150, h, h - 150]],
-    ['단색', h => [h, h, h]],
-    ['삼각', h => [h + 120, h, h - 120]]
-  ];
-  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  /* 그림은 한 색의 어두운 → 밝은 단계. 색상은 많아야 80°까지만 흐름(대부분 20° 이하 = 거의 한 색).
+     a 밝은 쪽 · b 가운데 · c 어두운 쪽. 종이도 같은 색상에서 */
   /* kind: 'light' | 'dark' | 'neon' */
   function palette(r, kind) {
-    const h = r() * 360, [scheme, spread] = pick(r, SCHEMES), [ha, hb, hc] = spread(h), jitter = () => (r() - 0.5) * 0.06;
-    let bg, ink, a, b, c, glow = null, label;
+    const h = r() * 360, span = r() < 0.6 ? r() * 20 : 20 + r() * 60, dir = r() < 0.5 ? -1 : 1, jitter = () => (r() - 0.5) * 0.06;
+    const ha = h + dir * span / 2, hc = h - dir * span / 2;
+    let bg, ink, a, b, c, label = hueName(h) + (span > 30 && hueName(ha) !== hueName(hc) ? ' (' + hueName(hc) + '→' + hueName(ha) + ')' : '');
     if (kind === 'neon') {
-      const pair = r() < 0.5;               /* 형광 두 색(분홍 + 청록 같은 보색) 또는 이웃 세 색 */
-      const hs = pair ? [h, h, h + 180] : [h - 40, h, h + 45];
-      bg = col(0.15 + jitter() * 0.5, 0.35, h + 180 * (r() < 0.3));
-      a = neon(hs[0], 0.08); b = neon(hs[1]); c = neon(hs[2], -0.02);
-      ink = inkFor(bg, 0.93, 0.55, h, true); glow = b;
-      label = hueName(h) + ' 네온' + (pair ? ' · 보색' : '');
+      bg = col(0.15 + jitter() * 0.5, 0.35, h);
+      a = neon(ha, 0.08); b = neon(h); c = col(clamp(peak(hc) - 0.12, 0.5, 0.8), 1, hc);
+      ink = inkFor(bg, 0.93, 0.55, h, true); label += ' 네온';
     } else if (kind === 'dark') {
-      bg = col(0.22 + jitter(), 0.42, hb + (r() < 0.25 ? 180 : 0));
-      a = lightA(ha, jitter()); b = midB(hb, jitter() + 0.04); c = deepC(hc, jitter() + 0.06);
-      ink = inkFor(bg, 0.94, 0.25, h, true);
-      label = hueName(h) + ' 밤 · ' + scheme;
+      bg = col(0.22 + jitter(), 0.42, h);
+      a = lightA(ha, jitter()); b = midB(h, jitter() + 0.04); c = deepC(hc, jitter() + 0.06);
+      ink = inkFor(bg, 0.94, 0.25, h, true); label += ' 밤';
     } else {
       const tinted = r() < 0.3;             /* 30%는 색이 확실히 있는 종이 */
-      bg = col(tinted ? 0.92 + jitter() * 0.5 : 0.968, tinted ? 0.42 : 0.24, h + (r() < 0.35 ? 180 : 0));
-      a = lightA(ha, jitter()); b = midB(hb, jitter()); c = deepC(hc, jitter());
-      ink = inkFor(bg, 0.32, 0.85, hb, false);
-      label = hueName(h) + ' · ' + scheme + (tinted ? ' · 색종이' : '');
+      bg = col(tinted ? 0.92 + jitter() * 0.5 : 0.968, tinted ? 0.42 : 0.24, h);
+      a = lightA(ha, jitter()); b = midB(h, jitter()); c = deepC(hc, jitter());
+      ink = inkFor(bg, 0.32, 0.85, h, false); if (tinted) label += ' 색종이';
     }
-    const p = [label, bg, ink, a, b, c];
-    p.kind = kind; p.hue = Math.round(wrap(h)); p.glow = glow;
+    const p = [label + ' · ' + Math.round(span) + '°', bg, ink, a, b, c];
+    p.kind = kind; p.hue = Math.round(wrap(h));
     return p;
   }
   root.LabColour = { palette, col, neon, peak, contrast, maxChroma };
