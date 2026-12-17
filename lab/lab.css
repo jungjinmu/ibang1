@@ -112,9 +112,7 @@ body.lab-noscroll{overflow:hidden}
   background-image:var(--lab-grain),var(--lab-dither);background-size:128px 128px,3px 3px;image-rendering:pixelated;
   mix-blend-mode:soft-light;opacity:.5}
 /* 질감 종류 (카드에 lab-tex-*). 디더 그라데이션은 그림 자체를 다시 그리므로 덮개는 그레인만 옅게 */
-.lab-tex-grain .lab-grain,.lab-tex-bit .lab-grain{background-image:var(--lab-grain);background-size:128px 128px}
-.lab-tex-bit .lab-grain{opacity:.25}
+.lab-tex-grain .lab-grain,.lab-tex-bit .lab-grain,.lab-tex-halftone .lab-grain,.lab-tex-scan .lab-grain{background-image:var(--lab-grain);background-size:128px 128px}
+.lab-tex-bit .lab-grain,.lab-tex-halftone .lab-grain,.lab-tex-scan .lab-grain{opacity:.25}
 .lab-tex-plain .lab-grain{display:none}
-.lab-tex-halftone .lab-grain{background-image:radial-gradient(circle,#000 0 34%,transparent 38%),var(--lab-grain);background-size:3.5px 3.5px,128px 128px;mix-blend-mode:overlay;opacity:.45}
-.lab-tex-scan .lab-grain{background-image:repeating-linear-gradient(0deg,#000 0 1.5px,transparent 1.5px 4px),var(--lab-grain);background-size:auto,128px 128px;mix-blend-mode:overlay;opacity:.5}
-.tc-gen>img.lab-raster{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated}
+.tc-gen>img.lab-raster{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}
