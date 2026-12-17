@@ -46,9 +46,9 @@
   function luminance(x) { const n = parseInt(x.slice(1), 16); return 0.2126 * unlin((n >> 16) / 255) + 0.7152 * unlin(((n >> 8) & 255) / 255) + 0.0722 * unlin((n & 255) / 255); }
   function contrast(x, y) { const a = luminance(x), b = luminance(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
   /* 종이와 대비가 모자라면 글자 밝기를 종이 반대쪽으로 밀어냄 */
-  function inkFor(bg, L, k, h, dark) {
+  function inkFor(bg, L, k, h, dark, need = 6) {
     let ink = col(L, k, h);
-    for (let i = 0; i < 20 && contrast(ink, bg) < 6; i++) { L += dark ? 0.02 : -0.02; ink = col(Math.min(0.99, Math.max(0.12, L)), k, h); }
+    for (let i = 0; i < 20 && contrast(ink, bg) < need; i++) { L += dark ? 0.02 : -0.02; ink = col(Math.min(0.99, Math.max(0.12, L)), k, h); }
     return ink;
   }
   const HUE_KO = [[15, '분홍'], [45, '빨강'], [75, '주황'], [115, '노랑'], [135, '연두'], [165, '초록'], [200, '청록'], [240, '하늘'], [280, '파랑'], [310, '보라'], [340, '자주'], [360, '분홍']];
@@ -78,5 +78,26 @@
     p.kind = kind; p.hue = Math.round(wrap(h));
     return p;
   }
-  root.LabColour = { palette, col, neon, peak, contrast, maxChroma };
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  /* Arc 카드 참고 팔레트: 크림 · 흰 종이 위에 진한 한 색 글자, 그림은 두세 색이 번진 메쉬.
+     [이름, 종이, 글자, 밝은 a, 바탕 b, 깊은 c, 덤 e] */
+  const ARC = [
+    ['노을', '#FFFCEB', '#D9261C', '#EE9A7E', '#CB4D12', '#B8380C', '#D98A2E'],
+    ['석양', '#FFFCEB', '#6B2C8B', '#F7B733', '#E36F42', '#C8226F', '#F4AC1A'],
+    ['민트', '#FFFCEF', '#0F8F72', '#E3ECE9', '#8ECCC7', '#2FAF8F', '#C9E4DD'],
+    ['마법사', '#FFFCF0', '#B8189E', '#41A68E', '#376F96', '#772295', '#3FA08F'],
+    ['라벤더 구슬', '#FFFFFF', '#4A2FA0', '#F1EEFC', '#B49CF0', '#9E65E8', '#EB70E2'],
+    ['박하 구슬', '#FFFFFF', '#1F6B78', '#F6F4FF', '#C3F5F7', '#D6C8F5', '#A8EFE2'],
+    ['하늘 구슬', '#FFFFFF', '#2A4F96', '#FAFCFF', '#C6CFFC', '#7DB6F0', '#E3DDFB'],
+    ['분홍 구슬', '#FFFFFF', '#A8324F', '#FDEEF1', '#F3A6B5', '#E26F89', '#F8C9D3']
+  ];
+  /* 60%는 위 목록, 40%는 같은 방식으로 만듦: 메인 색상 + 30~70° 옆 색상, 크림 종이, 진한 메인 색 글자 */
+  function arc(r) {
+    if (r() < 0.6) { const q = pick(r, ARC), p = q.slice(0, 6); p.extra = q[6]; p.kind = 'light'; p.hue = 0; return p; }
+    const h = r() * 360, h2 = h + (r() < 0.5 ? -1 : 1) * (25 + r() * 25), bg = '#FFFCEB', soft = (L, k, hh) => col(clamp(peak(hh) + L, 0.45, 0.93), k, hh);
+    const p = [hueName(h) + ' · ' + hueName(h2) + ' 번짐', bg, inkFor(bg, 0.5, 1, h, false, 4.5), soft(0.12, 0.5, h2), soft(-0.04, 0.7, h), soft(-0.14, 0.8, h)];
+    p.extra = soft(0, 0.6, h2); p.kind = 'light'; p.hue = Math.round(wrap(h));
+    return p;
+  }
+  root.LabColour = { arc, palette, col, neon, peak, contrast, maxChroma };
 })(globalThis);

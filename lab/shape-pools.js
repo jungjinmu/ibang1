@@ -30,7 +30,35 @@
     ['렌즈', r => { const s = pick(r, [[40, 40], [70, 20]]); return `M20 250Q${s[0]} ${s[1]} 296 20Q${W - s[0]} ${H - s[1]} 20 250Z`; }],
     ['톱니', r => { const n = pick(r, [3, 4]), w = (W - 2 * T) / n, lo = pick(r, [112, 132]); let d = `M${T} ${B}V${lo}`; for (let k = 0; k < n; k++) d += `L${T + w * (k + 1)} 36V${lo}`; return d.replace(/V\d+$/, '') + `V${B}Z`; }]
   ];
+  /* 부드러운 모양(Arc 카드 참고): 잎 · 물결 모서리 · 다리 · 원. 색은 여러 겹 번진 색(메쉬) */
+  /* 모서리마다 반지름이 다른 사각형: [왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래] */
+  const rrect = (x, y, w, h, [a, b, c, d]) => `M${x + a} ${y}H${x + w - b}${b ? `A${b} ${b} 0 0 1 ${x + w} ${y + b}` : ''}V${y + h - c}${c ? `A${c} ${c} 0 0 1 ${x + w - c} ${y + h}` : ''}H${x + d}${d ? `A${d} ${d} 0 0 1 ${x} ${y + h - d}` : ''}V${y + a}${a ? `A${a} ${a} 0 0 1 ${x + a} ${y}` : ''}Z`;
+  /* 물결 모서리: 위 가장자리 x0에서 오른쪽 가장자리 y1까지 대각선을 따라 반원을 번갈아(안 · 밖) 이어 붙임 */
+  function wavyCorner(x0, y1, n) {
+    let d = `M8 0H${x0}`;
+    const dx = (W - x0) / n, dy = y1 / n, rad = Math.hypot(dx, dy) / 2;
+    for (let k = 0; k < n; k++) d += `A${rad.toFixed(1)} ${rad.toFixed(1)} 0 0 ${k % 2 ? 0 : 1} ${(x0 + dx * (k + 1)).toFixed(1)} ${(dy * (k + 1)).toFixed(1)}`;
+    return d + `V${H}H0V8A8 8 0 0 1 8 0Z`;
+  }
+  const SOFT = [
+    ['잎', r => { const R = pick(r, [150, 170]); return pick(r, [0, 1]) ? rrect(T, T, W - 2 * T, B - T, [R, 6, R, 6]) : rrect(T, T, W - 2 * T, B - T, [6, R, 6, R]); }],
+    ['물결 모서리', r => wavyCorner(pick(r, [128, 150]), pick(r, [200, 222]), pick(r, [4, 5]))],
+    ['다리', r => { const y = pick(r, [120, 134]), t = pick(r, [30, 38]), bend = pick(r, [44, 56]); return `M0 0H${W}V${y}Q${CX} ${y - bend} 0 ${y}Z` + `M0 ${y + t}Q${CX} ${y + t - bend} ${W} ${y + t}V${H}H0Z`; }],
+    ['원', r => { const rad = pick(r, [118, 126]); return `M${CX - rad} 135A${rad} ${rad} 0 1 0 ${CX + rad} 135A${rad} ${rad} 0 1 0 ${CX - rad} 135Z`; }]
+  ];
+  /* 메쉬: 바탕 한 색 위에 큰 원형 번짐 세 개(밝은 색 · 깊은 색 · 덤 색)를 겹침 */
+  function mesh(r, k, colors) {
+    const [a, b, c, e = a] = colors, spots = [[a, 0.7], [c, 0.75], [e, 0.5]].map(([col, rad]) => [col, Math.round(r() * 100), Math.round(r() * 100), rad]);
+    return { defs: spots.map(([col, x, y, rad], j) => `<radialGradient id="${k}m${j}" cx="${x}%" cy="${y}%" r="${rad * 100}%"><stop stop-color="${col}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`).join(''),
+      fill: `<rect width="${W}" height="${H}" fill="${b}"/>` + spots.map((_, j) => `<rect width="${W}" height="${H}" fill="url(#${k}m${j})"/>`).join('') };
+  }
   function art(r, index, colors, kind) {
+    if (kind === 'soft') {
+      const [name, make] = pick(r, SOFT), d = make(r), flip = name !== '원' && r() < 0.5, k = kind + index, m = mesh(r, k, colors);
+      const svg = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true" data-pool="soft"><defs>${m.defs}<clipPath id="${k}c"><path clip-rule="evenodd" d="${d}"/></clipPath></defs>
+        <g ${flip ? `transform="translate(${W} 0) scale(-1 1)"` : ''}><g clip-path="url(#${k}c)">${m.fill}</g></g></svg>`;
+      return { svg, note: name + (flip ? ' · 좌우 반전' : '') };
+    }
     const pool = kind === 'mirror' ? MIRROR : SHARP, [name, make] = pick(r, pool), d = make(r);
     const flip = kind !== 'mirror' && r() < 0.5, [a, b, c] = colors, k = kind + index;
     const grad = kind === 'mirror' ? 'x1="0" y1="0" x2="0" y2="1"' : 'x1="0" y1="0" x2="1" y2="1"';
@@ -40,5 +68,5 @@
       <g ${flip ? `transform="translate(${W} 0) scale(-1 1)"` : ''}><rect width="${W}" height="${H}" fill="url(#${k}g)" clip-path="url(#${k}c)"/></g></svg>`;
     return { svg, note: name + (flip ? ' · 좌우 반전' : '') };
   }
-  root.ShapePools = { art, mirror: MIRROR.map(m => m[0]), sharp: SHARP.map(m => m[0]) };
+  root.ShapePools = { art, mirror: MIRROR.map(m => m[0]), sharp: SHARP.map(m => m[0]), soft: SOFT.map(m => m[0]) };
 })(globalThis);

@@ -418,7 +418,7 @@
   function normalizeMode(st) {
     if(st.mode==='5'){
       st.fam='';
-    }else if(!['point','mirror','sharp','asym','geometry'].includes(st.fam)){
+    }else if(!['point','mirror','sharp','soft','asym','geometry'].includes(st.fam)){
       st.fam='';
     }
     return st;
@@ -433,6 +433,21 @@
   /* 반사 성질: 그림 칸은 유광(빛 점 · 띠가 기울기를 따라감), 아래쪽 로고 · 번호는 홀로그램 포일(기울이면 색이 돎), 종이는 무광.
      카드 HTML(IB.ticket)을 받아 실험실에서만 덧씌움 */
   let FXN=0;
+  /* 필름 그레인 + 디더링 무늬: 캔버스로 한 번 만들어 CSS 변수로 (그림 모양대로만 덮임)
+     그레인 = 픽셀마다 밝기 무작위(부드러운 잡음), 디더 = 4×4 베이어 행렬 점(규칙적인 망점) */
+  (function(){
+    try{
+      const c=document.createElement('canvas'),x=c.getContext('2d'); c.width=c.height=128;
+      const g=x.createImageData(128,128); let s=7;
+      for(let p=0;p<g.data.length;p+=4){s=(s*16807)%2147483647;const v=128+(s%97)-48;g.data[p]=g.data[p+1]=g.data[p+2]=v;g.data[p+3]=255;}
+      x.putImageData(g,0,0); const grain=c.toDataURL();
+      const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]; c.width=c.height=4; const d=x.createImageData(4,4);
+      for(let k=0;k<16;k++){const v=BAYER[k]<8?0:255;d.data[k*4]=d.data[k*4+1]=d.data[k*4+2]=v;d.data[k*4+3]=255;}
+      x.putImageData(d,0,0);
+      document.documentElement.style.setProperty('--lab-grain',"url('"+grain+"')");
+      document.documentElement.style.setProperty('--lab-dither',"url('"+c.toDataURL()+"')");
+    }catch(e){}
+  })();
   /* 유광 층은 그림 모양대로만: 그림 SVG를 그대로 마스크로 써서 종이 부분엔 빛이 안 닿게 */
   const dataUrl=svg=>"url('data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+"')";
   function gloss(html){
@@ -453,7 +468,8 @@
     /* 그림 칸 div 끝(</div>) 바로 앞에 넣음: 첫 번째 tc-gen 열린 태그 뒤의 짝 닫힘을 찾음 */
     const open=html.indexOf('>',g)+1; let depth=1,i=open; const re2=/<div\b|<\/div>/g; re2.lastIndex=open; let m2;
     while((m2=re2.exec(html))){ depth+=m2[0]==='</div>'?-1:1; if(!depth){i=m2.index;break;} }
-    return html.slice(0,i)+'<i class="lab-gloss" aria-hidden="true" style="'+mask.replace(/"/g,'&quot;')+'"></i>'+html.slice(i);
+    const m=mask.replace(/"/g,'&quot;');
+    return html.slice(0,i)+'<i class="lab-grain" aria-hidden="true" style="'+m+'"></i><i class="lab-gloss" aria-hidden="true" style="'+m+'"></i>'+html.slice(i);
   }
   function fx(html,o){
     const f=o&&o.labFx; if(!f)return html;
@@ -523,7 +539,7 @@
   }
   /* ---------- 왼쪽: 인증서 고르기 (모양 묶음 · 종류 · 검색) ---------- */
   function side() {
-    famBox.innerHTML=st.mode==='5'?'':['','point','mirror','sharp','asym','geometry'].map(id=>
+    famBox.innerHTML=st.mode==='5'?'':['','point','mirror','sharp','soft','asym','geometry'].map(id=>
       '<button type="button" data-fam="'+id+'" aria-pressed="'+(st.fam===id)+'">'+(LabDesign.types[id]||'전체')+'</button>').join('');
     var q = (certQ.value || '').trim().toLowerCase(), html = '<button type="button" class="lab-ci lab-all" data-cert="" aria-pressed="' + (!st.cert && st.type === 'all' && !st.fam) + '">전체에서 무작위</button>';
     ['칭호', '표창장', '인증서', '고발서', '질병'].forEach(function (t) {

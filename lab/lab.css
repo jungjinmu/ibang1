@@ -107,3 +107,7 @@ body.lab-noscroll{overflow:hidden}
     hsl(calc(var(--hue0,0) + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) var(--fl)),
     hsl(calc(var(--hue0,0) + 80 + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) calc(var(--fl) + 14%)),
     hsl(calc(var(--hue0,0) + 170 + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) var(--fl)))}
+/* 필름 그레인 + 디더링: 그림 모양 안에서만. 디더는 3px 망점이 아주 옅게, 그레인은 오버레이로 */
+.lab-grain{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background-image:var(--lab-grain),var(--lab-dither);background-size:128px 128px,3px 3px;image-rendering:pixelated;
+  mix-blend-mode:soft-light;opacity:.5}

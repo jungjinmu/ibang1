@@ -1,7 +1,7 @@
 (function(){
   const legacyIcons = ['stairs','first','twins','grid','split','arch'];
 
-  const types={point:'점대칭',mirror:'좌우대칭',sharp:'날카로움',asym:'비대칭',geometry:'기하 도형',arches:'두더지 아치',icon:'기존 아이콘'};
+  const types={point:'점대칭',mirror:'좌우대칭',sharp:'날카로움',soft:'부드러움',asym:'비대칭',geometry:'기하 도형',arches:'두더지 아치',icon:'기존 아이콘'};
   const legacyIds=new Set([
     'R010','R011','R012','R013','R021','R022','R023','R024','R025','R026',
     'R036','R037','R042','R049','R050','R051','R061','R063','R075',
@@ -36,7 +36,7 @@
     if(slots[i])continue;
     const pair=Math.floor(candidate/2);
     const m=pair%7===0 ? -1 : math++%6;
-    slots[i]=m<0 ? 'geometry' : m===0 ? 'asym' : m===1 ? 'mirror' : m===4 ? 'sharp' : 'point';
+    slots[i]=m<0 ? 'geometry' : m===0 ? 'asym' : m===1 ? 'mirror' : m===2 ? 'soft' : m===4 ? 'sharp' : 'point';
     candidate++;
   }
   function design(state,i,spec,rng,legacyArtwork){
@@ -49,9 +49,9 @@
     /* 다섯 장마다 0번은 네온, 2번은 어두운 종이, 나머지는 밝은 종이. 색은 메인 색상 하나에서 수학적으로 (colour.js) */
     const slot=(i+offset)%5;
     random(); /* 예전 고정 팔레트 고르기에 쓰던 난수: 같은 시드의 모양이 그대로 나오게 */
-    const palette=LabColour.palette(rng(key+'|colour|'+i),slot===0?'neon':slot===2?'dark':'light');
+    const palette=type==='soft' ? LabColour.arc(rng(key+'|colour|'+i)) : LabColour.palette(rng(key+'|colour|'+i),slot===0?'neon':slot===2?'dark':'light');
     const [name,bg,ink,a,b,c]=palette;
-    const colors=[a,b,c];
+    const colors=[a,b,c].concat(palette.extra||[]);
     let art,label=types[type];
     const variant=Math.floor(rng(key+'|variant')()*100)+i;
     if(rule==='smile'){
@@ -68,7 +68,7 @@
     }else if(type==='arches'||type==='icon'){
       const icon=type==='arches' ? (i%2?'molesReverse':'moles') : legacyIcons[variant%legacyIcons.length];
       art=KeywordShapes.svg(icon,i,palette.slice(1)).svg;
-    }else if(type==='mirror'||type==='sharp'){
+    }else if(type==='mirror'||type==='sharp'||type==='soft'){
       const m=ShapePools.art(random,i,colors,type);
       art=m.svg; label+=' '+m.note;
     }else{
