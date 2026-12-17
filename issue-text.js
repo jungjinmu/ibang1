@@ -192,6 +192,7 @@
     취침: ['잘게 이후 {n}마디', '취침 선언 후 {n}회 발언', '{n}마디 연장전의'],
     주가: ['최고 {top}만원의', '{n}번 출렁인'],
     내로남불: ['{gap} 만에 돌변한', '{n}연타의'], 평정심: ['{gap} 버틴', '{gap} 만에 무너진'],
+    김칫국: ['{amt}짜리', '{gap} 만에 무산된'],
     협상: ['{a}분을 {b}분으로 만든', '{a}분 견적 {b}분 납품의'],
     감정: ['{span} 동안 {k}가지 마음의', '감정 {k}종 세트', '{span} 사계절의'],
     호명: ['{n}번 부른', '이름 {n}회 호출한', '호명 {n}회'],
@@ -210,7 +211,7 @@
       for (const list of coresFor(m).map(l => l.filter(x => proven(x, m)))) for (let i = 0; i < list.length; i++) { const word = list[((seed >>> 4) + i) % list.length], raw = word.replace(/^!/, ''); if (!ready(raw, v)) continue; const core = fill(raw, v), plain = raw !== word || /\{|\d/.test(raw);
         const opts = []; if (!plain && (seed >>> 13) % 3 === 0) for (let q = 0; q < quals.length; q++) { const ql = quals[(qa + q) % quals.length]; opts.push((/의$/.test(ql) ? '' : '올해의 ') + ql + ' ' + core); }
         opts.push('올해의 ' + core);
-        for (const name of opts) if (Array.from(name).length <= 24) out.push({ core: raw, name }); } }
+        for (const name of opts) if (Array.from(name).length <= (name === '올해의 ' + core ? 24 : 16)) out.push({ core: raw, name }); } } /* 수식어 붙은 이름은 16자까지: 웃음은 한 줄이 맡음 */
     coresFor(m).map(list => list.filter(x => proven(x, m))).forEach((list, k) => {
       const at = list.length ? (seed >>> (3 + k * 7)) % list.length : 0;
       for (let i = 0; i < list.length; i++) {
