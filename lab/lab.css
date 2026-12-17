@@ -103,8 +103,8 @@ body.lab-noscroll{overflow:hidden}
 .lab-fx .lf1{stop-color:color-mix(in oklab,var(--sv1),var(--glint) calc(var(--ta,0) * 70%))}
 .lab-fx .lf2{stop-color:color-mix(in oklab,var(--sv2),hsl(calc(var(--tu,.5) * 360 + var(--tv,.5) * 140 + 70) 85% 70%) calc(var(--ta,0) * 70%))}
 .lab-fx .lf3{stop-color:color-mix(in oklab,var(--sv3),hsl(calc(var(--tu,.5) * 360 + var(--tv,.5) * 140 + 150) 85% 58%) calc(var(--ta,0) * 70%))}
-/* 발급 번호: 은박 아님. 밝은 종이는 검정, 어두운 종이는 글자색. 숫자는 옛 숫자꼴 세리프(Cormorant), 제 · 호는 나눔명조 */
-.lab-fx .tc-foot .tk-mono{font-family:'Cormorant Garamond','Nanum Myeongjo',serif;font-weight:700;font-size:15px;letter-spacing:.06em;color:#141414}
+/* 발급 번호: 은박 아님. 밝은 종이는 검정, 어두운 종이는 글자색. 숫자는 Geist Mono(요즘 고정폭), 제 · 호는 Noto Sans KR */
+.lab-fx .tc-foot .tk-mono{font-family:'Geist Mono','Noto Sans KR',ui-monospace,monospace;font-weight:600;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums slashed-zero;color:#141414}
 .lab-fx.lab-dark .tc-foot .tk-mono,.lab-fx.lab-neon .tc-foot .tk-mono{color:var(--ink)}
 /* 필름 그레인 + 디더링: 그림 모양 안에서만. 디더는 3px 망점이 아주 옅게, 그레인은 오버레이로 */
 .lab-grain{position:absolute;inset:0;z-index:1;pointer-events:none;
