@@ -295,9 +295,10 @@
     let id = 200;
     // 점수 높은 장부터 이름을 먼저 고름
     const order = chosen.flatMap((l, p) => l.map((m, k) => ({ m, p, k }))).sort((x, y) => x.k - y.k || y.m.score - x.m.score);
-    /* 올해의: 방에서 그 종류 1등(들킴은 가장 빨리 뒤집힌 사람)이면서, 방 전체 카드의 4분의 1까지만 */
+    /* 올해의: 방에서 그 종류 1등(들킴은 가장 빨리 뒤집힌 사람)은 항상, 나머지는 4장 중 3장꼴 (Hans 요청: 대부분 올해의) */
     const crown = new Set(), best = new Map(); for (const { m } of order) { const b = best.get(m.family), v = m.family === '들킴' ? -m.degree : m.degree; if (!b || v > b[1]) best.set(m.family, [m, v]); }
-    if (new Set(order.map(o => o.p)).size > 1) [...best.values()].map(([m]) => m).sort((x, y) => TEXT.fnv(fp + x.group) - TEXT.fnv(fp + y.group)).slice(0, Math.max(1, Math.floor(order.length / 4))).forEach(m => crown.add(m));
+    for (const [m] of best.values()) crown.add(m);
+    for (const { m } of order) if (TEXT.fnv((fp || '') + '|y|' + m.group + '|' + m.rows[0]) % 4 !== 0) crown.add(m);
     for (const { m, p, k } of order) {
       const qc = TEXT.code(m.quotes.map(q => q.text).join('|')); if (quoted.has(qc)) continue;
       const seed = TEXT.fnv((fp || '') + '|' + p + '|' + m.group + '|' + m.rows[0]), src = { family: m.family, kind: m.kind, shape: m.shape, topic: m.topic, degree: m.degree, vars: m.vars, quotes: m.cite, text: m.quotes.map(q => q.text).join(' '), f: m.f, say: Object.assign({}, m.say, m.know?.v), know: m.know, year: crown.has(m) };

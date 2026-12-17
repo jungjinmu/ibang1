@@ -178,10 +178,35 @@
     return [own, all];
   }
   /* 이름 후보를 좋은 순서로: 주제 전용 → 공통, 각각 정도 앞말 붙인 것과 안 붙인 것 */
+  /* 올해의 이름 앞에 붙는 수식어. {n} 횟수, {gap} 걸린 시간 등 그 카드에서 잰 값만 씀 */
+  const YEAR = {
+    들킴: ['{gap} 만에 말을 바꾼', '{gap}짜리 결심의', '{gap} 천하의', '{T} 부문'],
+    상습: ['{n}일째', '{d}일 동안 {n}번 다짐한', '{n}회 재방송의', '{n}일 개근'],
+    잠수: ['{d}일 만에 돌아온', '{d}일 잠적 끝의', '메시지 {n}개를 건너뛴'],
+    무시당함: ['{n}번 외친', '{n}전 {n}패의', '메시지 {m}개에 묻힌'],
+    유행어: ['{n}번 쓴', '{n}회 실사용', '특허 출원 {n}회차'],
+    폭주: ['90분 {n}마디', '평소의 {x}배 떠든', '{n}연발'],
+    모음: ['{n}회 인증', '{n}번 외친', '누적 {n}회'],
+    할부: ['{n}회 분할', '{n}연타의', '알림 {n}개짜리'],
+    변심: ['{gap} 만에 돌아선', '{gap}짜리 고집의', '{gap} 천하의'],
+    취침: ['잘게 이후 {n}마디', '취침 선언 후 {n}회 발언', '{n}마디 연장전의'],
+    협상: ['{a}분을 {b}분으로 만든', '{a}분 견적 {b}분 납품의'],
+    감정: ['{span} 동안 {k}가지 마음의', '감정 {k}종 세트', '{span} 사계절의'],
+    호명: ['{n}번 부른', '이름 {n}회 호출한', '호명 {n}회'],
+    집착: ['{n}회 언급한', '같은 얘기 {n}번째', '{n}회 재상정'],
+    총무: ['정산 {n}회', '영수증 {n}장의'],
+    이모티콘: ['그림 {n}점', '{n}번 그림으로 답한'],
+    자백: ['{gap} 만에 자수한', '{gap}짜리 규칙의'],
+    자답: ['{gap} 만에 셀프 해결한', '질문 {gap} 만에 답한']
+  };
   function names(m, seed) {
     const tier = tierOf(m.family, m.degree), words = DEGREE[m.family][tier][1], v = Object.assign({ G: words[seed % words.length] }, m.vars), out = [];
-    /* 올해의: 방에서 그 종류 1등인 카드에만. 숫자가 들어간 이름에는 붙이지 않음 */
-    if (m.year) for (const list of coresFor(m).map(l => l.filter(x => proven(x, m)))) for (let i = 0; i < list.length; i++) { const x = list[((seed >>> 4) + i) % list.length].replace(/^!/, ''); if (!/\{/.test(x)) out.push({ core: x, name: '올해의 ' + x }); }
+    /* 올해의 + 잰 숫자로 만든 수식어(YEAR) + 핵심 이름. 길면 정도 앞말, 그래도 길면 핵심 이름만. 이름에는 숫자와 정해진 낱말만, 대화 글은 넣지 않음 */
+    if (m.year) { const quals = (YEAR[m.family] || []).filter(q => ready(q, v)).map(q => fill(q, v)), qa = seed >>> 9;
+      for (const list of coresFor(m).map(l => l.filter(x => proven(x, m)))) for (let i = 0; i < list.length; i++) { const word = list[((seed >>> 4) + i) % list.length], raw = word.replace(/^!/, ''); if (!ready(raw, v)) continue; const core = fill(raw, v), plain = raw !== word || /\{|\d/.test(raw);
+        const opts = []; if (!plain) for (let q = 0; q < quals.length; q++) opts.push('올해의 ' + quals[(qa + q) % quals.length] + ' ' + core);
+        if (!plain && m.family !== '들킴') opts.push('올해의 ' + words[seed % words.length] + ' ' + core); opts.push('올해의 ' + core);
+        for (const name of opts) if (Array.from(name).length <= 24) out.push({ core: raw, name }); } }
     coresFor(m).map(list => list.filter(x => proven(x, m))).forEach((list, k) => {
       const at = list.length ? (seed >>> (3 + k * 7)) % list.length : 0;
       for (let i = 0; i < list.length; i++) {
