@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const node = typeof module !== 'undefined' && module.exports;
-  const D = node ? require('./moment-rules') : root.MomentRules, MODEL = node ? require('./moment-model') : root.MomentModel, TEXT = node ? require('./issue-text') : root.IssueText, GATHER = node ? require('./gather') : root.Gather;
+  const D = node ? require('./moment-rules') : root.MomentRules, MODEL = node ? require('./moment-model') : root.MomentModel, TEXT = node ? require('./issue-text') : root.IssueText, GATHER = node ? require('./gather') : root.Gather, ONE = node ? require('./one-liner') : root.OneLiner;
   const X = s => new RegExp(s, 'u'), BASE = Date.UTC(2026, 0, 1), DAY = 1440;
   const R = { no: X(D.no), bad: X(D.bad), priv: X(D.priv), neg: X(D.neg), o2: X(D.o2), broke: X(D.broke), spend: X(D.spend), badev: X(D.badev), pos: X(D.pos), ot: X(D.ot), bad0: X(D.bad0), ask: X(D.ask), me: X(D.me), hi: X(D.hi), bday: X(D.bday), low: X(D.low) };
   const TOP = Object.entries(D.top).map(([k, p]) => [k, X(p)]);
@@ -277,10 +277,23 @@
 
   /* ---------- 2. 사람마다 최대 5장 고르기 ---------- */
   const LIMIT = 5, PER_FAMILY = 2;
+  /* 앞뒤가 어긋나는 장면(한 말 → 반대 행동)을 먼저. 횟수만 센 카드는 사람마다 2장까지, 숫자가 클 때만 (Hans: 사진 속 첫 버전처럼 한 장면이 웃겨야 함) */
+  const TURN = new Set(['들킴', '변심', '자백', '자답', '취침', '주가', '협상', '내로남불', '평정심']), COUNT = new Set(['모음', '할부', '집착', '유행어', '상습', '폭주', '호명', '감정', '총무', '이모티콘']);
+  const MIN = { 모음: 40, 할부: 8, 집착: 10, 유행어: 8, 무시당함: 3 };
+  /* 한 줄의 결과 부분에 넣을 대화 낱말이 있어야 하는 종류. 없으면 '정반대 말을 함' 같은 흐린 문장이 되므로 내지 않음 */
+  const NEEDQ = { 들킴: 'Q2', 변심: 'Q2', 상습: 'QL', 평정심: 'Q2' };
+  const plain = m => { if (!ONE || !ONE.clean) return true; const c = m.cite || {};
+    if (m.family === '잠수') return !!ONE.clean(c.Q1) || +String((m.vars || {}).n || 0).replace(/,/g, '') >= 300; /* 돌아온 첫마디가 없으면 건너뛴 메시지가 300개 이상일 때만 */
+    return !NEEDQ[m.family] || !!ONE.clean(c[NEEDQ[m.family]]); };
+  /* 종류별 가산점: Claude가 새 한 줄 160장을 '1초 안에 웃긴가'로 판정한 비율에서 (취침 80% · 변심 · 평정심 70% · 들킴 · 내로남불 60% · 잠수 55% · 주가 50% · 상습 50% … 모음 · 폭주 · 호명 25%) */
+  const BOOST = { 취침: .35, 변심: .3, 평정심: .3, 들킴: .25, 내로남불: .25, 주가: .2, 협상: .1, 자백: .25, 자답: 0, 잠수: .1, 상습: .05, 유행어: 0, 무시당함: 0, 할부: -.1, 집착: -.12, 모음: -.15, 폭주: -.15, 호명: -.15, 감정: 0, 총무: -.05, 이모티콘: -.1 };
+  const rank = m => m.score + (BOOST[m.family] || 0);
   function choose(list, people) {
     const by = Array.from({ length: people }, () => []), rows = new Set();
-    for (const m of list.slice().sort((x, y) => y.score - x.score || x.rows[0] - y.rows[0])) {
-      const mine = by[m.target]; if (!mine || mine.length >= LIMIT || mine.filter(x => x.family === m.family).length >= PER_FAMILY || mine.some(x => x.group === m.group) || m.rows.some(r => rows.has(r))) continue;
+    for (const m of list.slice().sort((x, y) => rank(y) - rank(x) || x.rows[0] - y.rows[0])) {
+      if ((MIN[m.family] && +String(m.degree || 0).replace(/,/g, '') < MIN[m.family]) || !plain(m)) continue;
+      const mine = by[m.target]; if (!mine || mine.length >= LIMIT || mine.filter(x => x.family === m.family).length >= (TURN.has(m.family) ? 3 : PER_FAMILY) || mine.some(x => x.group === m.group) || m.rows.some(r => rows.has(r))) continue;
+      if (COUNT.has(m.family) && mine.filter(x => COUNT.has(x.family)).length >= 2) continue; if (m.family === '모음' && mine.some(x => x.family === '모음')) continue;
       mine.push(m); for (const r of m.rows) rows.add(r);
     }
     return by;

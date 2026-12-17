@@ -20,7 +20,12 @@ assert.ok(!kinds.has('일정'), '일정은 내지 않음');
 for (const f of ['변심', '취침', '협상', '감정', '할부', '모음', '호명', '총무', '이모티콘']) assert.ok(kinds.has(f), f + ' 못 찾음: ' + [...kinds]);
 const flip = found.find(m => m.family === '변심'); assert.deepEqual(flip.quotes.map(q => q.who), ['이서연', '박민재', '이서연']);
 assert.deepEqual(found.find(m => m.family === '협상').viz.v, [5, 15, 30]);
-const book = {}, one = Moments.issue(chat, { fp: 'g', book }); assert.ok(one.length >= 8);
+const book = {}, one = Moments.issue(chat, { fp: 'g', book }); assert.ok(one.length >= 6, '발급 ' + one.length);
+/* 어긋남 카드가 먼저, 횟수만 센 카드는 사람마다 2장까지 */
+assert.ok(['변심', '취침', '협상'].every(f => one.some(c => c.family === f)));
+const COUNT = /^(?:모음|할부|집착|유행어|상습|폭주|호명|감정|총무|이모티콘)$/; for (let p = 0; p < people.length; p++) assert.ok(one.filter(c => c.target === p && COUNT.test(c.family)).length <= 2);
+/* 한 줄은 대화 낱말을 문장 안에 넣음: 괄호 인용 없음 */
+for (const c of one) { const l = c.report[0]; assert.equal(l.h, '한 줄', c.family); assert.doesNotMatch(l.t, /[「」]/, l.t); }
 for (const c of one) {
   assert.ok(c.quotes.length >= 2, c.name); assert.doesNotMatch(c.name + c.copy + c.crit + c.report.map(r => r.t).join(''), /[{}]|undefined|NaN/);
   assert.ok(c.sub && c.sub.length <= 20, '부제: ' + c.sub); assert.doesNotMatch([c.name, c.sub, c.copy, c.crit, JSON.stringify(c.stats), JSON.stringify(c.viz)].join(' '), /[「」]|지우|서연|민재|하늘이|하늘아|레전드|벌점|12,000/, '공개 값에 대화가 섞임: ' + c.name);

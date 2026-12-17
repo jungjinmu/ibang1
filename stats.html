@@ -118,7 +118,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rec em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-family:'Black Han Sans',sans-serif;font-size:18px;white-space:nowrap}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261217-joke1"></script>
+<script src="i18n.js?v=20261217-weave2"></script>
 </head>
 <body>
 <svg class="grain" aria-hidden="true"><filter id="bgn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#bgn)"/></svg>
@@ -137,11 +137,11 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 </div>
 
 <script src="data.js?v=20261211-11a"></script>
-<script src="engine.js?v=20261217-joke1"></script>
+<script src="engine.js?v=20261217-weave2"></script>
 <script src="storage.js?v=20261216-local2"></script>
 <script src="common.js?v=20261216-chat1"></script>
 <script src="statviz.js?v=20261211-14a"></script>
-<script src="capture.js?v=20261217-joke1"></script>
+<script src="capture.js?v=20261217-weave2"></script>
 <script src="stats-monetization-config.js?v=3"></script>
 <script src="stats-monetization.js?v=4"></script>
 <script>
@@ -192,7 +192,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
-        worker=new Worker('analysis-worker.js?v=20261217-joke1');
+        worker=new Worker('analysis-worker.js?v=20261217-weave2');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
           try{

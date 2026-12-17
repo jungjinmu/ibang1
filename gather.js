@@ -61,6 +61,24 @@
           const sc = .8 - Math.min(.08, G(i, j) / DAY * .03); if (!got || sc > got.sc) got = { i, j, sc, kind: own ? '지적' : '경고' }; break; } }
       if (!got) continue; const { i, j } = got, g = G(i, j); put(Object.assign({ family: '자백' }, two(i, j, got.kind, { gap: span(g) }, { g, warn: got.kind === '경고' }, '첫 발언은 ' + sayHour(M[i].t) + ', 다음 발언은 ' + sayHour(M[j].t) + '에 나왔다.'), { say: { h1: sayHour(M[i].t), n: num(j - i - 1) }, cite: { Q1: inline(i), Q2: tail(j) } }), a, [i, j], got.sc, {}); }
 
+    /* 내로남불: 남의 쓸데없는 말 · 도배를 뭐라 하더니 3일 안에 본인이 1분 안에 짧은 말을 8개 이상 몰아 보냄 (사진 속 첫 버전 '올해의 내로남불') */
+    const CRITIC = /의미 ?없는 ?(?:대화|말|얘기|짓)|쓸데 ?없는 ?(?:말|대화|얘기|소리)|도배 ?(?:그만|좀|하지|하냐|ㄴㄴ)|그만 ?(?:좀 ?)?보내|조용히 ?(?:좀|해)|알림 ?(?:개 ?많|좀|미쳤|폭탄)|카톡 ?(?:좀 ?)?그만|(?:뻘|헛)소리 ?(?:그만|좀|하지)/u;
+    for (const [a, I] of mine) { let got = null;
+      for (let k = 0; k < I.length && !got; k++) { const i = I[k], s = M[i].x; if (s.length > 50 || !ok(i) || !CRITIC.test(s)) continue;
+        for (let z = k + 1; z < I.length && G(i, I[z]) <= 3 * DAY; z++) { const b0 = I[z]; if (G(i, b0) < 10) continue; let e = z; while (e + 1 < I.length && M[I[e + 1]].t - M[I[e]].t <= 1 && M[I[e + 1]].t - M[b0].t <= 2) e++;
+          const B = I.slice(z, e + 1); if (B.length < 8) { z = e; continue; } const avg = B.reduce((x, q) => x + M[q].x.length, 0) / B.length; if (avg > 5) { z = e; continue; } got = { i, B }; break; } }
+      if (!got) continue; const { i, B } = got, w = [...new Set(B.map(q => M[q].x.trim()).filter(x => x && x.length <= 6))].slice(0, 3), g = G(i, B[0]), d = M[B[B.length - 1]].t - M[B[0]].t;
+      put(Object.assign({ family: '내로남불' }, two(i, B[0], '내로남불', { gap: span(g), n: B.length, sec: d < 1 ? '1분 안에' : span(Math.max(1, d)) + ' 동안' }, { n: B.length }, '뭐라 한 지 ' + span(g) + ' 뒤에 ' + B.length + '개를 몰아 보냈다.'),
+        { say: { bw: w.join(', ') }, cite: { Q1: inline(i), Q2: inline(B[0]) } }), a, [i, B[0], B[Math.floor(B.length / 2)], B[B.length - 1]], .82, {}); }
+
+    /* 평정심: 남에게 진정하라 · 조급해하지 말라더니 7일 안에 본인이 급해짐 (사진 속 첫 버전 '올해의 평정심') */
+    const CALM = /조급해 ?하지|조급할 ?필요|침착해|침착하게|진정해|진정 ?좀|릴렉스|멘탈 ?(?:잡|챙)|걱정 ?(?:마|ㄴㄴ|하지 ?마)|여유 ?가져|느긋하게 ?해/u, PANIC = /좆됐|ㅈ됐|망했|망함|폭망|미치겠|어떡하|어떡해|어떻게 ?하냐|큰일|급하다|급해|빨리 ?해야|멘붕|ㅈ망/u;
+    for (const [a, I] of mine) { let got = null;
+      for (let k = 0; k < I.length && !got; k++) { const i = I[k], s = M[i].x; if (s.length > 50 || !ok(i) || !CALM.test(s) || PANIC.test(s)) continue;
+        for (let z = k + 1; z < I.length && G(i, I[z]) <= 7 * DAY; z++) { const j = I[z], y = M[j].x; if (G(i, j) < 30 || y.length > 40 || !ok(j) || !PANIC.test(y) || /\?|너|니가|걔|ㅋ|ㅎㅎ|큰일 ?(?:없|아니)|안 ?망/u.test(y)) continue; got = { i, j }; break; } }
+      if (!got) continue; const { i, j } = got, g = G(i, j);
+      put(Object.assign({ family: '평정심' }, two(i, j, '평정심', { gap: span(g) }, { g }, '진정하라고 한 지 ' + span(g) + ' 뒤에 본인이 급해졌다.'), { cite: { Q1: inline(i), Q2: tail(j) } }), a, [i, j], .8, {}); }
+
     /* 자답: 물어보고 본인이 먼저 찾음. 그 사이 남이 답했을 수 있으면 만들지 않음 */
     for (const [a, I] of mine) { let got = null;
       for (let k = 0; k < I.length; k++) { const i = I[k], s = M[i].x; if (s.length > 40 || !ok(i) || !/(?:어디|어느|뭐였|몇 ?번|언제였|누구였|이름이 ?뭐)/u.test(s) || !/\?|지$|더라|어$|냐$|음$/u.test(s)) continue; const O = nouns(s); if (!O.size) continue;
@@ -192,7 +210,7 @@
       let best = null;
       for (let k = 0; k < H.length; k++) { const R = []; for (let z = k; z < H.length && G(H[k][0], H[z][0]) <= 10 * DAY; z++) { if (R.length && R[R.length - 1][1] === H[z][1]) continue; R.push(H[z]); }
         for (let e = R.length; e >= 5; e--) { const S = R.slice(0, e), v = S.map(r => r[1]), top = Math.max(...v), lo = Math.min(...v), last = v[v.length - 1], ti = v.indexOf(top);
-          if (top < 300 || new Set(v).size < 4 || top < lo * 5 + 1 || last > top / 2 || ti === 0 || ti === v.length - 1) continue;
+          const nz = v.filter(x => x > 0); if (top < 300 || new Set(v).size < 4 || top < lo * 5 + 1 || last > top / 2 || ti === 0 || ti === v.length - 1 || top > Math.min(...nz) * 100) continue; /* 0원을 뺀 최저와 최고가 100배 넘게 벌어지면 다른 얘기 숫자가 섞인 것 */
           const sc = S.length + Math.log10(top / (lo + 1)) + (last === 0 ? 3 : 0); if (!best || sc > best.sc) best = { S, sc }; } }
       if (best) { const S = best.S.slice(0, 12), v = S.map(r => r[1]), P = S.map(r => r[0]), by = new Map(); for (const i of P) by.set(M[i].a, (by.get(M[i].a) || 0) + 1);
         const a = [...by].sort((p, q) => q[1] - p[1])[0][0], fmt = x => x >= 1 ? num(Math.round(x)) : x === 0 ? '0' : String(Math.round(x * 10000)) + '원', top = Math.max(...v);
@@ -204,7 +222,7 @@
 
     /* Claude가 실제 방 158개에서 뽑은 카드 292장을 판정한 결과(웃김 비율)로 종류마다 점수와 최소 조건을 맞춤.
        일정 0% · 현실 19%(오작동 62%) · 종결 6% · 재개 12%는 내지 않음. 모음은 10번 미만이면 10%, 30번 이상이면 47% */
-    const PRIOR = { 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
+    const PRIOR = { 내로남불: .84, 평정심: .8, 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
     return out.filter(o => {
       if (/^(?:일정|현실|종결|재개)$/.test(o.family)) return false;
       const n = +String(o.degree || 0).replace(/,/g, '');
