@@ -418,7 +418,7 @@
   function normalizeMode(st) {
     if(st.mode==='5'){
       st.fam='';
-    }else if(!['point','asym','geometry'].includes(st.fam)){
+    }else if(!['point','mirror','asym','geometry'].includes(st.fam)){
       st.fam='';
     }
     return st;
@@ -429,6 +429,42 @@
       : famShape(random,id);
     const fill='radial-gradient(circle at 24% 18%,'+colors[0]+',transparent 68%),linear-gradient(135deg,'+colors[0]+','+colors[1]+' 55%,'+colors[2]+')';
     return SHAPE(shape,fill,false);
+  }
+  /* 반사 성질: 그림 칸은 유광(빛 점 · 띠가 기울기를 따라감), 아래쪽 로고 · 번호는 홀로그램 포일(기울이면 색이 돎), 종이는 무광.
+     카드 HTML(IB.ticket)을 받아 실험실에서만 덧씌움. 네온 카드는 그림에 빛 번짐 */
+  let FXN=0;
+  /* 유광 층은 그림 모양대로만: 그림 SVG를 그대로 마스크로 써서 종이 부분엔 빛이 안 닿게 */
+  const dataUrl=svg=>"url('data:image/svg+xml,"+encodeURIComponent(svg).replace(/'/g,'%27').replace(/\(/g,'%28').replace(/\)/g,'%29')+"')";
+  function gloss(html){
+    const g=html.indexOf('tc-art tc-gen'); if(g<0)return html;
+    const shapeMask=html.slice(g).match(/class="lab-shape" style="[^"]*?(-webkit-mask:[^"]*)"/);
+    let mask='';
+    if(shapeMask){ mask=shapeMask[1].replace(/&quot;/g,'"'); }
+    else{
+      const a=html.indexOf('<svg',g); if(a<0)return html;
+      let depth=0,k=a,end=-1;
+      const re=/<svg\b|<\/svg>/g; re.lastIndex=a; let m;
+      while((m=re.exec(html))){ depth+=m[0]==='</svg>'?-1:1; if(!depth){end=m.index+6;break;} }
+      if(end<0)return html;
+      let svg=html.slice(a,end); if(!/xmlns=/.test(svg))svg=svg.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+      const u=dataUrl(svg); mask='-webkit-mask:'+u+' 50% 50%/100% 100% no-repeat;mask:'+u+' 50% 50%/100% 100% no-repeat;';
+      void k;
+    }
+    /* 그림 칸 div 끝(</div>) 바로 앞에 넣음: 첫 번째 tc-gen 열린 태그 뒤의 짝 닫힘을 찾음 */
+    const open=html.indexOf('>',g)+1; let depth=1,i=open; const re2=/<div\b|<\/div>/g; re2.lastIndex=open; let m2;
+    while((m2=re2.exec(html))){ depth+=m2[0]==='</div>'?-1:1; if(!depth){i=m2.index;break;} }
+    return html.slice(0,i)+'<i class="lab-gloss" aria-hidden="true" style="'+mask.replace(/"/g,'&quot;')+'"></i>'+html.slice(i);
+  }
+  function fx(html,o){
+    const f=o&&o.labFx; if(!f)return html;
+    const id='labfoil'+(FXN++), cls=' lab-fx lab-'+f.kind;
+    html=html.replace(/(class="tkx tk-card)([^"]*")([^>]*?style=")/,'$1'+cls+'$2$3--glow:'+(f.glow||'transparent')+';--hue0:'+(f.hue||0)+';');
+    html=gloss(html);
+    const at=html.indexOf('<div class="tc-foot');
+    if(at<0)return html;
+    const open=html.indexOf('>',at)+1;
+    const defs='<svg class="lab-foil-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop class="lf1" offset="0"/><stop class="lf2" offset=".5"/><stop class="lf3" offset="1"/></linearGradient></defs></svg>';
+    return html.slice(0,at)+html.slice(at,open)+defs+html.slice(open).replace(/currentColor/g,'url(#'+id+')');
   }
   function build(st,i){
     const pool=poolOf(st);
@@ -447,7 +483,7 @@
     const look={finish:design.name,bg:design.bg,ink:design.ink,paper:design.bg,serial:30000+fnv(st.seed+i)%9999};
     const o={type:spec.type,issuer,issuerName:nameOf(issuer),titleFirst:true,foot2:true,title:spec.name,
       name:pick(r,NAMES),rid:spec.id,look,art:design.art,artBg:design.bg,print:null,
-      paper:{bg:design.bg,ink:design.ink},edge:ticket?edgeIx:0};
+      paper:{bg:design.bg,ink:design.ink},edge:ticket?edgeIx:0,labFx:{kind:design.kind,glow:design.glow,hue:design.hue}};
     return {o,spec,fin:{name:design.name},fam:design.type,paperName:design.name,
       notes:[design.label+' · '+design.name],edgeName:ticket?IB._edgeNames()[edgeIx-1]:'단순'};
   }
@@ -472,7 +508,7 @@
       type:Q.get('type')||'all',cert:Q.get('cert')||'',fam,n:12,flip:{}});
   }
   var fixSym = function (o) { if (/^(line|radial)$/.test(o.sym)) o.sym = 'auto'; return o; };
-  window.LAB = { demo: demo, build: build, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr, famOf: famOf, FAM: FAM_INFO };
+  window.LAB = { demo: demo, build: build, fx: fx, state: function (q) { return fixSym(stateOf(q)); }, rng: rngOf, pick: pick, rr: rr, famOf: famOf, FAM: FAM_INFO };
   var Q = new URLSearchParams(location.search);
   if (!document.getElementById('grid')) return;
   var st = stateOf(Q);
@@ -487,7 +523,7 @@
   }
   /* ---------- 왼쪽: 인증서 고르기 (모양 묶음 · 종류 · 검색) ---------- */
   function side() {
-    famBox.innerHTML=st.mode==='5'?'':['','point','asym','geometry'].map(id=>
+    famBox.innerHTML=st.mode==='5'?'':['','point','mirror','asym','geometry'].map(id=>
       '<button type="button" data-fam="'+id+'" aria-pressed="'+(st.fam===id)+'">'+(LabDesign.types[id]||'전체')+'</button>').join('');
     var q = (certQ.value || '').trim().toLowerCase(), html = '<button type="button" class="lab-ci lab-all" data-cert="" aria-pressed="' + (!st.cert && st.type === 'all' && !st.fam) + '">전체에서 무작위</button>';
     ['칭호', '표창장', '인증서', '고발서', '질병'].forEach(function (t) {
@@ -515,7 +551,7 @@
     sync(); var html = '';
     for (var i = 0; i < st.n; i++) {
       var c = build(st, i);
-      html += '<figure class="lab-item"><div class="lab-card" data-i="' + i + '" role="button" tabindex="0" aria-label="' + esc(c.spec.name) + ' 크게 보기">' + IB.ticket(c.o) + '</div><figcaption>' +
+      html += '<figure class="lab-item"><div class="lab-card" data-i="' + i + '" role="button" tabindex="0" aria-label="' + esc(c.spec.name) + ' 크게 보기">' + fx(IB.ticket(c.o), c.o) + '</div><figcaption>' +
         (st.cert ? '' : '<b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b>') +
         '<span class="lab-cap"><span>' + esc(c.notes[0]) + '</span>' +
         '<button type="button" class="lab-edge" data-i="' + i + '" aria-pressed="' + (c.o.edge ? 'true' : 'false') + '" title="테두리 · ' + esc(c.edgeName) + '" aria-label="테두리 바꾸기 · 지금 ' + esc(c.edgeName) + '">' + esc(c.edgeName) + '</button></span>' +
@@ -539,7 +575,7 @@
   function openCard(i) {
     var c = build(st, i); demo(c, c.o.name, i, st.seed);
     if (open.hidden) lastFocus = document.activeElement; openI = i;
-    open.querySelector('.lab-open-card').innerHTML = IB.ticket(c.o) +
+    open.querySelector('.lab-open-card').innerHTML = fx(IB.ticket(c.o), c.o) +
       '<div class="lab-open-acts"><button type="button" data-ib-photo>PNG 저장</button><button type="button" data-lab-share>URL 공유</button></div>' +
       '<div class="lab-open-notes"><b>' + esc(c.spec.id + ' ' + c.spec.name) + '</b><span>' + esc(TYPE_KO[c.spec.type] + ' · ' + c.o.issuerName + ' · ' + c.fin.name + ' · 종이 ' + c.paperName) + '</span>' + c.notes.filter(Boolean).map(function (n) { return '<code>' + esc(n) + '</code>'; }).join('') + '</div>';
     var info = open.querySelector('.lab-open-info'); info.innerHTML = IB.ticketInfo(c.o); info.scrollTop = 0;
