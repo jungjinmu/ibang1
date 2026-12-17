@@ -335,8 +335,8 @@ async function verifyScenePack(browser,base,width){
   assert.equal(privateCheck.math,true);
   assert.equal(privateCheck.cropped,undefined);
   await page.goto(base+'lab/index.html?mode=3');
-  assert.equal(await page.getByRole('button',{name:'수학 모양',exact:true}).getAttribute('aria-pressed'),'true');
-  assert.equal(await page.locator('#grid .lab-shape').count(),12);
+  assert.equal(await page.getByRole('button',{name:'수학·다각형',exact:true}).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#grid .lab-card').count(),12);
   assert.equal(await page.locator('#grid .lab-watermark').count(),0);
   console.log('Local scene pack, separate quotes and charts, link privacy and Lab passed at '+width+'px');
  }finally{await page.close();}

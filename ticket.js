@@ -238,16 +238,19 @@
     var ed = o.edge > 0 ? EDGES[Math.min(10, o.edge) - 1] : null, edStyle = ed ? 'border-radius:' + ed.radius + ';' +
       (ed.mask ? '-webkit-mask:' + ed.mask + ';mask:' + ed.mask + ';' + (ed.i ? '-webkit-mask-composite:source-in;mask-composite:intersect;' : '') : '') + (ed.clip ? 'clip-path:' + ed.clip + ';' : '') : '';
     /* 선택: o.art(그림 HTML)가 있으면 종류별 모양 창 대신 그 그림 (실험용) */
+    /* 한 줄(사실 → 펀치)이 있으면 카드 앞면의 주인공. 저장 이미지에는 인용 없는 펀치만 */
+    var line = o.detail && o.detail.report && o.detail.report[0] && o.detail.report[0].h === '한 줄' ? o.detail.report[0] : null;
+    var lineHtml = line ? '<div class="tc-line"><span class="tc-fact" data-snap-hide>' + esc(line.fact || '') + '</span> <b' + (line.pub ? ' data-snap-text="' + esc(line.pub) + '"' : ' data-snap-hide') + '>' + esc(line.punch || line.t) + '</b></div>' : '';
     var artHtml = o.art != null ? '<div class="tc-art tc-gen" style="background:' + (o.artBg || bg) + '">' + o.art + '</div>'
       : '<div class="tc-art" style="background:' + bg + ';' + shapeMask(SHAPE[type], serial + (rid.length ? rid.charCodeAt(rid.length - 1) : 0)) + '"><i class="tc-grain"></i></div>';
-    return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
+    return '<div class="tk3d tk-simple' + (o.compact ? ' tk-compact' : '') + (line ? ' tk-line' : '') + '" data-tid="' + tid + '"><i class="tk-sh" aria-hidden="true"></i>' +
       '<div class="tkx tk-card' + (o.print ? ' tc-printed' : '') + '" role="img" aria-label="' + esc(label) + '" style="--ink:' + (o.paper && o.paper.ink || ink) + ';' + (o.paper ? 'background:' + o.paper.bg + ';' : '') + edStyle + '">' +
         /* 선택: o.print = 카드 전체에 깔리는 인쇄 무늬 (실험용) */
         (o.print ? '<div class="tc-print" aria-hidden="true">' + o.print + '</div>' : '') +
         '<div class="tk-sheen"></div><div class="tk-glare"></div>' + artHtml +
         (o.titleFirst
           /* 실험용: 문서 이름이 크게, 받는 사람 이름이 아래 작게 */
-          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (title.length > 12 ? 23 : title.length > 8 ? 27 : title.length > 5 ? 31 : 35) + 'px">' + titleHtml + '</div><div class="tc-title tk-name">' + esc(name) + '</div>'
+          ? '<div class="tc-name tc-name2 tk-title" style="font-size:' + (line ? (title.length > 12 ? 18 : 21) : title.length > 12 ? 23 : title.length > 8 ? 27 : title.length > 5 ? 31 : 35) + 'px">' + titleHtml + '</div><div class="tc-title tk-name">' + esc(name) + '</div>' + lineHtml
           : '<div class="tc-name tk-name" style="font-size:' + nameSize + 'px">' + esc(name) + '</div><div class="tc-title tk-title">' + titleHtml + '</div>') +
         (o.foot2
           /* 실험용 아래 줄: 왼쪽 이방뭐야 · 발급번호, 오른쪽 기관 로고만 */

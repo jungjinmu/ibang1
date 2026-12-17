@@ -199,13 +199,15 @@
     자백: ['{gap} 만에 자수한', '{gap}짜리 규칙의'],
     자답: ['{gap} 만에 셀프 해결한', '질문 {gap} 만에 답한']
   };
+  /* 이름 꼴: 정도 앞말 대신 쓰는 여러 모양. 한 줄이 웃음을 맡으니 이름은 짧고 다양하게 */
+  const FORMS = ['명예 {c}', '1급 {c}', '수석 {c}', '자칭 {c}', '공인 {c}', '특급 {c}', '최우수 {c}', '종신 {c}', '대표 {c}', '인증된 {c}', '프로 {c}', '현역 {c}', '전설의 {c}', '소문난 {c}'];
   function names(m, seed) {
     const tier = tierOf(m.family, m.degree), words = DEGREE[m.family][tier][1], v = Object.assign({ G: words[seed % words.length] }, m.vars), out = [];
     /* 올해의 + 잰 숫자로 만든 수식어(YEAR) + 핵심 이름. 길면 정도 앞말, 그래도 길면 핵심 이름만. 이름에는 숫자와 정해진 낱말만, 대화 글은 넣지 않음 */
     if (m.year) { const quals = (YEAR[m.family] || []).filter(q => ready(q, v)).map(q => fill(q, v)), qa = seed >>> 9;
       for (const list of coresFor(m).map(l => l.filter(x => proven(x, m)))) for (let i = 0; i < list.length; i++) { const word = list[((seed >>> 4) + i) % list.length], raw = word.replace(/^!/, ''); if (!ready(raw, v)) continue; const core = fill(raw, v), plain = raw !== word || /\{|\d/.test(raw);
-        const opts = []; if (!plain) for (let q = 0; q < quals.length; q++) opts.push('올해의 ' + quals[(qa + q) % quals.length] + ' ' + core);
-        if (!plain && m.family !== '들킴') opts.push('올해의 ' + words[seed % words.length] + ' ' + core); opts.push('올해의 ' + core);
+        const opts = []; if (!plain && (seed >>> 13) % 3 === 0) for (let q = 0; q < quals.length; q++) opts.push('올해의 ' + quals[(qa + q) % quals.length] + ' ' + core);
+        opts.push('올해의 ' + core);
         for (const name of opts) if (Array.from(name).length <= 24) out.push({ core: raw, name }); } }
     coresFor(m).map(list => list.filter(x => proven(x, m))).forEach((list, k) => {
       const at = list.length ? (seed >>> (3 + k * 7)) % list.length : 0;
@@ -214,7 +216,7 @@
         const core = fill(raw, v), fixed = raw !== word || /\{/.test(raw);
         // 들킴은 이름 자체가 모순이라 앞말을 붙이지 않음. 나머지는 숫자가 정한 앞말을 붙임
         if (m.family === '들킴' || fixed) out.push({ core: raw, name: core });
-        else for (let g = 0; g < words.length; g++) out.push({ core: raw, name: words[(seed + g) % words.length] + ' ' + core });
+        else { const fm = FORMS[(seed >>> 11) % FORMS.length]; if ((seed >>> 17) % 2 && Array.from(fm.replace('{c}', core)).length <= 18) out.push({ core: raw, name: fm.replace('{c}', core) }); for (let g = 0; g < words.length; g++) out.push({ core: raw, name: words[(seed + g) % words.length] + ' ' + core }); }
       }
     });
     return out;

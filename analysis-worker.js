@@ -1,5 +1,5 @@
-self.window=self;importScripts('storage.js?v=20261216-local2','data.js?v=20261211-11a','engine.js?v=20261217-line1',
-  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=5','scene-bank.js?v=3','moment-rules.js?v=2','moment-model.js?v=3','trivia.js?v=3','one-liner.js?v=1','issue-report.js?v=5','gather-text.js?v=3','issue-text.js?v=6','gather.js?v=5','moments.js?v=7','recap.js?v=11');
+self.window=self;importScripts('storage.js?v=20261216-local2','data.js?v=20261211-11a','engine.js?v=20261217-front1',
+  'scene-seeds.js?v=1','scene-selector.js?v=2','scene-awards.js?v=5','scene-bank.js?v=3','moment-rules.js?v=2','moment-model.js?v=4','trivia.js?v=3','one-liner.js?v=1','issue-report.js?v=6','gather-text.js?v=3','issue-text.js?v=7','gather.js?v=5','moments.js?v=8','recap.js?v=11');
 
 self.onmessage=async({data})=>{
   try{
