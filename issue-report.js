@@ -62,7 +62,8 @@
     if (!out.length) out.push({ h: '조사 결과', t: find }, { h: '판단', t: (KIND[m.family]?.[m.kind] && take(KIND[m.family][m.kind], true)) || take(set.판단) || '' });
     if (k) out.push({ h: '상식 대조', t: (k.mode && take(KNOW[k.mode])) || (k.pk && take(KNOW.price)) || '' });
     // facts = 공개용: 인용 없는 조사 문장만
-    return { report: out.filter(x => x.t), facts: /[‘「]/.test(find) ? [] : [find], codes };
+    const sub = ONE && ONE.sub ? ONE.sub(m.family, Object.assign({}, m.vars), seed) : '';
+    return { report: out.filter(x => x.t), facts: /[‘「]/.test(find) ? [] : [find], codes, sub };
   }
   api.write = write; api.conceptName = c => NAME[c] || c;
   api.count = () => { let n = 0, forms = 0; const add = x => { n++; forms += [...x.t.matchAll(/\[([^\]]+)\]/g)].reduce((a, r) => a * r[1].split('|').length, 1); }; for (const s of Object.values(M)) for (const l of Object.values(s)) l.forEach(add); for (const l of Object.values(KNOW)) l.forEach(add); return { sentences: n, forms }; };

@@ -23,7 +23,7 @@ assert.deepEqual(found.find(m => m.family === '협상').viz.v, [5, 15, 30]);
 const book = {}, one = Moments.issue(chat, { fp: 'g', book }); assert.ok(one.length >= 8);
 for (const c of one) {
   assert.ok(c.quotes.length >= 2, c.name); assert.doesNotMatch(c.name + c.copy + c.crit + c.report.map(r => r.t).join(''), /[{}]|undefined|NaN/);
-  assert.doesNotMatch([c.name, c.copy, c.crit, JSON.stringify(c.stats), JSON.stringify(c.viz)].join(' '), /[「」]|지우|서연|민재|하늘이|하늘아|레전드|벌점|12,000/, '공개 값에 대화가 섞임: ' + c.name);
+  assert.ok(c.sub && c.sub.length <= 20, '부제: ' + c.sub); assert.doesNotMatch([c.name, c.sub, c.copy, c.crit, JSON.stringify(c.stats), JSON.stringify(c.viz)].join(' '), /[「」]|지우|서연|민재|하늘이|하늘아|레전드|벌점|12,000/, '공개 값에 대화가 섞임: ' + c.name);
   assert.ok(/「|‘|\d/.test(c.report.map(r => r.t).join('')), '결론에 구체적인 내용이 없음');
 }
 assert.deepEqual(Moments.issue(chat, { fp: 'g', book }), one);

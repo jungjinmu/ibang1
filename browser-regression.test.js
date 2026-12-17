@@ -1,4 +1,10 @@
 const assert=require('node:assert/strict');
+// 인증서 버튼은 통계 카드를 끝까지 본 뒤에만 열림
+async function statsToEnd(page){
+ await page.waitForFunction(()=>document.querySelectorAll('#track>*').length>0);
+ await page.evaluate(()=>{const t=document.getElementById('track');t.style.scrollBehavior='auto';t.scrollLeft=t.scrollWidth;t.dispatchEvent(new Event('scroll'));});
+ await page.waitForFunction(()=>!document.getElementById('go').disabled);
+}
 const http=require('node:http');
 const fs=require('node:fs/promises');
 const path=require('node:path');
@@ -150,7 +156,7 @@ async function verify(browser,base,width,archive){
   // The opening card shows the first messages as a chat on this page only; the saved snapshot keeps none of them.
   assert.ok(await page.locator('#track .op-chat .ibc-b').count()>0);
   assert.equal(Object.hasOwn(session.snapshot.cards[0],'messages'),false);
-  await page.locator('#go').click();
+  await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button').first().waitFor();
   assert.equal(new URL(page.url()).hash,'');
@@ -242,7 +248,7 @@ async function verify(browser,base,width,archive){
    await page.locator('.tk-focus [data-ib-link]').click();
   }
   await page.waitForFunction(()=>window.lastShared);
-  assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),false);
+  assert.equal(await page.evaluate(()=>Boolean(window.didShortenRecap)),true); // 결산 카드도 짧은 주소를 시도하고, 실패하면 긴 주소
   await page.goto(await page.evaluate(()=>window.lastShared));
   await page.locator('#headline').getByText(/수상자/).waitFor();
   assert.match(await page.locator('#headline').textContent(),/대화 참여 인증서/);
@@ -298,8 +304,8 @@ async function verifyScenePack(browser,base,width){
   await page.locator('#uploadGo').click();
   await page.waitForURL('**/stats.html?room=upload*');
   assert.equal(new URL(page.url()).searchParams.get('writer'),null);
-  await page.waitForFunction(()=>!document.getElementById('go').disabled);
-  await page.locator('#go').click();
+  await page.waitForFunction(()=>document.getElementById('stage').textContent.includes('심사 완료'));
+  await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   await page.locator('#people button').filter({hasText:'Fixture Chat B'}).click();
   for(let i=0;i<2;i++){
@@ -360,7 +366,7 @@ async function verifyLargeLocalScenes(browser,base){
   ].join('\n'))});
   await page.locator('#uploadGo').click();
   await page.waitForURL('**/stats.html?room=upload*');
-  await page.locator('#go').click();
+  await statsToEnd(page);await page.locator('#go').click();
   await page.waitForURL('**/certs.html?room=upload*');
   const owner=await page.evaluate(async()=>{
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
