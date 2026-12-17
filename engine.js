@@ -466,7 +466,7 @@
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=39;
+  const SNAPSHOT_VERSION=40;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
