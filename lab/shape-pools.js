@@ -1,5 +1,5 @@
 /* 고른 모양 묶음 두 가지 (무작위 생성 대신 손으로 그린 목록에서 고름)
-   - 좌우대칭: 문 · 아치 · 왕관. 곡선은 원호나 2차 곡선만 써서 변곡점이 없음(볼록하거나 오목하기만)
+   - 좌우대칭: 문 · 아치 · 아치 홈 · 왕관. 곡선은 원호나 2차 곡선만 써서 변곡점이 없음(볼록하거나 오목하기만)
    - 날카로움: 모서리가 뾰족한 모양. 사선 띠 · 물결 띠 · 꺾쇠 · 쐐기 · 네 꼭지 별 · 나비넥타이 · 깃발 · 렌즈 · 톱니
    그림 칸 316×270. 좌우대칭은 색도 위(밝음) → 아래(어두움)로 칠해서 대칭을 유지 */
 (function (root) {
@@ -14,6 +14,8 @@
     ['쌍문', r => { const w = pick(r, [118, 128]), g = pick(r, [14, 22]); return roundGate(CX - g / 2 - w, CX - g / 2, T) + roundGate(CX + g / 2, CX + g / 2 + w, T); }],
     ['세 아치', r => { const s = pick(r, [72, 64]); return roundGate(CX - 62, CX + 62, T) + roundGate(CX - 74 - s, CX - 74, 96) + roundGate(CX + 74, CX + 74 + s, 96); }],
     ['문틀', r => { const ow = pick(r, [236, 256]), iw = pick(r, [104, 124]); return roundGate(CX - ow / 2, CX + ow / 2, T) + roundGate(CX - iw / 2, CX + iw / 2, pick(r, [84, 104])); }],
+    /* 아치 홈: 칸 전체를 휘어진 띠 하나가 가로지름(홈 위아래 모두 2차 곡선, 같은 굽음) */
+    ['아치 홈', r => { const y = pick(r, [125, 140, 110]), t = pick(r, [39, 48]), bend = pick(r, [58, 72]); return `M0 0H${W}V${y}Q${CX} ${y - bend} 0 ${y}Z` + `M0 ${y + t}Q${CX} ${y + t - bend} ${W} ${y + t}V${H}H0Z`; }],
     ['왕관', r => { const n = pick(r, [3, 5]), w = (W - 2 * T) / (n - 1) / 2, mid = pick(r, [110, 130]); let d = `M${T} ${B}V${T}`; for (let k = 0; k < n - 1; k++) { const x = T + 2 * w * k; d += `L${x + w} ${mid}L${x + 2 * w} ${T}`; } return d + `V${B}Z`; }]
   ];
   const SHARP = [
