@@ -23,7 +23,7 @@
     ['C14','약속 정정 공고상','인증서','대화취향조사원','시간을 정한 뒤 다른 참여자가 변경을 제안하고 최초 제안자가 수락'],
     ['C15','추천인 바로 교체상','인증서','ㅋㅋ학회','추천에 다른 참여자가 이의를 제기한 뒤 추천자가 동의하거나 원래 제안을 거둠'],
     ['C16','기념일 환불 창구상','인증서','단톡금융감독원','기념일을 언급한 사람이 같은 날 교환권·상품권의 만료·미사용·환불을 언급'],
-    ['C17','단톡 사전 등재상','인증서','ㅋㅋ학회','같은 표현을 2명 이상이 서로 다른 3일 이상에 총 5회 이상 보냈고 수상자가 2회 이상 사용']
+    ['C17','단톡 공식 말투 등재상','인증서','ㅋㅋ학회','3음절 이상 같은 말투를 2명 이상이 서로 다른 3일 이상에 총 20회 이상 썼고 수상자가 8회 이상 사용']
   ];
   if(sceneBank)entries.push(...sceneBank.entries);
   const catalog=Object.freeze(Object.fromEntries(entries.map(([id,name,type,issuers,crit])=>
@@ -32,7 +32,9 @@
   const n=value=>digits.format(value);
   const dateLabel=day=>{const d=new Date(Date.UTC(2026,0,1+day));return (d.getUTCMonth()+1)+'월 '+d.getUTCDate()+'일';};
   const dayOf=minute=>Math.floor(minute/1440);
-  const WORD=/^[가-힣]{2,6}$/u;
+  /* 단톡 말투 등재상: 3음절 이상 말투만. 끝에 ㅇ 받침만 붙인 말(넹 · 좋앙 · 알겠엉)은 말투가 아니라 받침 장난이라 뺌 (Hans) */
+  const WORD=/^[가-힣](?:[가-힣 ]{1,10})[가-힣]$/u;
+  const cute=w=>{const c=w.charCodeAt(w.length-1)-0xac00;return c>=0&&c%28===21&&/[요네어아해지게야라여유오우으]$/u.test(String.fromCharCode(0xac00+c-21));};
   const COMMON=new Set(['그래','아니','안녕','진짜','뭐야','근데','그럼','일단','오케이','그니까','그냥','그치','아하','고마워','사랑해','잘자','좋아','알겠어','화이팅','미안','나도','맞아','왜요','어때','대박','헐','레전드','인정','엥','몰라','아닝','배고파','이거','그러게','뭔데','그래요','왔어','머야','뭐함','뭐해','어디야','밥먹어','굿나잇','맞지','아냐','엥','그러냐','근디']);
   const TAGS={
     noise:/시끄러|시끄럽|말.{0,17}많|대화량|알림.{0,12}(?:많|폭발)/u,
@@ -136,7 +138,7 @@
         posts[key].push(i);
       }
       const term=txt.length<=13?txt.normalize('NFC').replace(/^[\s,.!?~…]+|[\s,.!?~…]+$/gu,''):'';
-      if(WORD.test(term)&&!COMMON.has(term)&&!names.has(term)){
+      if(WORD.test(term)&&term.replace(/\s/g,'').length>=3&&!cute(term)&&!COMMON.has(term)&&!names.has(term)){
         let row=lexical.get(term);
         if(!row){row={count:0,days:new Set(),people:new Map(),first:new Map()};lexical.set(term,row);}
         row.count++;row.days.add(day);row.people.set(m.a,(row.people.get(m.a)||0)+1);
@@ -151,11 +153,11 @@
     let checked=0;
     for(const [word,r] of lexical){
       if((checked++&1023)===0&&expired())return finishStatic();
-      if(r.count<5||r.days.size<3||r.people.size<2)continue;
+      if(r.count<20||r.days.size<3||r.people.size<2)continue;
       const rare=Math.min(...Array.from(word,c=>syllables.get(c.charCodeAt(0))||1));
       const rank=r.count**2/rare;
       for(const [person,uses] of r.people){
-        if(uses<2)continue;
+        if(uses<8)continue;
         const weight=rank*uses/r.count;
         if(weight>(memes.get(person)?.weight??0))memes.set(person,{...r,weight,word,uses});
       }
@@ -164,9 +166,9 @@
       const days=[...meme.days];
       const candidate=hit('C17',i,.82,[['같은 표현이 나온 횟수',meme.count],['사용한 사람',meme.people.size+'명'],['본인 사용',meme.uses],
           ['사용일',days.length+'일'],['첫 사용일',dateLabel(days[0])],['마지막 사용일',dateLabel(days[days.length-1])]],
-          n(meme.people.size)+'명이 돌려 쓴 표현입니다. 이 정도면 단톡방 사전에 올려도 되겠습니다.');
+          n(meme.people.size)+'명이 돌려 쓰는 말투입니다. 이 방의 공식 말투로 등재합니다.');
       add(candidate,[meme.first.get(i)]);
-      privateCopy?.set(candidate,'「'+meme.word+'」 '+n(meme.count)+'회 중 '+n(meme.uses)+'회가 이분 몫. 단톡방 사전이 나온다면 이 항목에는 이름을 올리겠습니다.');
+      privateCopy?.set(candidate,meme.word+' 말투가 방에서 '+n(meme.count)+'번 나왔고 그중 '+n(meme.uses)+'번이 이분. 퍼뜨린 사람으로 등재합니다.');
     }
     function scenes(seeds,visit){
       for(let j=0;j<seeds.length;j++){
@@ -236,7 +238,7 @@
       if(previous&&previous.score>=b.score)continue;
       const candidate=hit(b.id,b.target,b.score,b.stats,b.copy,b.sequence);
       candidate.s={...candidate.s,name:b.title,category:b.category,sceneType:b.sceneType,steps:b.steps,family:b.family,kind:b.kind};
-      privateCopy?.set(candidate,b.cite);
+      privateCopy?.set(candidate,b.family==='laugh_record'?[{h:'한 줄',lead:'올해의 포커페이스',t:b.cite}]:b.cite);
       hits.set(key,bind(candidate,b.quotes.map(quote=>({...quote,kind:'text'})),b.rows));
     }
     return output(true,hits);

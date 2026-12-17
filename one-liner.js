@@ -134,6 +134,15 @@
   }
   const irony = (family, seed) => { const l = IRONY[family]; return l ? '올해의 ' + l[(seed >>> 7) % l.length] : ''; };
   const carry = (family, v, seed) => pick(CARRY[family], v, seed, 9);
-  const api = { L, KIND, SUB, sub, IRONY, CARRY, irony, carry, weave, clean };
+  /* 본인 화면에만 보이는 이름: 대화 낱말을 넣음 (공유 링크 · 저장 이미지에는 공개 이름). 예) 경주월드 → 경주월드에 사는 척하는 사람 */
+  const PLACE = /(?:월드|랜드|역|동|시|군|구|섬|공원|해수욕장|타워|몰|백화점|아울렛|캠퍼스|대학교|학교|카페|공항|터미널|호수|산|바다|해변|리조트|스키장|워터파크)$|^(?:서울|부산|대구|인천|광주|대전|울산|세종|경주|제주|강릉|속초|여수|전주|춘천|포항|수원|성수|홍대|강남|잠실|일본|도쿄|오사카|후쿠오카|대만|베트남|다낭|태국|방콕|미국|유럽|파리|런던)/u;
+  const OWN = { place: ['{w}에 사는 척하는 사람', '{w} 명예 주민'], thing: ['{w} 홍보대사', '{w} 전도사', '{w} 얘기 상주 직원', '{w} 1인 팬클럽'] };
+  /* 화제 낱말이 이름처럼 쓸 만한가: 말끝(다 · 요 · 당 · 네 · 음 · 지 · 니다)이나 같은 글자 반복(박박)은 화제가 아님 */
+  const nounish = w => !!w && Array.from(w).length >= 2 && Array.from(w).length <= 10 && !/(?:[다요당네음지죠냐야]|니다|는데|한테)$/u.test(w) && !/(.)\1/u.test(w) && /^[가-힣A-Za-z0-9 ]+$/u.test(w);
+  function ownName(m, v, seed) {
+    if (m.family !== '집착') return ''; const w = clean(v.W); if (!nounish(w)) return '';
+    const l = OWN[PLACE.test(w) ? 'place' : 'thing']; return l[(seed >>> 3) % l.length].replace('{w}', w);
+  }
+  const api = { L, KIND, SUB, sub, IRONY, CARRY, irony, carry, weave, clean, ownName, nounish };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.OneLiner = api;
 })(typeof self !== 'undefined' ? self : globalThis);

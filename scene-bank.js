@@ -200,7 +200,7 @@
   const SINGLES = {
     laugh_record: { type: '인증서', issuer: 'ㅋㅋ학회', name: '웃음 참기 실패 확인서', score: .82, crit: '다른 참여자의 메시지에 ㅋ 15개 이상으로 답한 기록 중 가장 긴 것',
       label: ['웃음 참기 실패 현장', { setup: '원인 제공', reaction: '웃음' }], titles: ['웃음 참기 실패 확인서', 'ㅋ {k}개 연속 발사 기록증', '단일 웃음 최장 기록 인증서'],
-      copy: ['한 메시지에 ㅋ {k}개. 원인 제공자는 따로 있습니다.', '{date}, 참지 못한 웃음이 ㅋ {k}개로 기록됐습니다.'], cite: ['{Q1}에 대한 답: ㅋ {k}개.', '원인: {Q1}\n결과: ㅋ {k}개'] },
+      copy: ['한 메시지에 ㅋ {k}개. 원인 제공자는 따로 있습니다.', '{date}, 참지 못한 웃음이 ㅋ {k}개로 기록됐습니다.'], cite: ['{P1} 한마디에 ㅋ {k}개를 쏟아냄.', '{P1}라는 말에 웃음 참기 실패, ㅋ {k}개.'] },
     silence: { type: '인증서', issuer: '관계기상청', name: '분위기 정리 담당 확인서', score: .83, crit: '대화가 활발하던 중 이 메시지 뒤로 3시간 이상 아무도 말하지 않은 기록 중 가장 긴 것',
       label: ['활발하던 방이 멈춘 순간', { setup: '직전 대화', payoff: '마지막 한마디' }], titles: ['분위기 정리 담당 확인서', '대화 종결자 임명장', '정적 {gap} 유발 확인서'],
       copy: ['직전 10분 동안 {n}개가 오가던 방이 이 메시지 뒤로 {gap} 동안 조용했습니다.', '이분의 한마디 뒤 방은 {gap} 동안 휴업했습니다.'], cite: ['{Q2}. 그 뒤로 {gap} 동안 아무도 말이 없었습니다.', '활발하던 대화 끝에 {Q2}. 다음 메시지까지 {gap}.'] },
@@ -294,7 +294,9 @@
     function emit(fam, variant, target, score, rows, roles, stats, vars) {
       const def = FAMILY[fam], id = def.ids[variant != null ? variant : ''];
       if (!id || !Number.isInteger(target)) return;
-      const Q = {}; rows.forEach((r, k) => { if (TX[r]) Q['Q' + (k + 1)] = inline(TX[r]); });
+      const ONE = typeof module !== 'undefined' && module.exports ? require('./one-liner') : root.OneLiner;
+      const Q = {}; rows.forEach((r, k) => { if (TX[r]) { Q['Q' + (k + 1)] = inline(TX[r]); const p = ONE && ONE.clean ? ONE.clean(TX[r]) : null; if (p) Q['P' + (k + 1)] = p; } }); /* P1… = 「」 없이 문장에 넣을 원문 */
+      if (fam === 'laugh_record' && !Q.P1) return; /* 웃게 만든 말이 없으면 내지 않음 (Hans: 무엇 때문에 웃었는지가 있어야 함) */
       const v = Object.assign({}, vars, Q), tx = texts(fam, variant, v, id + '|' + target + '|' + rows[0]);
       const quotes = rows.map((r, k) => TX[r] ? q(r, roles[k]) : null).filter(Boolean);
       out.push({ id, family: fam, kind: def.kind, sceneType: 'bank:' + fam, steps: [...new Set(roles)], target, score: Math.min(.995, score), rows: [...new Set(rows)], quotes, stats,
