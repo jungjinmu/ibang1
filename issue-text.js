@@ -190,6 +190,7 @@
     할부: ['{n}회 분할', '{n}연타의', '알림 {n}개짜리'],
     변심: ['{gap} 만에 돌아선', '{gap}짜리 고집의', '{gap} 천하의'],
     취침: ['잘게 이후 {n}마디', '취침 선언 후 {n}회 발언', '{n}마디 연장전의'],
+    주가: ['최고 {top}만원의', '{n}번 출렁인'],
     협상: ['{a}분을 {b}분으로 만든', '{a}분 견적 {b}분 납품의'],
     감정: ['{span} 동안 {k}가지 마음의', '감정 {k}종 세트', '{span} 사계절의'],
     호명: ['{n}번 부른', '이름 {n}회 호출한', '호명 {n}회'],
@@ -241,7 +242,7 @@
     if (!open || !close) return null;
     const issuers = ISSUER[m.family], rep = REPORT.write(m, seed ^ 0x5bd1e995, used.line, { fill, code, josa }), end = fill(close.t, v);
     const fact = TRIVIA.pick(m.topic || m.kind, m.family, seed >>> 6, used.line, code);
-    return { name: choice.name, core: choice.core, copy: [fill(open.t, v), rep.facts[0], end].filter(Boolean).join(' '), report: rep.report, sub: rep.sub, fact,
+    return { name: choice.name, core: choice.core, copy: [fill(open.t, v), rep.facts[0], end].filter(Boolean).join(' '), report: rep.report, sub: rep.sub, carry: rep.carry, fact,
       issuer: issuers[(seed >>> 11) % issuers.length], crit: CRIT[m.family], codes: { name: [code(choice.core)], line: [code(open.t), code(close.t), ...rep.codes, ...(fact ? [code(fact)] : [])] } };
   }
   function count() {

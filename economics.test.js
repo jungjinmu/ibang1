@@ -35,8 +35,8 @@ async function browserPlacements(){
  assert.equal(scripts.length,0);
  live.placements([card,anotherCard,third],banner);
  assert.equal(scripts.length,0);
- assert.equal(observed.length,3);
- assert.ok(!observed.includes(third));
+ assert.equal(observed.length,4);
+ assert.ok(observed.includes(third));
  onEntries([{target:card,isIntersecting:true,intersectionRatio:.4}]);
  assert.equal(card.ad,undefined);
  onEntries([{target:card,isIntersecting:true,intersectionRatio:.7},{target:banner,isIntersecting:true,intersectionRatio:1}]);

@@ -58,12 +58,13 @@
     const at = (m.at || []).filter(Boolean), md = s => { const x = /^(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s); return x ? [+x[1] + '월 ' + +x[2] + '일', x[3]] : null; }, a0 = at.length && md(at[0]), aL = at.length && md(at[at.length - 1]);
     if (a0 && aL) { const one = a0[0] === aL[0]; v.T1 = one ? a0[1] : a0[0]; v.TL = one ? aL[1] : aL[0]; }
     const out = [], find = take(set.조사) || '', k = m.know, ONE = typeof module !== 'undefined' && module.exports ? require('./one-liner') : root.OneLiner, line = ONE && ONE.L[m.family];
-    if (line) { const kp = m.family === '모음' && ONE.KIND[m.kind]; const fact = take(line.F), punch = (kp && roll(3) && take([{ t: kp }])) || take(line.P); if (fact && punch) out.push({ h: '한 줄', t: fact + ' ' + punch, fact, punch, pub: /[「‘」’]/.test(punch) ? '' : punch }); }
+    /* 사진 속 첫 버전 모양: 올해의 + 반어 미덕 머리말, 장면 → 어긋난 사실 (one-liner.js) */
+    if (line) { const fact = take(line.F), punch = take(line.P); if (fact && punch) out.push({ h: '한 줄', lead: ONE.irony(m.family, seed), t: fact + ' ' + punch, fact, punch }); }
     if (!out.length) out.push({ h: '조사 결과', t: find }, { h: '판단', t: (KIND[m.family]?.[m.kind] && take(KIND[m.family][m.kind], true)) || take(set.판단) || '' });
     if (k) out.push({ h: '상식 대조', t: (k.mode && take(KNOW[k.mode])) || (k.pk && take(KNOW.price)) || '' });
     // facts = 공개용: 인용 없는 조사 문장만
-    const sub = ONE && ONE.sub ? ONE.sub(m.family, Object.assign({}, m.vars), seed) : '';
-    return { report: out.filter(x => x.t), facts: /[‘「]/.test(find) ? [] : [find], codes, sub };
+    const pv = Object.assign({}, m.vars, m.say), sub = ONE && ONE.sub ? ONE.sub(m.family, pv, seed) : '', carry = ONE && ONE.carry ? ONE.carry(m.family, pv, seed) : '';
+    return { report: out.filter(x => x.t), facts: /[‘「]/.test(find) ? [] : [find], codes, sub, carry };
   }
   api.write = write; api.conceptName = c => NAME[c] || c;
   api.count = () => { let n = 0, forms = 0; const add = x => { n++; forms += [...x.t.matchAll(/\[([^\]]+)\]/g)].reduce((a, r) => a * r[1].split('|').length, 1); }; for (const s of Object.values(M)) for (const l of Object.values(s)) l.forEach(add); for (const l of Object.values(KNOW)) l.forEach(add); return { sentences: n, forms }; };

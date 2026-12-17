@@ -112,7 +112,7 @@
     /* 새 발급: 규칙이 순간을 찾고, 점수 모델이 고르고, 이름과 문구를 붙임. 시간의 3분의 2까지만 씀 */
     const started=now(),share=Number.isFinite(deadline)?started+(deadline-started)*.66:Infinity;
     for(const m of moments?.issue(chat,{fp,book,deadline:share,now})||[]){
-      const candidate={s:{id:m.id,name:m.name,type:'인증서',issuers:m.issuer,crit:m.crit,copy:m.copy,sceneType:m.sceneType,steps:m.steps,moment:m.family,viz:m.viz,fact:m.fact,sub:m.sub},
+      const candidate={s:{id:m.id,name:m.name,type:'인증서',issuers:m.issuer,crit:m.crit,copy:m.copy,sceneType:m.sceneType,steps:m.steps,moment:m.family,viz:m.viz,fact:m.fact,sub:m.sub,carry:m.carry},
         it:{id:m.id,key:m.id,scope:'person',kind:'story',unit:'',est:'내보내기 파일에서 확인한 기록'},target:m.target,v:m.score,score:m.score,pass:true,reason:'',stats:m.stats,sequence:m.sequence};
       privateCopy?.set(candidate,m.report);
       staticHits.set(m.id+'/'+m.target,bind(candidate,m.quotes.map(quote=>({...quote,kind:'text'})),m.rows));
