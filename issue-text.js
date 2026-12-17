@@ -205,6 +205,9 @@
   /* 이름 꼴: 정도 앞말 대신 쓰는 여러 모양. 한 줄이 웃음을 맡으니 이름은 짧고 다양하게 */
   const FORMS = ['명예 {c}', '1급 {c}', '수석 {c}', '자칭 {c}', '공인 {c}', '특급 {c}', '최우수 {c}', '종신 {c}', '대표 {c}', '인증된 {c}', '프로 {c}', '현역 {c}', '전설의 {c}', '소문난 {c}'];
   function names(m, seed) {
+    /* 오래 잠수했다 돌아온 사람: 그 일수가 곧 이름 (Hans). 14일 이상일 때 */
+    if (m.family === '잠수' && +(m.vars || {}).d >= 14) { const d = m.vars.d, L = ['{d}일 만에 돌아온 사람', '{d}일 잠수 생환자', '{d}일 실종 후 귀환자', '{d}일 휴학한 단톡 멤버', '{d}일 만에 접속한 사람'];
+      return L.map((t, k) => L[(seed + k) % L.length]).map(t => ({ core: t, name: t.replace('{d}', d) })); }
     const tier = tierOf(m.family, m.degree), words = DEGREE[m.family][tier][1], v = Object.assign({ G: words[seed % words.length] }, m.vars), out = [];
     /* 올해의 + 잰 숫자로 만든 수식어(YEAR) + 핵심 이름. 길면 정도 앞말, 그래도 길면 핵심 이름만. 이름에는 숫자와 정해진 낱말만, 대화 글은 넣지 않음 */
     if (m.year) { const quals = (YEAR[m.family] || []).filter(q => ready(q, v)).map(q => fill(q, v)), qa = seed >>> 9;
