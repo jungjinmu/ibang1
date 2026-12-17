@@ -172,6 +172,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 .drop svg{width:56px;height:56px;padding:12px;box-sizing:border-box;border-radius:50%;background:#004BFA;color:#fff;margin-bottom:4px;transition:transform .2s}
 .drop:hover svg{transform:translateY(-3px)}
 .drop b{font-size:15px}.drop small{font-size:12px;color:#5B574E}
+.pick-tip{margin-top:6px;padding:6px 12px;border-radius:999px;background:#FFE45C;color:#272727;font-size:13px;font-weight:800;line-height:1.35}
 .drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .drop.over{background:#FFE45C;transform:scale(1.01)}
 .drop:focus-within{outline:3px solid #004BFA;outline-offset:2px}
@@ -213,7 +214,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
 @media (prefers-reduced-motion:reduce){dialog#pick[open],.drop,.go-btn.busy::after{animation:none;transition:none}}
 </style>
 <script src="i18n-content.js?v=20261214-recap1"></script>
-<script src="i18n.js?v=20261217-lab1"></script>
+<script src="i18n.js?v=20261217-recent1"></script>
 </head>
 <body>
 <section class="hero">
@@ -266,7 +267,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
         <div class="os" role="tablist" aria-label="기기"><button type="button" role="tab" data-os="ios">아이폰</button><button type="button" role="tab" data-os="android">안드로이드</button><button type="button" role="tab" data-os="pc">PC</button></div>
         <div id="howBody"></div>
       </details>
-      <button type="button" class="install" id="installApp" hidden><img src="icons/icon-192.png" alt="" width="28" height="28"><span><b>이방뭐야 앱 설치</b><small>카톡 공유 목록에서 바로 보내기</small></span></button>
+      <button type="button" class="install" id="installApp" hidden><img src="icons/icon-192.png" alt="" width="28" height="28"><span><b>이방뭐야 앱 설치</b><small>공유 목록에서 바로 보내기</small></span></button>
       <select id="uploadFormat" class="vh" aria-hidden="true" tabindex="-1"><option value="auto">자동 감지</option><option value="kakao">카카오톡</option><option value="instagram">인스타그램</option><option value="whatsapp">왓츠앱</option><option value="line">라인</option></select>
     </div></section>
 
@@ -277,6 +278,7 @@ dialog#pick[open]{animation:upIn .28s cubic-bezier(.2,.8,.2,1.1)}
         <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 31V11M15 20l9-9 9 9" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 30v6a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
         <b>여기에 끌어 놓거나 눌러서 고르기</b>
         <small id="dropHint">.txt · .csv · .json · 여러 개 가능</small>
+        <span class="pick-tip" id="pickTip" hidden></span>
         <input id="uploadFiles" type="file" accept=".txt,.csv,.json" multiple>
       </label>
       <label class="up-folder" id="folderRow" hidden>폴더째 고르기<input id="uploadFolder" type="file" webkitdirectory class="vh"></label>
@@ -431,8 +433,8 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const HOW={
     auto:{acc:'.txt,.csv,.json,.html,.htm,.zip',hint:'.txt · .csv · .json · .html · .zip · 폴더'},
     kakao:{acc:'.txt,.csv,.zip',hint:'.txt · .csv · .zip · 폴더',steps:{
-      ios:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트 메시지만 보내기'],['▢','파일에 저장'],['↓','받은 폴더나 .zip 그대로 여기로']],
-      android:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트만 보내기'],['share','공유 목록에서 이방뭐야','내 파일에 저장'],['↓','여기서 파일이나 폴더 고르기']],
+      ios:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트 메시지만 보내기'],['▢','나의 iPhone › 카카오톡에 저절로 저장됨'],['↓','아래를 눌러 최근 항목 맨 위 파일 고르기']],
+      android:[['≡','채팅방 오른쪽 위 메뉴'],['⚙','설정 → 대화 내용 내보내기'],['↑','텍스트만 보내기'],['▢','휴대폰에 저절로 저장됨'],['↓','아래를 눌러 최근 맨 위 파일 고르기']],
       pc:[['≡','채팅방 오른쪽 위 메뉴'],['▢','대화 내용 → 저장'],['↓','저장한 .txt를 여기로']]}},
     instagram:{link:[IG_LINK,'인스타그램 다운로드 페이지 열기'],tip:'준비까지 몇 시간 걸릴 수 있음',steps:{
       all:[['1','정보 일부 다운로드 → 메시지만'],['2','형식 JSON · 기간 전체 → 요청'],['3','알림이 오면 .zip 다운로드'],['zip','받은 .zip 그대로 여기로','압축 풀고 대화방 폴더의 message_1.json']]}},
@@ -467,6 +469,10 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     document.querySelectorAll('.app').forEach(b=>b.setAttribute('aria-checked',b.dataset.app===k));
     fmt.value=k;const h=HOW[k];
     renderHow(k);
+    /* 휴대폰은 내보낸 파일이 저절로 저장되므로, 파일 고르는 창의 '최근'에서 맨 위를 고르면 됨 */
+    const tip=$('pickTip'),mobile=os==='ios'||os==='android';
+    tip.hidden=!(mobile&&(k==='kakao'||k==='auto'));
+    tip.textContent=os==='ios'?'방금 저장한 대화는 최근 항목 맨 위에 있어요':'방금 저장한 대화는 최근 맨 위에 있어요';
     input.accept=k==='instagram'?instaAcc():h.acc;$('dropHint').textContent=k==='instagram'?(caps().instaZip?'.zip · .json · .html':'.json · .html (같은 방, 같은 형식 여러 개 가능)'):h.hint;
     $('orderRow').hidden=!(k==='whatsapp');
     $('how').hidden=k==='auto';if(k!=='auto')$('how').open=true;
