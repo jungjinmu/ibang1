@@ -1,6 +1,6 @@
 /* 고른 모양 묶음 두 가지 (무작위 생성 대신 손으로 그린 목록에서 고름)
-   - 좌우대칭: 문 · 아치 · 아치 홈 · 왕관. 곡선은 원호나 2차 곡선만 써서 변곡점이 없음(볼록하거나 오목하기만)
-   - 날카로움: 모서리가 뾰족한 모양. 사선 띠 · 물결 띠 · 꺾쇠 · 쐐기 · 네 꼭지 별 · 나비넥타이 · 깃발 · 렌즈 · 톱니
+   - 좌우대칭: 문 · 아치 · 아치 홈. 곡선은 원호나 2차 곡선만 써서 변곡점이 없음(볼록하거나 오목하기만)
+   - 날카로움: 모서리가 뾰족한 모양. 사선 띠 · 물결 띠 · 쐐기 · 네 꼭지 별 · 나비넥타이 · 깃발 · 렌즈
    그림 칸 316×270. 좌우대칭은 색도 위(밝음) → 아래(어두움)로 칠해서 대칭을 유지 */
 (function (root) {
   const W = 316, H = 270, B = 256, T = 14, CX = 158;
@@ -9,31 +9,45 @@
   const roundGate = (x0, x1, top, base = B) => { const rad = (x1 - x0) / 2; return `M${x0} ${base}V${top + rad}A${rad} ${rad} 0 0 1 ${x1} ${top + rad}V${base}Z`; };
   const MIRROR = [
     ['둥근 문', r => roundGate(...pick(r, [[64, 252], [44, 272], [84, 232]]), T)],
-    ['포물선 문', r => { const [x0, x1] = pick(r, [[48, 268], [68, 248]]), ys = pick(r, [96, 120, 140]); return `M${x0} ${B}V${ys}Q${CX} ${2 * T - ys} ${x1} ${ys}V${B}Z`; }],
-    ['뾰족 문', r => { const [x0, x1] = pick(r, [[56, 260], [74, 242]]), ys = pick(r, [110, 136]), yq = pick(r, [36, 56]); return `M${x0} ${B}V${ys}Q${x0} ${yq} ${CX} ${T}Q${x1} ${yq} ${x1} ${ys}V${B}Z`; }],
+    ['부드러운 아치', r => archPath(pick(r, [[48, 268], [68, 248]]), pick(r, [96, 120, 140]), .55)],
+    ['둥근 아치', r => archPath(pick(r, [[56, 260], [74, 242]]), pick(r, [110, 136]), pick(r, [.42, .50]))],
     ['쌍문', r => { const w = pick(r, [118, 128]), g = pick(r, [14, 22]); return roundGate(CX - g / 2 - w, CX - g / 2, T) + roundGate(CX + g / 2, CX + g / 2 + w, T); }],
     ['세 아치', r => { const s = pick(r, [72, 64]); return roundGate(CX - 62, CX + 62, T) + roundGate(CX - 74 - s, CX - 74, 96) + roundGate(CX + 74, CX + 74 + s, 96); }],
     ['문틀', r => { const ow = pick(r, [236, 256]), iw = pick(r, [104, 124]); return roundGate(CX - ow / 2, CX + ow / 2, T) + roundGate(CX - iw / 2, CX + iw / 2, pick(r, [84, 104])); }],
     /* 아치 홈: 칸 전체를 휘어진 띠 하나가 가로지름(홈 위아래 모두 2차 곡선, 같은 굽음) */
     ['아치 홈', r => { const y = pick(r, [125, 140, 110]), t = pick(r, [39, 48]), bend = pick(r, [58, 72]); return `M0 0H${W}V${y}Q${CX} ${y - bend} 0 ${y}Z` + `M0 ${y + t}Q${CX} ${y + t - bend} ${W} ${y + t}V${H}H0Z`; }],
-    ['왕관', r => { const n = pick(r, [3, 5]), w = (W - 2 * T) / (n - 1) / 2, mid = pick(r, [110, 130]); let d = `M${T} ${B}V${T}`; for (let k = 0; k < n - 1; k++) { const x = T + 2 * w * k; d += `L${x + w} ${mid}L${x + 2 * w} ${T}`; } return d + `V${B}Z`; }]
   ];
   const SHARP = [
     ['사선 띠', r => { const t = pick(r, [78, 92]), y0 = pick(r, [16, 30]), y1 = pick(r, [104, 124]); return `M0 ${y0}C120 ${y0} 160 ${y1} ${W} ${y1}V${y1 + t}C160 ${y1 + t} 120 ${y0 + t} 0 ${y0 + t}Z`; }],
-    ['꺾쇠', r => { const t = pick(r, [86, 104]), dip = pick(r, [196, 214]); return `M${T} 20H${T + t}L${CX} ${dip - t * 1.15}L${W - T - t} 20H${W - T}L${CX} ${dip + 40}Z`; }],
     /* 물결 띠: 위아래가 180° 돌린 짝인 S곡선, 양 끝은 칸 가장자리에서 뾰족하게 잘림 */
     ['물결 띠', r => { const v = pick(r, [99, 112]); return `M0 0C35 ${v - 19} 60 ${v} 92 ${v}C150 ${v} 215 0 268 0C292 0 308 20 316 38V270C281 ${270 - v + 19} 256 ${270 - v} 224 ${270 - v}C166 ${270 - v} 101 270 48 270C24 270 8 250 0 232Z`; }],
     ['쐐기', r => { const q = pick(r, [[250, 210], [214, 236]]); return `M${T} ${B}H${W - T}V${T}Q${q[0]} ${q[1]} ${T} ${B}Z`; }],
     ['네 꼭지 별', r => { const k = pick(r, [14, 26]); return `M${CX} 6Q${CX + k} ${135 - k} ${W - 8} 135Q${CX + k} ${135 + k} ${CX} 264Q${CX - k} ${135 + k} 8 135Q${CX - k} ${135 - k} ${CX} 6Z`; }],
-    ['나비넥타이', r => { const g = pick(r, [8, 14]); return `M${T} 22L${CX - g} 135L${T} 248Z` + `M${W - T} 22L${CX + g} 135L${W - T} 248Z`; }],
-    ['깃발', r => { const n = pick(r, [222, 196]); return `M${T} 30H${W - T}L${n} 135L${W - T} 240H${T}Z`; }],
+    ['나비넥타이', r => { const g = pick(r, [8, 14]); return roundedPolygon([[T, 22], [CX - g, 135], [T, 248]], 12) + roundedPolygon([[W - T, 22], [CX + g, 135], [W - T, 248]], 12); }],
+    ['깃발', r => { const n = pick(r, [222, 196]); return roundedPolygon([[T, 30], [W - T, 30], [n, 135], [W - T, 240], [T, 240]], 12); }],
     ['렌즈', r => { const s = pick(r, [[40, 40], [70, 20]]); return `M20 250Q${s[0]} ${s[1]} 296 20Q${W - s[0]} ${H - s[1]} 20 250Z`; }],
-    ['톱니', r => { const n = pick(r, [3, 4]), w = (W - 2 * T) / n, lo = pick(r, [112, 132]); let d = `M${T} ${B}V${lo}`; for (let k = 0; k < n; k++) d += `L${T + w * (k + 1)} 36V${lo}`; return d.replace(/V\d+$/, '') + `V${B}Z`; }]
   ];
   /* 부드러운 모양(Arc 카드 참고): 잎 · 물결 모서리 · 물결 아래 · 물결 양 모서리 · 물결 띠 · 다리 · 원. 색은 여러 겹 번진 색(메쉬) */
   /* 모서리마다 반지름이 다른 사각형: [왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래] */
   const rrect = (x, y, w, h, [a, b, c, d]) => `M${x + a} ${y}H${x + w - b}${b ? `A${b} ${b} 0 0 1 ${x + w} ${y + b}` : ''}V${y + h - c}${c ? `A${c} ${c} 0 0 1 ${x + w - c} ${y + h}` : ''}H${x + d}${d ? `A${d} ${d} 0 0 1 ${x} ${y + h - d}` : ''}V${y + a}${a ? `A${a} ${a} 0 0 1 ${x + a} ${y}` : ''}Z`;
   /* 물결 모서리: 위 가장자리 x0에서 오른쪽 가장자리 y1까지 대각선을 따라 반원을 번갈아(안 · 밖) 이어 붙임 */
+  function roundedPolygon(points, inset) {
+    const toward = ([x, y], [nextX, nextY]) => {
+      const length = Math.hypot(nextX - x, nextY - y);
+      const ratio = Math.min(inset / length, .45);
+      return [x + (nextX - x) * ratio, y + (nextY - y) * ratio].map(v => v.toFixed(2)).join(' ');
+    };
+    return points.map((point, i) => {
+      const entry = toward(point, points[(i + points.length - 1) % points.length]);
+      const exit = toward(point, points[(i + 1) % points.length]);
+      return `${i ? 'L' : 'M'}${entry}Q${point.join(' ')} ${exit}`;
+    }).join('') + 'Z';
+  }
+  function archPath([left, right], shoulder, roundness) {
+    const handleY = shoulder - (shoulder - T) * roundness;
+    const handleX = (right - left) * roundness / 2;
+    return `M${left} ${B}V${shoulder}C${left} ${handleY} ${CX - handleX} ${T} ${CX} ${T}C${CX + handleX} ${T} ${right} ${handleY} ${right} ${shoulder}V${B}Z`;
+  }
   function wavyCorner(x0, y1, n) {
     let d = `M8 0H${x0}`;
     const dx = (W - x0) / n, dy = y1 / n, rad = Math.hypot(dx, dy) / 2;

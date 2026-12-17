@@ -25,13 +25,28 @@
     [44, "<rect x=\"20\" y=\"20\" width=\"72\" height=\"117\"/><circle cx=\"127.5\" cy=\"42.5\" r=\"22.5\"/><path transform=\"translate(105 76) rotate(0 30.5 30.5)\" d=\"M0 61 A61 61 0 0 1 61 0 V61 Z\"/>"]
   ]);
 
-  function render(id, [light, middle, dark]){
-    const gradient = 'selected-geometry-' + id;
+  const centeredTransforms = new Map();
+  function centerArtwork(id){
+    if(centeredTransforms.has(id))return centeredTransforms.get(id);
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.style.cssText='position:absolute;width:0;height:0;visibility:hidden;pointer-events:none';
+    svg.innerHTML='<g>'+designs.get(id)+'</g>';
+    document.body.append(svg);
+    let bounds;
+    try { bounds=svg.firstElementChild.getBBox(); } finally { svg.remove(); }
+    const x=90-bounds.x-bounds.width/2;
+    const y=75-bounds.y-bounds.height/2;
+    const transform='translate('+x+' '+y+')';
+    centeredTransforms.set(id,transform);
+    return transform;
+  }
+  function render(id, [light, middle, dark], instance=id){
+    const gradient = 'selected-geometry-' + instance;
     return '<svg viewBox="0 0 180 150" aria-hidden="true" data-geometry-id="' + id + '">' +
       '<defs><linearGradient id="' + gradient + '" x2="1" y2="1">' +
       '<stop stop-color="' + light + '"/><stop offset=".55" stop-color="' + middle +
       '"/><stop offset="1" stop-color="' + dark + '"/></linearGradient></defs>' +
-      '<g fill="url(#' + gradient + ')">' + designs.get(id) + '</g></svg>';
+      '<g transform="'+centerArtwork(id)+'" fill="url(#' + gradient + ')">' + designs.get(id) + '</g></svg>';
   }
 
   root.SelectedGeometry = { ids: Object.freeze([...designs.keys()]), render };
