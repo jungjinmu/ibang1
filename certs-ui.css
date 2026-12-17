@@ -249,17 +249,21 @@ main.wrap section:has(>.shared .tk3d) .why{color:rgba(243,237,228,.7)}
   .pk-review:not(.pk-wide) .pk-bag{opacity:0}
   .pk-review:not(.pk-wide) .pk-info{margin-top:calc(var(--pk-top) - var(--pk-rh));pointer-events:none}
   .pk-review:not(.pk-wide) .pk-info .ti>*{pointer-events:auto}
-  .pk-review:not(.pk-wide) .pk-info .ti::before{content:'';float:left;width:calc(var(--pk-cw) + 34px);height:calc(var(--pk-ch) + 10px)}
-  .pk-review:not(.pk-wide) .pk-info .ti>:is(h2,p){display:flow-root}
-  .pk-review:not(.pk-wide) .pk-info .ti>.ti-carry{display:flex;overflow:hidden;flex-wrap:wrap}
-  .pk-review:not(.pk-wide) .pk-info .ti>:not(.ti-hd):not(h2):not(p){clear:both}
+  /* 오른쪽 칸(카드 옆): 기관 · 번호 · 제목만. 한 줄 설명(올해의 ○○)은 카드 아래 전체 폭으로 크게, 그래프는 그 아래(스크롤) */
+  .pk-review:not(.pk-wide) .pk-info .ti::before{content:'';float:left;width:calc(var(--pk-cw) + 34px);height:calc(var(--pk-ch) + 26px)}
+  .pk-review:not(.pk-wide) .pk-info .ti>:is(h2,p):not(.ti-who):not(.ti-carry){display:flow-root}
+  .pk-review:not(.pk-wide) .pk-info .ti>:not(.ti-hd):not(.ti-title):not(.ti-who){clear:both}
   .pk-review:not(.pk-wide) .pk-info .ti-hd{gap:8px}
-  .pk-review:not(.pk-wide) .pk-info .ti-org span,.pk-review:not(.pk-wide) .pk-info .ti-who{display:none}  /* 기관 소개 · 이름은 카드에 이미 있음 */
-  .pk-review:not(.pk-wide) .pk-info :is(.ti-badge,.ti-badge .ib-badge){width:28px;height:28px}
-  .pk-review:not(.pk-wide) .pk-info .ti-org b{font-size:13px}
-  body.pk-on .top .top-row{display:none}  /* 팩을 보는 동안은 큰 제목을 접어 자리를 냄 */
-  .pk-review:not(.pk-wide) .pk-info .ti-title{font-size:clamp(17px,5.1vw,20px);margin:8px 0 2px}
-  .pk-review:not(.pk-wide) .pk-info .ti-who{font-size:12.5px}
-  .pk-review:not(.pk-wide) .pk-info .ti-line{font-size:14px;line-height:1.4}
-  .pk-review:not(.pk-wide) .pk-info .ti-cols{margin-top:10px}
+  .pk-review:not(.pk-wide) .pk-info .ti-org span,.pk-review:not(.pk-wide) .pk-info .ti-who{display:none}
+  .pk-review:not(.pk-wide) .pk-info .ti-badge{width:28px;height:28px;overflow:hidden;border-radius:8px}
+  .pk-review:not(.pk-wide) .pk-info .ti-badge>*{width:56px;height:56px;transform:scale(.5);transform-origin:0 0}
+  .pk-review:not(.pk-wide) .pk-info .ti-org{min-width:0}
+  .pk-review:not(.pk-wide) .pk-info .ti-org b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.pk-on .top{padding-bottom:16px}
+  body.pk-on .top .top-row{display:none}
+  .pk-review:not(.pk-wide) .pk-info .ti-title{font-size:clamp(18px,5.4vw,22px);margin:10px 0 0}
+  .pk-review:not(.pk-wide) .pk-info .ti-line{margin:0;padding-top:4px;font-size:clamp(20px,6vw,24px);font-weight:900;line-height:1.35;letter-spacing:-.03em;word-break:keep-all}
+  .pk-review:not(.pk-wide) .pk-info .ti-copy{margin:0;padding-top:4px;font-size:clamp(18px,5.2vw,21px);font-weight:800;line-height:1.45;letter-spacing:-.02em;word-break:keep-all;color:var(--ti-fg)}
+  .pk-review:not(.pk-wide) .pk-info .ti-carry{margin-top:12px}
+  .pk-review:not(.pk-wide) .pk-info .ti-cols{margin-top:26px}
 }
