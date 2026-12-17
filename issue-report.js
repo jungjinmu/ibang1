@@ -54,8 +54,12 @@
       const fresh = good.filter(x => !used.has(T.code(x.t))); if (own && !fresh.length && set.판단.some(x => ok(x) && !used.has(T.code(x.t)))) return null; const from = fresh.length ? fresh : good, x = from.reduce((a, b) => mix(b.t) < mix(a.t) ? b : a); /* 문장마다 고정된 순위: 나중 방이 다른 문장을 써도 이 방의 선택은 그대로 */
       here.add(x.t); codes.push(T.code(x.t)); return vary(T.fill(x.t, v));
     }
-    const out = [], find = take(set.조사) || '', k = m.know;
-    out.push({ h: '조사 결과', t: find }, { h: '판단', t: (KIND[m.family]?.[m.kind] && take(KIND[m.family][m.kind], true)) || take(set.판단) || '' });
+    /* 시각: 같은 날이면 시:분, 아니면 몇 월 며칠 */
+    const at = (m.at || []).filter(Boolean), md = s => { const x = /^(\d{2})-(\d{2}) (\d{2}:\d{2})/.exec(s); return x ? [+x[1] + '월 ' + +x[2] + '일', x[3]] : null; }, a0 = at.length && md(at[0]), aL = at.length && md(at[at.length - 1]);
+    if (a0 && aL) { const one = a0[0] === aL[0]; v.T1 = one ? a0[1] : a0[0]; v.TL = one ? aL[1] : aL[0]; }
+    const out = [], find = take(set.조사) || '', k = m.know, ONE = typeof module !== 'undefined' && module.exports ? require('./one-liner') : root.OneLiner, line = ONE && ONE.L[m.family];
+    if (line) { const kp = m.family === '모음' && ONE.KIND[m.kind]; const fact = take(line.F), punch = (kp && roll(3) && take([{ t: kp }])) || take(line.P); if (fact && punch) out.push({ h: '한 줄', t: fact + ' ' + punch }); }
+    if (!out.length) out.push({ h: '조사 결과', t: find }, { h: '판단', t: (KIND[m.family]?.[m.kind] && take(KIND[m.family][m.kind], true)) || take(set.판단) || '' });
     if (k) out.push({ h: '상식 대조', t: (k.mode && take(KNOW[k.mode])) || (k.pk && take(KNOW.price)) || '' });
     // facts = 공개용: 인용 없는 조사 문장만
     return { report: out.filter(x => x.t), facts: /[‘「]/.test(find) ? [] : [find], codes };

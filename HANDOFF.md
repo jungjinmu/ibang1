@@ -34,7 +34,7 @@
 | `common.js` | 공동 | `IB.mark()` 로고(Claude), `IB.room()` 등 유틸(GPT) |
 | `engine.js` | GPT | 샘플 대화 생성, 통계 계산, 발급(`runRecap` · `issuePerson`), 1:1 대결 |
 | `recap.js` · `scene-bank.js` · `scene-awards.js` · `scene-selector.js` · `scene-seeds.js` | GPT (`scene-bank.js` 문구는 Claude와 공동) | 장면 찾기 · 인증서 후보 · 방 안 배정 |
-| `moments.js` · `moment-rules.js` · `moment-model.js` · `issue-text.js` · `issue-report.js` · `trivia.js` · `gather.js` · `gather-text.js` | 공동 | 새 발급: 순간 찾기 · 점수 모델 · 이름과 문구 (3-2a) |
+| `moments.js` · `moment-rules.js` · `moment-model.js` · `issue-text.js` · `issue-report.js` · `one-liner.js` · `trivia.js` · `gather.js` · `gather-text.js` | 공동 | 새 발급: 순간 찾기 · 점수 모델 · 이름과 문구 (3-2a) |
 | `data.js` | GPT | 기관·마감(`window.TD`), 이전 공유 링크를 읽기 위한 120개 문서 목록(`window.SPEC`, 더 이상 판정에 쓰지 않음) |
 | `test.js` 외 `*.test.js` | GPT | `node run-regressions.js` 검증 |
 | `HANDOFF.md` | 공동 | 이 문서. 작업이 끝날 때마다 "변경 기록"에 한 줄 추가 |
@@ -455,3 +455,4 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [func] 점수 모델 v2(`moment-model.js`, 크기 그대로 2^15 · 8비트): 인용에 더해 주변 메시지 글자 조각을 보고, 사람 라벨 3,146개 + 큰 모델(teacher)이 매긴 3만 개 점수로 학습(`~/w/gen2.py`). 방 단위로 나눈 시험에서 웃김 AUC 0.752 → 0.808, 각 방 상위 3개 중 웃김 38% → 42%. 종류별 눈금(`aff`)은 이전 모델의 통과 비율에 맞춤. 주변 메시지 형식은 학습의 `ser()`와 같아야 함(`moments.js` `around`). `SNAPSHOT_VERSION` 25.
 - [func] 새 카드 종류를 판정 결과로 조정: Claude가 실제 방 158개의 새 카드 292장을 판정(`~/w/glab.json`). 웃김 비율 변심 88% · 취침 69% · 감정 67% · 집착 44% · 할부 38% · 모음 20%(30번 이상이면 47%) · 재개 12% · 종결 6% · 일정 0% · 현실 19%(오작동 62%). 일정 · 현실 · 종결 · 재개는 내지 않고, 모음 10번 · 호명 30번 · 취침 20개 미만도 내지 않음. 종류별 점수를 웃김 비율에 맞춤(`gather.js` `PRIOR`). 오작동 패턴 수정(ㅇㅈㄹ, 역시나, 야근데, 감동). `SNAPSHOT_VERSION` 26.
 - [func] 이름 대부분을 '올해의'로(Hans 요청). 실제 방 158개에서 카드 651장 중 580장. 수식어는 숫자와 정해진 낱말만 써서 공유 링크에도 안전. `SNAPSHOT_VERSION` 27.
+- [func] 카드 설명을 '한 줄'로(Hans 요청, 처음 예시의 꼴): 사실(시각 · 숫자 · 실제 인용) → 짧은 펀치. 예) 「안간다」. 1분 뒤 「갈게요」. 고집의 반감기 1분. `one-liner.js`(종류마다 사실 줄 F · 펀치 P, 모음 갈래별 펀치 35개), 화면은 `.ti-line`. 시스템 안내를 인용한 카드는 버림. `SNAPSHOT_VERSION` 28.
