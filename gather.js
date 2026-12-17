@@ -79,6 +79,18 @@
       if (!got) continue; const { i, j } = got, g = G(i, j);
       put(Object.assign({ family: '평정심' }, two(i, j, '평정심', { gap: span(g) }, { g }, '진정하라고 한 지 ' + span(g) + ' 뒤에 본인이 급해졌다.'), { cite: { Q1: inline(i), Q2: tail(j) } }), a, [i, j], .8, {}); }
 
+    /* 김칫국: 큰돈(1,000만원 이상) 얘기가 나오자 1시간 안에 쓸 궁리를 함 → 14일 안에 방에서 무산 소식 (사진 속 첫 버전 '올해의 시계') */
+    if (!small) { const BIG = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(억|천만|만\s?원|만)(?!\s?(?:회|명|번|개|뷰|년|원짜리|명이|살))/u, DREAM = /살 ?수 ?있|사야지|사면 ?되|뽑자|뽑을|뽑아야|서민 ?탈출|부자 ?(?:되|됐|각)|건물주|플렉스|플렉스|한턱|쏜다|쏘자|퇴사 ?(?:각|해야|한다)|은퇴|명품|시계 ?(?:사|하나)|차 ?(?:사|뽑)|집 ?(?:사|산다)/u, FAIL = /0원|무산|없던 ?일|날아갔|물 ?건너|엎어졌|파토|(?:계약|입찰|투자|사업|매출|돈|금액|견적|수주).{0,8}(?:안 ?됐|안 ?됨|망|0|없|떨어|취소|무산)/u;
+      let got = null;
+      for (let i = 0; i < N && !got; i++) { const s = M[i].x; if (s.length > 60 || !ok(i)) continue; const m = BIG.exec(s); if (!m) continue; let v = parseFloat(m[1].replace(/,/g, '')); const u = m[2].replace(/\s/g, ''); v = u === '억' ? v * 10000 : u === '천만' ? v * 1000 : v; if (v < 1000) continue;
+        for (let j = i + 1; j < N && G(i, j) <= 60; j++) { const y = M[j].x; if (y.length > 40 || !ok(j) || !DREAM.test(y) || /\?$/u.test(y)) continue;
+          for (let k = j + 1; k < N && G(j, k) <= 14 * DAY; k++) { const z = M[k].x; if (G(j, k) < 60 || z.length > 40 || !ok(k) || !FAIL.test(z)) continue; got = { i, j, k, v }; break; } break; } }
+      if (got) { const { i, j, k, v } = got, amt = v >= 10000 ? (Math.round(v / 1000) / 10).toString().replace(/\.0$/, '') + '억' : num(Math.round(v)) + '만원';
+        put({ family: '김칫국', kind: '', degree: G(j, k), vars: { gap: span(G(j, k)), amt }, f: { g: G(j, k) }, say: { h1: sayHour(M[i].t) },
+          stats: [['나온 금액', amt], ['쓸 궁리까지', span(Math.max(1, G(i, j)))], ['무산 소식까지', span(G(j, k))]],
+          viz: { t: 'two', g: span(G(j, k)), v: bin(j, k, 24).v, kpi: [['나온 금액', amt], ['쓸 궁리까지', span(Math.max(1, G(i, j)))], ['무산까지', span(G(j, k))]], note: amt + ' 얘기에서 무산 소식까지 ' + span(G(j, k)) + '.', a: G(j, k) < DAY ? clock(M[j].m) : dateLabel(M[j].m), b: G(j, k) < DAY ? clock(M[k].m) : dateLabel(M[k].m) },
+          cite: { Q1: inline(i), Q2: inline(j), Q3: inline(k) } }, M[j].a, [i, j, k], .86, { quotes: [said(i, 'setup'), said(j, 'reply'), said(k, 'payoff')] }); } }
+
     /* 자답: 물어보고 본인이 먼저 찾음. 그 사이 남이 답했을 수 있으면 만들지 않음 */
     for (const [a, I] of mine) { let got = null;
       for (let k = 0; k < I.length; k++) { const i = I[k], s = M[i].x; if (s.length > 40 || !ok(i) || !/(?:어디|어느|뭐였|몇 ?번|언제였|누구였|이름이 ?뭐)/u.test(s) || !/\?|지$|더라|어$|냐$|음$/u.test(s)) continue; const O = nouns(s); if (!O.size) continue;
@@ -222,7 +234,7 @@
 
     /* Claude가 실제 방 158개에서 뽑은 카드 292장을 판정한 결과(웃김 비율)로 종류마다 점수와 최소 조건을 맞춤.
        일정 0% · 현실 19%(오작동 62%) · 종결 6% · 재개 12%는 내지 않음. 모음은 10번 미만이면 10%, 30번 이상이면 47% */
-    const PRIOR = { 내로남불: .84, 평정심: .8, 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
+    const PRIOR = { 김칫국: .86, 내로남불: .84, 평정심: .8, 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
     return out.filter(o => {
       if (/^(?:일정|현실|종결|재개)$/.test(o.family)) return false;
       const n = +String(o.degree || 0).replace(/,/g, '');
