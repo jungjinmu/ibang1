@@ -404,7 +404,7 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   const ask=async()=>{status.textContent='';const thread=await IBUpload.chooseThread(threads);if(thread===null){fail('');return;}status.textContent='대화 정리 중…';worker.postMessage({thread});};
   const fail=msg=>{if(worker)worker.terminate();btn.disabled=false;document.getElementById('clearAnalysis').disabled=false;status.textContent=msg;};
   try{
-    worker=new Worker('parse-worker.js?v=20261217-lab1');
+    worker=new Worker('parse-worker.js?v=20261218-kk1');
     worker.onmessage=async ({data})=>{
       if(data.error&&data.failedThread&&threads){
         const t=threads.find(x=>x.id===data.failedThread);if(t)Object.assign(t,{state:'failed',error:data.error});
@@ -498,14 +498,21 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   /* 폴더: 대화 파일만 남기고 사진 · 동영상은 읽지 않음. paths는 input.files와 같은 순서 */
   let paths=[],folderName='';
   const CHAT=/\.(?:txt|csv)$/i,INSTA=/(?:^|\/)message_\d+\.(?:json|html?)$/i;
+  /* 카카오톡 내보내기에 딸려 오는 사진 · 동영상 · 파일은 오류 대신 조용히 건너뜀 (Hans) */
+  const MEDIA=/\.(?:jpe?g|png|gif|webp|heic|heif|bmp|tiff?|mp4|mov|m4v|avi|3gp|webm|mkv|m4a|aac|mp3|wav|ogg|opus|amr|pdf|docx?|xlsx?|pptx?|hwp|vcf|apk|key|numbers|pages)$/i;
+  let skipped=0;
+  function dropMedia(files){const all=Array.from(files||[]),keep=all.filter(f=>!MEDIA.test(f.name));skipped=all.length-keep.length;if(!skipped)return files;const dt=new DataTransfer();keep.forEach(f=>dt.items.add(f));return dt.files;}
   function useFolder(items,name){
+    skipped=0;
     const ok=items.filter(x=>!/(?:^|\/)(?:\.|__MACOSX\/)/.test(x.path)),pick=ok.filter(x=>CHAT.test(x.path)||INSTA.test(x.path)),zip=ok.filter(x=>/\.zip$/i.test(x.path)),use=pick.length?pick:zip.length===1?zip:[];
     const dt=new DataTransfer();use.forEach(x=>dt.items.add(x.file));input.files=dt.files;paths=use===zip?[]:use.map(x=>x.path);folderName=name||'폴더';check();
     if(!use.length){warn.hidden=false;warn.textContent='이 폴더에는 대화 파일이 없어요. 카카오톡에서 내보낸 폴더인지 확인해 주세요.';}
   }
+  /* 폴더 끌어 놓기: 사진이 수만 장이어도 대화 파일을 놓치지 않게, 대화 파일과 ZIP만 모으고 나머지는 이름만 보고 지나감 */
+  let walked=0;
   async function walk(entry,out,depth){
-    if(out.length>20000||depth>8)return;
-    if(entry.isFile){await new Promise(r=>entry.file(f=>{out.push({file:f,path:entry.fullPath.replace(/^\//,'')});r();},r));return;}
+    if(walked>300000||depth>8)return;
+    if(entry.isFile){walked++;const path=entry.fullPath.replace(/^\//,'');if(!CHAT.test(path)&&!INSTA.test(path)&&!/\.zip$/i.test(path))return;await new Promise(r=>entry.file(f=>{out.push({file:f,path});r();},r));return;}
     const reader=entry.createReader();for(;;){const batch=await new Promise(r=>reader.readEntries(r,()=>r([])));if(!batch.length)break;for(const e of batch)await walk(e,out,depth+1);}
   }
   function check(){
@@ -523,9 +530,9 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
     $('orderRow').hidden=!(app==='whatsapp'||app==='auto'&&fs.some(f=>ext(f)==='txt'||ext(f)==='zip'));
     warn.hidden=!msg;warn.textContent=msg;
     go.disabled=!fs.length||!!msg;
-    if(fs.length&&!msg)status.textContent='';
+    if(fs.length&&!msg)status.textContent=skipped?'사진 · 동영상 등 '+skipped+'개는 건너뛰었어요.':'';
   }
-  input.addEventListener('change',()=>{paths=[];folderName='';check();});
+  input.addEventListener('change',()=>{const f=dropMedia(input.files);if(f!==input.files)input.files=f;paths=[];folderName='';check();});
   const folder=$('uploadFolder');$('folderRow').hidden=!('webkitdirectory' in folder);
   folder.addEventListener('change',()=>{const fs=Array.from(folder.files||[]);if(!fs.length)return;useFolder(fs.map(f=>({file:f,path:f.webkitRelativePath||f.name})),(fs[0].webkitRelativePath||'').split('/')[0]);folder.value='';});
   ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over');}));
@@ -533,8 +540,8 @@ document.getElementById('uploadGo').addEventListener('click',()=>{
   drop.addEventListener('drop',async e=>{
     const d=e.dataTransfer;if(!d)return;
     const entries=[...(d.items||[])].map(x=>x.webkitGetAsEntry&&x.webkitGetAsEntry()).filter(Boolean),files=d.files;
-    if(entries.some(x=>x.isDirectory)){const out=[];for(const x of entries)await walk(x,out,0);useFolder(out,entries.length===1?entries[0].name:'폴더 '+entries.length+'개');return;}
-    if(files.length){input.files=files;paths=[];folderName='';check();}
+    if(entries.some(x=>x.isDirectory)){const out=[];walked=0;for(const x of entries)await walk(x,out,0);useFolder(out,entries.length===1?entries[0].name:'폴더 '+entries.length+'개');return;}
+    if(files.length){input.files=dropMedia(files);paths=[];folderName='';check();}
   });
   // 분석 중·오류 표시: 기존 스크립트가 버튼 disabled와 상태 글을 바꾸면 모양만 따라감
   let busy=false;

@@ -11,7 +11,11 @@ function stamp(y,m,d,h=0,mi=0,ap=''){
   const ms=Date.UTC(y,m-1,d,h,mi),dt=new Date(ms);
   return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?Math.floor((ms-BASE)/60000):null;
 }
+const MONTH={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12};
+/* 영어 설정 카카오톡: 'Mar 1, 2026' · 'March 1, 2026' · 'Sunday, March 1, 2026' */
+function enDate(s){const x=clean(s).trim().match(/^(?:[A-Za-z]+,\s*)?([A-Za-z]{3,9})\.?\s+(\d{1,2}),\s*(\d{4})$/);if(!x)return null;const m=MONTH[x[1].toLowerCase()]||MONTH[x[1].toLowerCase().slice(0,3)];return m?[+x[3],m,+x[2]]:null;}
 function date(s,order='ymd'){
+  const en=enDate(s);if(en)return en;
   const x=clean(s).trim().match(/^(\d{1,4})[.\/년-]\s*(\d{1,2})[.\/월-]\s*(\d{1,4})(?:일|\.)?/);
   if(!x)return null;
   if(x[1].length===4||order==='ymd')return [+x[1],+x[2],+x[3]];
@@ -76,7 +80,13 @@ function finalize(rows,name){
     msgs.push({a:map.get(n),t:r.t,type,...(Number.isInteger(r.second)?{second:r.second}:{}),
       ...(type==='text'?{text:clean(r.text)}:{}),...(type==='photo'?{photoCount}:{}),...(attachment?{attachment}:{})});
   }
-  if(msgs.length<2||people.length<2)throw Error('2026년 대화 메시지와 참여자 2명 이상이 필요합니다. 파일 형식과 날짜를 확인해 주세요.');
+  /* 무엇이 모자란지 따로 알려 줌: 줄을 못 읽음 / 2026년 메시지가 없음 / 한 사람만 말함 */
+  if(msgs.length<2||people.length<2){
+    const read=rows.filter(r=>Number.isFinite(r.t)&&r.name).length,years=[...new Set(rows.filter(r=>Number.isFinite(r.t)).map(r=>new Date(BASE+r.t*60000).getUTCFullYear()))].sort();
+    if(!read)throw Error('대화 줄을 읽지 못했어요. 카카오톡 \'대화 내보내기\'로 받은 원본 파일인지 확인해 주세요.');
+    if(!msgs.length)throw Error('2026년 메시지가 없어요. 이 파일에는 '+years.join(' · ')+'년 대화만 있어요.');
+    throw Error('2026년에 말한 사람이 1명뿐이에요. 참여자 2명 이상이 대화한 방이 필요해요.');
+  }
   const events=membership.filter(e=>map.has(e.name)).map(({name,kind,second})=>({a:map.get(name),kind,second}));
   return {room:{name:clean(name||'우리 방').trim()||'우리 방',firstObserved,firstMessage},people,msgs,...(events.length?{membership:events}:{})};
 }
@@ -117,9 +127,13 @@ function lines(s,format,order){
     if(format==='kakao'){
       x=l.match(/^\s*(?:-+\s*)?(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)(?:\s*[가-힣]{1,4}요일)?(?:\s+(?:오전|오후)\s*\d{1,2}:\d{2})?\s*(?:-+)?\s*$/);
       if(x){day=date(x[1]);if(last)last.text=last.text.replace(/\n+$/,'');last=null;continue;}
+      x=l.match(/^\s*(?:-+\s*)?((?:[A-Za-z]+,\s*)?[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4})\s*(?:-+)?\s*$/);
+      if(x&&enDate(x[1])){day=enDate(x[1]);if(last)last.text=last.text.replace(/\n+$/,'');last=null;continue;}
+      x=l.match(/^((?:[A-Za-z]+,\s*)?[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4})(?:,|\s+at)\s+(\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM)?)\s*,\s*(.+?)\s*:\s?(.*)$/i);
+      if(x&&enDate(x[1])){push(combine(enDate(x[1]),time(x[2])),x[3],x[4]);continue;}
       x=l.match(/^\[([^\]]+)\]\s*\[([^\]]+)\]\s?(.*)$/);
       if(x&&day){push(combine(day,time(x[2])),x[1],x[3]);continue;}
-      x=l.match(/^(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)\s+((?:오전|오후|AM|PM)?\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?)\s*,\s*(.+?)\s*:\s?(.*)$/i);
+      x=l.match(/^(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)(?:\s*[가-힣]{1,4}요일)?\s+((?:오전|오후|AM|PM)?\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?)\s*,\s*(.+?)\s*:\s?(.*)$/i);
       if(x){push(combine(date(x[1]),time(x[2])),x[3],x[4]);continue;}
       x=l.match(/^(\d{4}[.년\/-]\s*\d{1,2}[.월\/-]\s*\d{1,2}(?:일|\.)?)\s+((?:오전|오후|AM|PM)?\s*\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:AM|PM))?)\s*,\s*(.+)$/i);
       if(x&&isInvitation(x[3])){push(combine(date(x[1]),time(x[2])),'시스템',x[3]);last=null;continue;}
@@ -316,7 +330,7 @@ function parse(files,format='auto',order='dmy'){
   if(format==='auto'){
     if(/\.(json|html?)$/i.test(first.name))format='instagram';
     else if(/\.csv$/i.test(first.name))format='kakao';
-    else if(/^\[.+?\]\s*\[(?:오전|오후|\d)/m.test(s)||/\d{4}년\s*\d+월\s*\d+일.*(?:오전|오후)/m.test(s)||/^저장한 날짜\s*:/m.test(s.slice(0,600))||/^\d{4}[.년]\s*\d{1,2}[.월]\s*\d{1,2}[.일]?\s+(?:오전|오후)?\s*\d{1,2}:\d{2},\s.+?\s:\s/m.test(s))format='kakao';
+    else if(/^\[.+?\]\s*\[(?:오전|오후|\d)/m.test(s)||/\d{4}년\s*\d+월\s*\d+일.*(?:오전|오후)/m.test(s)||/^저장한 날짜\s*:/m.test(s.slice(0,600))||/^\d{4}[.년-]\s*\d{1,2}[.월-]\s*\d{1,2}[.일]?\s+(?:오전|오후)?\s*\d{1,2}:\d{2}(?::\d{2})?,\s.+?\s:\s/m.test(s)||/^(?:Saved Date|Date Saved)\s*:/m.test(s.slice(0,600))||/^\[.+?\]\s*\[\d{1,2}:\d{2}\s*[AP]M\]/m.test(s)||/^(?:[A-Za-z]+,\s*)?[A-Za-z]{3,9}\.?\s+\d{1,2},\s*\d{4}(?:,|\s+at)\s+\d{1,2}:\d{2}\s*[AP]M,\s.+?\s:\s/m.test(s))format='kakao';
     else if(/^\d{1,2}:\d{2}\t/m.test(s))format='line';
     else format='whatsapp';
   }
