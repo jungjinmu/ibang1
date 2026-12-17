@@ -6,23 +6,24 @@ const say = (d, hm, a, text, type = 'text') => { const [h, m] = hm.split(':').ma
 const chatter = ['내일 비 온대', '우산 챙겨', '점심 메뉴 정함', '사진 정리 끝', '창문 닫고 나왔어', '버스 놓칠 뻔', '책 반납했다', '가방 새로 샀어'];
 for (let d = 0; d < 60; d++) for (let k = 0; k < 6; k++) say(d, (12 + k) + ':0' + k, (d + k) % 4, chatter[(d * 3 + k) % 8] + ' ' + d);
 /* 변심 */ say(61, '12:08', 1, '안간다'); say(61, '12:08', 2, '이거 벌점 들어감'); say(61, '12:09', 1, '갈게요');
-/* 취침 */ say(62, '23:10', 0, '나 잘게'); ['근데 그 얘기 뭐였지', '아 그거 나도 봤어', '사진 다시 보내봐', '이거 진짜 우리 동네네', '내일 거기 가볼까'].forEach((x, k) => say(62, '23:' + (14 + k * 6), 0, x));
+/* 취침 */ say(62, '23:10', 0, '나 잘게'); for (let k = 0; k < 22; k++) say(62, '23:' + String(12 + k * 2).padStart(2, '0'), 0, ['근데 그 얘기 뭐였지', '아 그거 나도 봤어', '사진 다시 보내봐', '이거 진짜 우리 동네네', '내일 거기 가볼까', '아직 안 졸림'][k % 6] + ' ' + k);
 /* 협상 */ say(63, '18:00', 2, '나 5분 늦을듯'); say(63, '18:10', 2, '아니 15분'); say(63, '18:20', 2, '30분..?');
 /* 감정 */ ['너무 덥다', '슬프다', '화가난다', '배고파'].forEach((x, k) => say(64, '13:0' + k, 3, x));
 /* 할부 */ ['그러니까', '어제 본', '그 가게', '알고 보니', '우리 집', '바로 앞'].forEach(x => say(65, '20:00', 1, x));
-/* 모음 */ [[66, '완전 레전드 떡볶이'], [67, '레전드로 길 막힘'], [68, '오늘 하늘 레전드'], [69, '레전드 할인 중'], [70, '이 노래 레전드네']].forEach(([d, x]) => say(d, '15:00', 0, x));
-/* 호명 */ [[71, '하늘이 또 우산 두고 감'], [72, '하늘아 문 열어줘'], [73, '하늘이 몫까지 시켰어'], [74, '하늘이 오늘도 조용하네'], [75, '하늘아 사진 예쁘다']].forEach(([d, x]) => say(d, '16:00', 2, x));
+/* 모음 */ ['완전 레전드 떡볶이', '레전드로 길 막힘', '오늘 하늘 레전드', '레전드 할인 중', '이 노래 레전드네', '레전드 노을', '버스 레전드 지연', '레전드 점심', '시험 레전드', '레전드 비', '레전드 사진', '레전드 우산'].forEach((x, k) => say(66 + k, '15:00', 0, x));
+/* 호명 */ for (let k = 0; k < 32; k++) say(71 + (k % 5), '16:' + String(10 + k).padStart(2, '0'), 2, ['하늘이 또 우산 두고 감', '하늘아 문 열어줘', '하늘이 몫까지 시켰어', '하늘이 오늘도 조용하네', '하늘아 사진 예쁘다'][k % 5] + ' ' + k);
 /* 일정 */ ['3/2 어때', '아니면 3월 7일', '3/9도 좋아', '3월 14일은', '3/21 되는 사람'].forEach((x, k) => say(76, '10:0' + k, 1, x));
 /* 총무 */ [12000, 34500, 8000].forEach((w, k) => say(77 + k, '21:00', 3, '정산 내용을 확인해주세요.\n\n- 정산금액 : ' + w.toLocaleString('ko-KR') + '원\n- 요청인원 : 4명'));
 /* 이모티콘 */ for (let k = 0; k < 6; k++) { say(80 + k, '11:00', 0, '오늘 저녁에 뭐 하고 지냈어 ' + k); say(80 + k, '11:01', 3, '', 'emoticon'); }
 const chat = { people, room: { name: '시험 방' }, msgs }, found = Moments.find(chat), kinds = new Set(found.map(m => m.family));
-for (const f of ['변심', '취침', '협상', '감정', '할부', '모음', '호명', '일정', '총무', '이모티콘']) assert.ok(kinds.has(f), f + ' 못 찾음: ' + [...kinds]);
+assert.ok(!kinds.has('일정'), '일정은 내지 않음');
+for (const f of ['변심', '취침', '협상', '감정', '할부', '모음', '호명', '총무', '이모티콘']) assert.ok(kinds.has(f), f + ' 못 찾음: ' + [...kinds]);
 const flip = found.find(m => m.family === '변심'); assert.deepEqual(flip.quotes.map(q => q.who), ['이서연', '박민재', '이서연']);
 assert.deepEqual(found.find(m => m.family === '협상').viz.v, [5, 15, 30]);
 const book = {}, one = Moments.issue(chat, { fp: 'g', book }); assert.ok(one.length >= 8);
 for (const c of one) {
   assert.ok(c.quotes.length >= 2, c.name); assert.doesNotMatch(c.name + c.copy + c.crit + c.report.map(r => r.t).join(''), /[{}]|undefined|NaN/);
-  assert.doesNotMatch([c.name, c.copy, c.crit, JSON.stringify(c.stats), JSON.stringify(c.viz)].join(' '), /[「」]|지우|서연|민재|하늘|레전드|벌점|12,000/, '공개 값에 대화가 섞임: ' + c.name);
+  assert.doesNotMatch([c.name, c.copy, c.crit, JSON.stringify(c.stats), JSON.stringify(c.viz)].join(' '), /[「」]|지우|서연|민재|하늘이|하늘아|레전드|벌점|12,000/, '공개 값에 대화가 섞임: ' + c.name);
   assert.ok(/「|‘|\d/.test(c.report.map(r => r.t).join('')), '결론에 구체적인 내용이 없음');
 }
 assert.deepEqual(Moments.issue(chat, { fp: 'g', book }), one);
