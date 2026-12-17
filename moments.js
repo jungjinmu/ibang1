@@ -28,17 +28,20 @@
   for (const k of ['funny', 'sense']) { const s = typeof atob === 'function' ? atob(MODEL[k].w) : Buffer.from(MODEL[k].w, 'base64').toString('latin1'), a = new Int8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); W[k] = a; }
   const MASK = (1 << MODEL.bits) - 1;
   const hash = (s, h = 0x811c9dc5) => { for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; };
-  const QSEED = hash('q');
-  function logits(head, quotes) {
+  const QSEED = hash('q'), CSEED = hash('c'), WC = MODEL.ctx || 0;
+  /* 글자 조각 → 칸 번호별 값 (칸마다 1 + log 횟수, 길이 1로 맞춤) */
+  const bag = (text, seed, top, into, weight) => {
     const tf = new Map();
-    for (const word of quotes.join(' ').split(/\s+/)) {
-      if (!word) continue; const a = [' ', ...word, ' '];
-      for (let n = 1; n <= 4; n++) for (let i = 0; i + n <= a.length; i++) { if (n === 1 && a[i] === ' ') continue; const g = a.slice(i, i + n).join(''); tf.set(g, (tf.get(g) || 0) + 1); }
-    }
-    const v = new Map(); for (const [g, n] of tf) { const b = hash(g, QSEED) & MASK; v.set(b, (v.get(b) || 0) + 1 + Math.log(n)); }
+    for (const word of text.split(/\s+/)) { if (!word) continue; const a = [' ', ...word, ' ']; for (let n = 1; n <= top; n++) for (let i = 0; i + n <= a.length; i++) { if (n === 1 && a[i] === ' ') continue; const g = a.slice(i, i + n).join(''); tf.set(g, (tf.get(g) || 0) + 1); } }
+    const v = new Map(); for (const [g, n] of tf) { const b = hash(g, seed) & MASK; v.set(b, (v.get(b) || 0) + 1 + Math.log(n)); }
     let norm = 0; for (const x of v.values()) norm += x * x; norm = Math.sqrt(norm) || 1;
+    for (const [b, x] of v) into.set(b, (into.get(b) || 0) + weight * x / norm);
+  };
+  /* ctx: 학습 때와 같은 꼴의 주변 메시지 글 ('나: … / A: ★…'). family: 종류별 눈금 맞춤 */
+  function logits(head, quotes, ctx, family) {
+    const f = new Map(); bag(quotes.join(' '), QSEED, 4, f, 1); if (ctx && WC) bag(ctx, CSEED, 3, f, WC);
     const r = {};
-    for (const k of ['funny', 'sense']) { let z = 0; for (const [b, x] of v) z += W[k][b] * x / norm; for (const h of head) if (h) z += W[k][hash('h' + h) & MASK] * .4; r[k] = z * MODEL[k].s + MODEL[k].b; }
+    for (const k of ['funny', 'sense']) { let z = 0; for (const [b, x] of f) z += W[k][b] * x; for (const h of head) if (h) z += W[k][hash('h' + h) & MASK] * .4; z = z * MODEL[k].s + MODEL[k].b; const a = MODEL[k].aff && family && MODEL[k].aff[family]; r[k] = a ? a[0] * z + a[1] : z; }
     return r;
   }
   const sig = z => 1 / (1 + Math.exp(-z));
@@ -93,8 +96,13 @@
     const LAUGH = /ㅋ{2,}|ㅎ{2,}|웃기|😂|🤣/u, speakers = (a, b, not) => { const z = new Set(); for (let j = a; j < b; j++) if (M[j].a !== not) z.add(M[j].a); return z.size; };
     /* 두 시점 사이를 n칸으로 나눠 셈. 가장 붐빈 칸도 돌려줌 */
     const bin = (a, b, n, test) => { const v = new Array(n).fill(0), S = Math.max(1, G(a, b)); for (let j = a + 1; j < b; j++) if (!test || test(M[j])) v[Math.min(n - 1, Math.floor(G(a, j) / S * n))]++; const top = v.indexOf(Math.max(...v)); return { v, top, when: M[a].t + (top + .5) / n * S }; };
+    /* 학습 입력(mkpool.py ser)과 같은 꼴: 앞 두 인용 주변 메시지, 본인은 '나', 나머지는 A, B…, 인용 줄에 ★ */
+    const around = (idx, family) => { const n = family === '상습' ? 2 : family === '유행어' ? 3 : 5, me = M[idx[0]].a, star = new Set(idx), anchors = family === '잠수' ? [idx[idx.length - 1]] : [...new Set(idx.slice(0, 2))];
+      return anchors.map(c => { const mp = new Map([[me, '나']]), s = []; let prev = '';
+        for (let z = Math.max(0, c - n); z <= Math.min(N - 1, c + n); z++) { const a = M[z].a; if (!mp.has(a)) mp.set(a, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[(mp.size - 1) % 26]); const u = mp.get(a); s.push((u === prev ? '' : u + ': ') + (star.has(z) ? '★' : '') + Array.from(clean(M[z].x).replace(/\n/g, ' ')).slice(0, 60).join('')); prev = u; }
+        return s.join(' / '); }).join(' '); };
     function emit(o, head, idx, roles) {
-      const z = logits(head, idx.map(i => clean(M[i].x))), plain = o.family === '들킴' && sure(o.shape, o.topic, M[idx[0]].x, M[idx[1]].x), f = plain ? Math.max(.7, sig(z.funny)) : sig(z.funny), s = sig(z.sense), g = GATE[o.family], c = CAL[o.family];
+      const z = logits(head, idx.map(i => clean(M[i].x)), around(idx, o.family), o.family), plain = o.family === '들킴' && sure(o.shape, o.topic, M[idx[0]].x, M[idx[1]].x), f = plain ? Math.max(.7, sig(z.funny)) : sig(z.funny), s = sig(z.sense), g = GATE[o.family], c = CAL[o.family];
       if (small && !['들킴'].includes(o.family)) return false;
       if (f < g.funny || (!plain && s < g.sense)) return false;
       out.push(Object.assign(o, { target: M[idx[o.own ?? 0]].a, funny: f, sense: s, score: c[0] + c[1] * f, rows: [...new Set(idx.map(i => M[i].row))], quotes: idx.map((i, k) => quote(i, roles[k])) }));
