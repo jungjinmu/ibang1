@@ -87,3 +87,26 @@ body.lab-noscroll{overflow:hidden}
 
 .tc-gen>svg{position:absolute;inset:0;width:100%;height:100%}
 .tk-card .tk-sheen{display:none}
+
+/* 반사 성질 (실험실 카드만): 종이 = 무광, 그림 칸 = 유광, 아래 로고 · 번호 = 홀로그램 포일.
+   --tu · --tv(빛이 닿는 곳 0~1) · --ta(기울기 세기)는 ticket.js가 기울일 때 넣음. 가만히 있을 땐 왼쪽 위 빛 */
+.lab-fx{--fl:40%;--fs:88%}
+.lab-fx.lab-dark,.lab-fx.lab-neon{--fl:70%;--fs:95%}
+.lab-fx .tc-gen{isolation:isolate}
+.lab-gloss{position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:
+    radial-gradient(circle at calc((var(--tu,.5) * 1.4 - .42) * 100%) calc((var(--tv,.5) * 1.4 - .5) * 100%),rgba(255,255,255,.95),rgba(255,255,255,.35) 16%,transparent 38%),
+    linear-gradient(calc(112deg + (var(--tu,.5) - .5) * 50deg),transparent 34%,rgba(255,255,255,.42) 47%,rgba(255,255,255,.08) 53%,transparent 60%) calc((var(--tu,.5) - .5) * -140%) 0/100% 100% no-repeat;
+  mix-blend-mode:overlay;opacity:calc(.55 + var(--ta,0) * .45)}
+.lab-foil-defs{position:absolute;width:0;height:0;overflow:hidden}
+.lab-fx .lf1{stop-color:hsl(calc(var(--hue0,0) + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) var(--fl))}
+.lab-fx .lf2{stop-color:hsl(calc(var(--hue0,0) + 80 + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) calc(var(--fl) + 14%))}
+.lab-fx .lf3{stop-color:hsl(calc(var(--hue0,0) + 170 + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) var(--fl))}
+.lab-fx .tc-foot .tk-mono{color:transparent;-webkit-background-clip:text;background-clip:text;
+  background-image:linear-gradient(100deg,
+    hsl(calc(var(--hue0,0) + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) var(--fl)),
+    hsl(calc(var(--hue0,0) + 80 + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) calc(var(--fl) + 14%)),
+    hsl(calc(var(--hue0,0) + 170 + var(--tu,.5) * 320 + var(--tv,.5) * 140) var(--fs) var(--fl)))}
+/* 네온: 그림이 빛나고 제목도 살짝 번짐 */
+.lab-neon .tc-gen>svg{filter:drop-shadow(0 0 5px var(--glow)) drop-shadow(0 0 16px var(--glow))}
+.lab-neon .tc-title{text-shadow:0 0 14px var(--glow)}
