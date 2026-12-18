@@ -220,7 +220,22 @@
     return look.paper ? look.bg : PATBG.indexOf(fname) >= 0 && holo ? (/\)\s*[^,]*$/.test(holo) && !/,#[0-9a-f]+$/i.test(holo) ? holo + ',' + look.bg : holo) : look.bg;
   };
   function displayedTitle(o) { return o.detail?.privateTitle || o.title || ''; }
+  /* 발급 카드 디자인 = 실험실 '수학·다각형' + '카드마다 해시' 테두리(Hans 결정).
+     카드마다 같은 결과: 규칙 번호 · 제목 · 일련번호로 시드를 만듦(이름은 공유 링크에서 가려지므로 뺌 → 링크에서도 같은 그림).
+     LabDesign(lab/design.js 등)이 있는 페이지에서만. 없으면 예전 모양 창 */
+  function hashOf(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rngOf(s) { var a = hashOf(s); return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  IB.issueDesign = function (o) {
+    var look = o.look || {}, title = o.detail && o.detail.privateTitle ? o.title : (o.title || '');
+    var key = (o.rid || '') + '|' + title + '|' + (look.serial || 0), seed = 'issue|' + hashOf(key);
+    var d = window.LabDesign.design({ seed: seed, mode: '3', fam: null, cert: '' }, hashOf(key + '|slot') % 100, { id: o.rid || 'X', name: title }, rngOf, null);
+    var edge = o.edge != null ? o.edge : (hashOf(seed + '|edgeOn') % 2 === 0 ? 1 + hashOf(seed + '|edge') % 10 : 0);
+    return { art: d.art, artBg: d.bg, paper: { bg: d.bg, ink: d.ink }, edge: edge };
+  };
   IB.ticket = function (o) {
+    if (o.art == null && !o.oldArt && window.LabDesign) {
+      try { o = Object.assign({}, o, IB.issueDesign(o)); } catch (e) {}
+    }
     if (o.art == null && IB.labArtwork && /^C\d{2,3}$/.test(o.rid || '')) {
       o = Object.assign({}, o, IB.labArtwork.badge(o));
     }

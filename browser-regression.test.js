@@ -206,13 +206,13 @@ async function verify(browser,base,width,archive){
    const card=Object.values(IB._t).find(c=>c.name===name&&c.rid==='C17');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
    return {quotes:card.detail.quotes,markup:IB.ticketInfo(card),shared,art:card.art,print:card.print,
-    sharedHasSameArt:IB.labArtwork.badge(shared).art===card.art};
+    sharedHasSameArt:IB.issueDesign(shared).art===card.art};
   },memeWinner);
   assert.deepEqual(meme.quotes.map(({who,text})=>({who,text})),[{who:memeWinner,text:'구름콕'}]);
   assert.match(meme.markup,/<li[^>]*><small>.*<p>구름콕<\/p><\/li>/);
   assert.match(meme.markup,/class="ti-quotes ti-stack" data-snap-hide/);
   assert.doesNotMatch(JSON.stringify(meme.shared),/구름콕|"quotes"/);
-  assert.match(meme.art,/lab-shape/);
+  assert.match(meme.art,/<svg/); /* 발급 카드 = 실험실 수학·다각형 디자인 */
   assert.equal(meme.print,undefined);
   assert.equal(meme.sharedHasSameArt,true);
   await page.locator('#pkSkip').click();
@@ -333,7 +333,7 @@ async function verifyScenePack(browser,base,width){
    const card=Object.values(IB._t).find(o=>o.rid==='C01'&&o.name==='Fixture Chat B');
    const shared=IB.readCertLink(new URL(IB.certLink(card)).hash);
    const {snapshot}=await ChatStorage.read(ChatStorage.id());
-   return {shared,snapshot,math:card.art.includes('lab-shape'),cropped:card.print};
+   return {shared,snapshot,math:card.art.includes('<svg')&&card.art===IB.issueDesign(shared).art,cropped:card.print};
   });
   assert.equal(privateCheck.shared.name,'수상자');
   assert.doesNotMatch(JSON.stringify(privateCheck),/ㅇㅋ|충분한 거였네|010-0000-1234/);

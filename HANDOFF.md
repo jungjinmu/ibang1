@@ -498,3 +498,4 @@ AI 파일럿: R012/R028/R029/R031/R033/R055만 후보 검증 방식으로 연결
 - [func] /lab/ 아치 윤곽을 접선이 이어지는 곡선으로 생성하고, 기하 도형을 경계 상자 기준으로 중앙 배치합니다. 제목의 밤·아침 키워드에 맞춰 배경 명도를 고정합니다.
 - [func] /lab/ 생성 후보에서 V자 꺾쇠, 왕관, 톱니 윤곽을 제거합니다.
 - [func] /lab/ 깃발과 나비넥타이의 꼭짓점을 곡선으로 생성합니다.
+- [design] 실제 발급 카드 디자인을 실험실 '수학·다각형' + '카드마다 해시' 테두리로(Hans 결정): ticket.js `IB.issueDesign` — 규칙 번호 · 제목 · 일련번호(이름 제외: 공유 링크에선 '수상자'로 가려짐)로 시드를 만들어 LabDesign.design(mode 3)으로 그림 · 종이 · 글자색, 테두리는 같은 시드로 반은 티켓 풀 1~10 · 반은 단순. 공유 링크에서도 같은 그림(확인함). certs.html · certificate.html이 lab/의 abstract-math · selected-geometry · keyword-shapes · colour · shape-pools · design.js를 불러옴. 홈 · 사용법의 예시 카드는 그대로(모듈 안 불러옴). o.oldArt면 예전 모양 창. 회귀 테스트의 lab-shape 기대값을 새 그림 + 링크 같은 그림 확인으로 바꿈.
