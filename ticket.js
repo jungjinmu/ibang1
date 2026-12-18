@@ -230,12 +230,11 @@
     var key = (o.rid || '') + '|' + title + '|' + (look.serial || 0), seed = 'issue|' + hashOf(key);
     var d = window.LabDesign.design({ seed: seed, mode: '3', fam: null, cert: '' }, hashOf(key + '|slot') % 100, { id: o.rid || 'X', name: title }, rngOf, null);
     var edge = o.edge != null ? o.edge : (hashOf(seed + '|edgeOn') % 2 === 0 ? 1 + hashOf(seed + '|edge') % 10 : 0);
-    return { art: d.art, artBg: d.bg, paper: { bg: d.bg, ink: d.ink }, edge: edge };
+    var c = d.colors || [];
+    return { art: d.art, artBg: d.bg, paper: { bg: d.bg, ink: d.ink }, edge: edge, titleFirst: true, foot2: true,
+      labFx: { kind: d.kind, hue: d.hue, tex: window.CardFx ? window.CardFx.texFor(seed) : 'plain', lo: c[2], hi: c[0], mid: c[1] } };
   };
-  IB.ticket = function (o) {
-    if (o.art == null && !o.oldArt && window.LabDesign) {
-      try { o = Object.assign({}, o, IB.issueDesign(o)); } catch (e) {}
-    }
+  function ticketHtml(o) {
     if (o.art == null && IB.labArtwork && /^C\d{2,3}$/.test(o.rid || '')) {
       o = Object.assign({}, o, IB.labArtwork.badge(o));
     }
@@ -277,6 +276,14 @@
         '</div>' +
         (dc.notice ? '<div class="tc-notice">' + dc.notice + '</div>' : '') +
       '</div></div>';
+  }
+  /* 발급 카드: 실험실 디자인(그림 · 종이 · 테두리 · 제목 먼저 · 아래 줄)을 입히고, 질감 · 반사(card-fx.js)를 덧씌움 */
+  IB.ticket = function (o) {
+    if (o.art == null && !o.oldArt && window.LabDesign) {
+      try { o = Object.assign({}, o, IB.issueDesign(o)); } catch (e) {}
+    }
+    var html = ticketHtml(o);
+    return o.labFx && window.CardFx ? window.CardFx.fx(html, o) : html;
   };
 
   /* ---------- 오른쪽 정보판: 문서 종류마다 다른 그래프 ---------- */

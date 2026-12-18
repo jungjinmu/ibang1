@@ -88,30 +88,4 @@ body.lab-noscroll{overflow:hidden}
 .tc-gen>svg{position:absolute;inset:0;width:100%;height:100%}
 .tk-card .tk-sheen{display:none}
 
-/* 반사 성질 (실험실 카드만): 종이 = 무광, 그림 칸 = 유광, 아래 로고 · 번호 = 홀로그램 포일. 빛 번짐(glow)은 쓰지 않음.
-   --tu · --tv(빛이 닿는 곳 0~1) · --ta(기울기 세기)는 ticket.js가 기울일 때 넣음. 가만히 있을 땐 왼쪽 위 빛 */
-.lab-fx .tc-gen{isolation:isolate}
-.lab-gloss{position:absolute;inset:0;z-index:2;pointer-events:none;
-  background:
-    radial-gradient(circle at calc((var(--tu,.5) * 1.4 - .42) * 100%) calc((var(--tv,.5) * 1.4 - .5) * 100%),rgba(255,255,255,.95),rgba(255,255,255,.35) 16%,transparent 38%),
-    linear-gradient(calc(112deg + (var(--tu,.5) - .5) * 50deg),transparent 34%,rgba(255,255,255,.42) 47%,rgba(255,255,255,.08) 53%,transparent 60%) calc((var(--tu,.5) - .5) * -140%) 0/100% 100% no-repeat;
-  mix-blend-mode:overlay;opacity:calc(.35 + var(--ta,0) * .5)}
-.lab-foil-defs{position:absolute;width:0;height:0;overflow:hidden}
-/* 은박: 이방뭐야 로고 · 발급 기관 로고만. 가만히 있으면 은색, 기울이면(--ta) 무지개 빛이 섞여 돎 */
-.lab-fx{--sv1:#7b8088;--sv2:#c9ccd2;--sv3:#686d75;--glint:hsl(calc(var(--tu,.5) * 360 + var(--tv,.5) * 140) 85% 62%)}
-.lab-fx.lab-dark,.lab-fx.lab-neon{--sv1:#c3c7cd;--sv2:#f4f5f7;--sv3:#a3a8b0}
-.lab-fx .lf1{stop-color:color-mix(in oklab,var(--sv1),var(--glint) calc(var(--ta,0) * 70%))}
-.lab-fx .lf2{stop-color:color-mix(in oklab,var(--sv2),hsl(calc(var(--tu,.5) * 360 + var(--tv,.5) * 140 + 70) 85% 70%) calc(var(--ta,0) * 70%))}
-.lab-fx .lf3{stop-color:color-mix(in oklab,var(--sv3),hsl(calc(var(--tu,.5) * 360 + var(--tv,.5) * 140 + 150) 85% 58%) calc(var(--ta,0) * 70%))}
-/* 발급 번호: 은박 아님. 밝은 종이는 검정, 어두운 종이는 글자색. 숫자는 Geist Mono(요즘 고정폭), 제 · 호는 Noto Sans KR */
-.lab-fx .tc-foot .tk-mono{font-family:'Geist Mono','Noto Sans KR',ui-monospace,monospace;font-weight:600;font-size:13px;letter-spacing:.02em;font-variant-numeric:tabular-nums slashed-zero;color:#141414}
-.lab-fx.lab-dark .tc-foot .tk-mono,.lab-fx.lab-neon .tc-foot .tk-mono{color:var(--ink)}
-/* 필름 그레인 + 디더링: 그림 모양 안에서만. 디더는 3px 망점이 아주 옅게, 그레인은 오버레이로 */
-.lab-grain{position:absolute;inset:0;z-index:1;pointer-events:none;
-  background-image:var(--lab-grain),var(--lab-dither);background-size:128px 128px,3px 3px;image-rendering:pixelated;
-  mix-blend-mode:soft-light;opacity:.5}
-/* 질감 종류 (카드에 lab-tex-*). 디더 그라데이션은 그림 자체를 다시 그리므로 덮개는 그레인만 옅게 */
-.lab-tex-grain .lab-grain,.lab-tex-bit .lab-grain,.lab-tex-halftone .lab-grain,.lab-tex-scan .lab-grain{background-image:var(--lab-grain);background-size:128px 128px}
-.lab-tex-bit .lab-grain,.lab-tex-halftone .lab-grain,.lab-tex-scan .lab-grain{opacity:.25}
-.lab-tex-plain .lab-grain{display:none}
-.tc-gen>img.lab-raster{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}
+/* 카드 반사 · 질감은 공용 card-fx.css로 옮김 */

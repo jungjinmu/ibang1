@@ -10,9 +10,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800;900&family=Noto+Serif+KR:wght@900&family=Unbounded:wght@800;900&family=JetBrains+Mono:wght@400;500;700;800&family=Geist+Mono:wght@600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css?v=20261217-cls1">
 <link rel="stylesheet" href="ticket.css?v=20261218-cut1">
+<link rel="stylesheet" href="card-fx.css?v=1">
 <style>
 body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;max-width:1520px;margin:0 auto;padding:22px max(4vw,18px);box-sizing:border-box}
@@ -126,7 +127,14 @@ body{margin:0;background:#272727;color:#FFEEDB;overflow-x:clip}
 <script src="common.js?v=20261216-chat1"></script>
 <script src="data.js?v=20261211-11a"></script>
 <script src="lab-artwork.js?v=3"></script>
-<script src="ticket.js?v=20261218-story1"></script>
+<script src="lab/abstract-math.js?v=32"></script>
+<script src="lab/selected-geometry.js?v=32"></script>
+<script src="lab/keyword-shapes.js?v=31"></script>
+<script src="lab/colour.js?v=5"></script>
+<script src="lab/shape-pools.js?v=10"></script>
+<script src="lab/design.js?v=41"></script>
+<script src="card-fx.js?v=1"></script>
+<script src="ticket.js?v=20261218-fx1"></script>
 <script>
 document.querySelector('.hd .brand').innerHTML = IB.mark() + '<span>이방뭐야</span>';
 const f = TD.finishes.find((x) => x[0] === '골드 포일') || TD.finishes[0];
