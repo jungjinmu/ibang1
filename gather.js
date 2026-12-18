@@ -79,6 +79,30 @@
       if (!got) continue; const { i, j } = got, g = G(i, j);
       put(Object.assign({ family: '평정심' }, two(i, j, '평정심', { gap: span(g) }, { g }, '진정하라고 한 지 ' + span(g) + ' 뒤에 본인이 급해졌다.'), { cite: { Q1: inline(i), Q2: tail(j) } }), a, [i, j], .8, {}); }
 
+    /* 증언: 본인 말 → 5분 안에 남이 '~다며 / ~라매 / ~다더니'로 본인의 예전 다짐 · 자랑을 꺼냄 → 본인 해명(있으면).
+       방이 직접 잡아낸 '올해 있었던 일' (Hans: '세무사 얘기하다 덧셈 틀림'은 웃기고 '침묵을 깼다'는 안 웃김). 사람마다 가장 좋은 장면 하나 */
+    { const CALL = /^(.*?(?:[가-힣](?:다|라|자)(?:며|매|면서|더니)|라더니))(?:요|여)?(?:\s*(?:ㅋ+|\?+|ㅉ+|이[새년놈][끼아]?|씨발|ㅅㅂ|ㅂㅅ아?|병신아?|ㅡㅡ|;+))*$/u,
+        CLAIM = /열심히|착하게|성실|부지런|갓생|앰생|안 ?(?:한|산|간|가|마|먹|자|해|온|올|사|씀|써|봄|본|운|피|할)|못 ?(?:한|간|가|온|먹)|없다|돈 ?없|쉽|만점|1등|좋아한|싫다|싫어|끊|다이어트|금주|금연|일찍|잔다|자러|간다|갈게|온다|산다|합류|사준다|쏜다|별로|재미 ?없|상관 ?없|힘들|욕 ?안|반말|공부|밤 ?샌|절대|다신|맛있|맛잇|잘한|잘함|잘생|이쁘|예쁘|똑똑|천재|고수|자신 ?있|무조건|확실/u,
+        THIRD = /걔|쟤|그 ?형|그 ?누나|그 ?언니|그 ?오빠|지들|쌤|교수|엄마|아빠|선배|후배|친구가/u, HAN = t => (t.match(/[가-힣]/gu) || []).length,
+        KIND = [['잠', /잔다|자러|잘게|일찍|두 ?시|밤 ?샌|잠/u], ['술', /술|마신|안 ?먹|소맥|맥주|금주/u], ['돈', /돈|사준|쏜다|아낀|절약/u], ['갓생', /열심히|갓생|앰생|부지런|성실|착하게|욕 ?안|공부/u], ['자랑', /똑똑|천재|잘한|잘함|쉽|만점|1등|잘생|이쁘|예쁘|고수|자신/u], ['출석', /간다|온다|합류|못 ?간|안 ?간|안 ?온|갈게|가자/u]];
+      const gv = chat.people.map(p => { const w = String(p).normalize('NFC').split(/[\s/_·()\-.\d]+/u).filter(t => /^[가-힣]{2,5}$/u.test(t))[0] || ''; return w.length >= 3 ? w.slice(-2) : w; }).filter(w => w.length >= 2);
+      const best = new Map();
+      for (let f = 1; f < N; f++) { if ((f & 4095) === 0 && late()) break; const y = M[f].x.trim(); if (y.length < 4 || y.length > 24 || /\d/.test(y) || !ok(f)) continue;
+        const cm = CALL.exec(y); if (!cm || !CLAIM.test(y) || THIRD.test(y) || gv.some(g => y.includes(g))) continue;
+        let i = f - 1; while (i >= 0 && M[i].a === M[f].a && f - i < 3) i--; if (i < 0 || M[i].a === M[f].a || G(i, f) > 5 || !ok(i)) continue;
+        const a = M[i].a, x = M[i].x.trim().replace(/\s+/g, ' '); if (HAN(x) < 3 || x.length > 30 || /https?:/u.test(x)) continue;
+        let r = -1; const lc = new Set(); for (let j = f + 1; j < N && j < f + 10 && G(f, j) <= 5; j++) { if (M[j].a === a && r < 0 && ok(j) && HAN(M[j].x) >= 2 && M[j].x.length <= 30) r = j; if (M[j].a !== a && /ㅋㅋ/u.test(M[j].x)) lc.add(M[j].a); }
+        const claim = cm[1].replace(/^[^가-힣]+/u, '').replace(/^(?:(?:근데|아니|아까|저번에|ㅇㄴ|니가|너가|니도|너도|뭐|짜피|어차피|니|너|넌)\s*)+/u, '').replace(/(다|라|자)(?:며|매|면서|더니)$/u, '$1던').replace(/라더니$/u, '라던').trim();
+        if (HAN(claim) < 3 || claim.length > 16 || /매|며/u.test(claim.slice(0, -2)) || /[었았였했]다던$/u.test(claim) || /[가-힣]{2,}(?:이|가|은|는)\s/u.test(claim) || /(?:이형|형|누나|언니|오빠|선배)(?:\s|$)|하라던$|라고/u.test(claim)) continue; /* 되풀이 · 지난 사실 확인 · 남 얘기는 뺌 */
+        if (/(?:간|온|갈|올)(?:다|게)던$/u.test(claim) && !/안 ?|못 ?|헬스|운동|데이트|공부|도서관|학원|독서실|출근|수업/u.test(claim)) continue; /* 어디 간다며 = 일정 확인. 안 간다 · 헬스 간다처럼 다짐일 때만 */
+        const you = /(?:^|\s)(?:니|너|넌|니도|너도|니가|너가)(?=\s|$)/u.test(y), sc = (r >= 0 ? 2 : 0) + Math.min(lc.size, 3) + (you ? 1 : 0) + (/ㅋ|\?|이[새년놈]|ㅅㅂ|씨발/u.test(y) ? .5 : 0);
+        const k = (KIND.find(([, re]) => re.test(claim)) || ['기타'])[0], b = best.get(a); if (!b || sc > b.sc) best.set(a, { i, f, r, lc: lc.size, sc, claim, k }); }
+      for (const [a, g] of best) { const { i, f, r, claim, k } = g, P = r >= 0 ? [i, f, r] : [i, f], gp = span(Math.max(1, G(i, f))), cw = gv[M[f].a] || '';
+        put({ family: '증언', kind: k, degree: Math.max(1, G(i, f)), vars: { gap: gp }, f: { g: G(i, f), r: r >= 0, lc: g.lc }, say: Object.assign({ claim }, cw ? { cn: cw } : {}, g.lc >= 2 ? { lc: g.lc } : {}),
+          stats: [['적발까지', gp], ['같이 웃은 사람', g.lc + '명'], ['해명', r >= 0 ? '있음' : '없음']],
+          viz: { t: 'two', g: gp, v: bin(i, f, 24).v, kpi: [['적발까지', gp], ['같이 웃은 사람', g.lc + '명'], ['해명', r >= 0 ? '있음' : '없음']], note: '본인 발언에서 반박까지 ' + gp + '.', a: clock(M[i].m), b: clock(M[f].m) },
+          cite: Object.assign({ Q1: '「' + M[i].x.trim().replace(/\s+/g, ' ').replace(/[「」]/g, '') + '」', Q2: inline(f) }, r >= 0 ? { Q3: '「' + M[r].x.trim().replace(/\s+/g, ' ').replace(/[「」]/g, '') + '」' } : {}) }, a, P, .84, { quotes: P.map((z, q) => said(z, roles(P.length)[q])) }); } }
+
     /* 김칫국: 큰돈(1,000만원 이상) 얘기가 나오자 1시간 안에 쓸 궁리를 함 → 14일 안에 방에서 무산 소식 (사진 속 첫 버전 '올해의 시계') */
     if (!small) { const BIG = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(억|천만|만\s?원|만)(?!\s?(?:회|명|번|개|뷰|년|원짜리|명이|살))/u, DREAM = /살 ?수 ?있|사야지|사면 ?되|뽑자|뽑을|뽑아야|서민 ?탈출|부자 ?(?:되|됐|각)|건물주|플렉스|플렉스|한턱|쏜다|쏘자|퇴사 ?(?:각|해야|한다)|은퇴|명품|시계 ?(?:사|하나)|차 ?(?:사|뽑)|집 ?(?:사|산다)/u, FAIL = /0원|무산|없던 ?일|날아갔|물 ?건너|엎어졌|파토|(?:계약|입찰|투자|사업|매출|돈|금액|견적|수주).{0,8}(?:안 ?됐|안 ?됨|망|0|없|떨어|취소|무산)/u;
       let got = null;
@@ -234,7 +258,7 @@
 
     /* Claude가 실제 방 158개에서 뽑은 카드 292장을 판정한 결과(웃김 비율)로 종류마다 점수와 최소 조건을 맞춤.
        일정 0% · 현실 19%(오작동 62%) · 종결 6% · 재개 12%는 내지 않음. 모음은 10번 미만이면 10%, 30번 이상이면 47% */
-    const PRIOR = { 김칫국: .86, 내로남불: .84, 평정심: .8, 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
+    const PRIOR = { 증언: .86, 김칫국: .86, 내로남불: .84, 평정심: .8, 주가: .86, 변심: .8, 자백: .75, 취침: .68, 감정: .62, 집착: .46, 자답: .5, 할부: .42, 협상: .45, 호명: .48, 총무: .5, 이모티콘: .4 };
     return out.filter(o => {
       if (/^(?:일정|현실|종결|재개)$/.test(o.family)) return false;
       const n = +String(o.degree || 0).replace(/,/g, '');

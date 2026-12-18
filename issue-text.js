@@ -165,7 +165,7 @@
   if (MORE) {
     Object.assign(DEGREE, MORE.DEGREE); Object.assign(ISSUER, MORE.ISSUER); Object.assign(CRIT, MORE.CRIT); Object.assign(REPORT.M, MORE.REPORT);
     for (const [f, l] of Object.entries(MORE.OPEN)) OPEN[f] = l.map(t => O(t)); for (const [f, l] of Object.entries(MORE.CLOSE)) CLOSE[f] = l.map(t => O(t));
-    for (const [f, s] of Object.entries(MORE.CORES)) CORES[f] = { "*": s };
+    for (const [f, s] of Object.entries(MORE.CORES)) CORES[f] = typeof s === 'string' ? { "*": s } : s;
     CORES.자백 = { 경고: MORE.WARNED, 지적: MORE.BLAMED };
     CORES.모음 = Object.fromEntries(MORE.KINDS.map(k => [k.key, k.names.join(', ')])); REPORT.KIND.모음 = Object.fromEntries(MORE.KINDS.map(k => [k.key, k.판단.map(t => ({ t, k: '' }))]));
   }
@@ -191,7 +191,7 @@
     변심: ['{gap} 만에 돌아선', '{gap}짜리 고집의', '{gap} 천하의'],
     취침: ['잘게 이후 {n}마디', '취침 선언 후 {n}회 발언', '{n}마디 연장전의'],
     주가: ['최고 {top}만원의', '{n}번 출렁인'],
-    내로남불: ['{gap} 만에 돌변한', '{n}연타의'], 평정심: ['{gap} 버틴', '{gap} 만에 무너진'],
+    내로남불: ['{gap} 만에 돌변한', '{n}연타의'], 평정심: ['{gap} 버틴', '{gap} 만에 무너진'], 증언: ['{gap} 만에 적발된', '현장 검거된'],
     김칫국: ['{amt}짜리', '{gap} 만에 무산된'],
     협상: ['{a}분을 {b}분으로 만든', '{a}분 견적 {b}분 납품의'],
     감정: ['{span} 동안 {k}가지 마음의', '감정 {k}종 세트', '{span} 사계절의'],
