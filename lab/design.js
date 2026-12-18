@@ -39,6 +39,11 @@
     slots[i]=m<0 ? 'geometry' : m===0 ? 'asym' : m===1 ? 'mirror' : m===2 ? 'soft' : m===4 ? 'sharp' : 'point';
     candidate++;
   }
+  function preferredPaper(title){
+    if(/새벽|심야|한밤|밤샘|밤늦|늦은\s*밤|야간|자정|취침/.test(title))return 'dark';
+    if(/아침|기상|오전|모닝|개장/.test(title))return 'light';
+    return null;
+  }
   function design(state,i,spec,rng,legacyArtwork){
     const key=state.seed+'|'+spec.id;
     const random=rng(key+'|design|'+i);
@@ -49,7 +54,11 @@
     /* 다섯 장마다 0번은 네온, 2번은 어두운 종이, 나머지는 밝은 종이. 색은 메인 색상 하나에서 수학적으로 (colour.js) */
     const slot=(i+offset)%5;
     random(); /* 예전 고정 팔레트 고르기에 쓰던 난수: 같은 시드의 모양이 그대로 나오게 */
-    const palette=type==='soft' ? LabColour.arc(rng(key+'|colour|'+i)) : LabColour.palette(rng(key+'|colour|'+i),slot===0?'neon':slot===2?'dark':'light');
+    const paper=preferredPaper(spec.name);
+    const kind=paper||(slot===0?'neon':slot===2?'dark':'light');
+    const colourRandom=rng(key+'|colour|'+i);
+    const palette=type==='soft' && !paper
+      ? LabColour.arc(colourRandom) : LabColour.palette(colourRandom,kind);
     const [name,bg,ink,a,b,c]=palette;
     const colors=[a,b,c].concat(palette.extra||[]);
     let art,label=types[type];
@@ -63,7 +72,7 @@
     }else if(type==='geometry'){
       const ids=SelectedGeometry.ids;
       const id=ids[variant%ids.length];
-      art=SelectedGeometry.render(id,colors);
+      art=SelectedGeometry.render(id,colors,i);
       label+=' '+id;
     }else if(type==='arches'||type==='icon'){
       const icon=type==='arches' ? (i%2?'molesReverse':'moles') : legacyIcons[variant%legacyIcons.length];
