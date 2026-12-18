@@ -20,10 +20,10 @@ assert.ok(!kinds.has('일정'), '일정은 내지 않음');
 for (const f of ['변심', '취침', '협상', '감정', '할부', '모음', '호명', '총무', '이모티콘']) assert.ok(kinds.has(f), f + ' 못 찾음: ' + [...kinds]);
 const flip = found.find(m => m.family === '변심'); assert.deepEqual(flip.quotes.map(q => q.who), ['이서연', '박민재', '이서연']);
 assert.deepEqual(found.find(m => m.family === '협상').viz.v, [5, 15, 30]);
-const book = {}, one = Moments.issue(chat, { fp: 'g', book }); assert.ok(one.length >= 6, '발급 ' + one.length);
-/* 어긋남 카드가 먼저, 횟수만 센 카드는 사람마다 2장까지 */
+const book = {}, one = Moments.issue(chat, { fp: 'g', book }); assert.ok(one.length >= 4, '발급 ' + one.length);
+/* 장면 카드가 먼저, 횟수만 센 카드는 장면 카드가 없는 사람만, 사람마다 2장까지 */
 assert.ok(['변심', '취침', '협상'].every(f => one.some(c => c.family === f)));
-const COUNT = /^(?:모음|할부|집착|유행어|상습|폭주|호명|감정|총무|이모티콘)$/; for (let p = 0; p < people.length; p++) assert.ok(one.filter(c => c.target === p && COUNT.test(c.family)).length <= 2);
+const COUNT = /^(?:모음|할부|집착|유행어|상습|폭주|호명|감정|총무|이모티콘)$/; for (let p = 0; p < people.length; p++) { const mine = one.filter(c => c.target === p); assert.ok(mine.filter(c => COUNT.test(c.family)).length <= 2); assert.ok(!(mine.some(c => COUNT.test(c.family)) && mine.some(c => /^(?:변심|취침|협상|들킴|평정심|내로남불|자백|자답|김칫국|주가|증언)$/.test(c.family)))); }
 /* 한 줄은 대화 낱말을 문장 안에 넣음: 괄호 인용 없음 */
 for (const c of one) { const l = c.report[0]; assert.equal(l.h, '한 줄', c.family); assert.doesNotMatch(l.t, /[「」]/, l.t); }
 for (const c of one) {

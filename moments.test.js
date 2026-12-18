@@ -24,7 +24,7 @@ const gone = found.find(m => m.family === '잠수' && m.vars.d === 31); assert.e
 const quit = found.find(m => m.family === '들킴'); assert.equal(chat.people[quit.target], '서연'); assert.deepEqual(quit.quotes.map(q => q.text), ['나 오늘부터 술 끊는다', '소주 마시러 가자']);
 
 const book = {}, one = Moments.issue(chat, { fp: 'a', book });
-assert.ok(one.length >= 4); assert.equal(new Set(one.map(c => c.id)).size, one.length); assert.ok(one.every(c => /^C\d{3}$/.test(c.id)));
+assert.ok(one.length >= 3); /* 장면 카드가 있는 사람(서연: 들킴)은 횟수 카드(유행어)를 안 받음 */ assert.ok(!one.some(c => c.target === 1 && c.family === '유행어')); assert.equal(new Set(one.map(c => c.id)).size, one.length); assert.ok(one.every(c => /^C\d{3}$/.test(c.id)));
 for (let p = 0; p < 4; p++) { const mine = one.filter(c => c.target === p); assert.ok(mine.length <= 5); for (const f of kinds) assert.ok(mine.filter(c => c.family === f).length <= 2); }
 for (const c of one) { const open = [c.name, c.copy, c.crit, JSON.stringify(c.stats), JSON.stringify(c.viz)].join(' '); assert.doesNotMatch(c.name + c.copy + c.crit, /[{}]/); assert.doesNotMatch(open, /[「」]|허거덩|치킨 시켜|소주 마시러|지우|서연|민재|하늘/, open); assert.equal(c.report[0].h, '한 줄'); assert.ok(c.report[0].t.length >= 10 && c.report[0].t.length <= 140, JSON.stringify(c.report)); assert.doesNotMatch(JSON.stringify(c.report.map(r => r.t)), /[{}]|\[[가-힣]|undefined|NaN/); assert.ok(c.fact); assert.equal(c.viz.kpi.length, 3); assert.ok(c.viz.note); }
 const yr = one.filter(c => c.name.startsWith('올해의 ')).length; assert.ok(yr <= one.length * 0.8, '올해의 mixed with other forms ' + yr + '/' + one.length); assert.ok(one.every(c => [...c.name].length <= 24), '이름이 너무 김');
