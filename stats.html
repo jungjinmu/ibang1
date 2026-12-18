@@ -49,6 +49,23 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .go{display:block;margin:18px auto 0;width:min(340px,calc(100% - 40px));min-height:64px;background:#F86227;color:#272727;border:2.5px solid #272727;box-shadow:6px 6px 0 #272727;font:inherit;font-weight:900;font-size:20px;cursor:pointer}
 /* 불러오는 동안 자리 고정: 빈 카드 3장, 방 이름 · 점 · 카드 광고 · 아래 광고 자리를 처음부터 차지 */
 .card.sk{background:#1E1E1E;border-color:#2C2C2C;box-shadow:none}
+/* 분석 중 화면(Hans 요청): 빈 카드 대신 대화가 신경망을 지나가는 그림. 빈 카드는 스크립트가 늦을 때(느린 연결)만 */
+.card.nn{width:min(560px,calc(100vw - 40px));background:#161616;border-color:#2C2C2C;box-shadow:none;padding:22px 20px 24px!important;color:#F4F1EA;overflow:hidden}
+.nn svg{flex:1;width:100%;min-height:0;display:block}
+.nn-edge{stroke:rgba(255,255,255,.1);stroke-width:1}
+.nn-pulse{stroke:#FFE45C;stroke-width:2;stroke-linecap:round;fill:none;stroke-dasharray:6 400;animation:nn-run 1.6s linear infinite}
+@keyframes nn-run{from{stroke-dashoffset:6}to{stroke-dashoffset:-260}}
+.nn-node{fill:#2B2B2B;stroke:#4A6BFF;stroke-width:1.5;animation:nn-glow 2.4s ease-in-out infinite}
+@keyframes nn-glow{0%,100%{fill:#2B2B2B}45%{fill:#1E4BFF}}
+.nn-out{fill:#2B2B2B;stroke:#FFE45C;stroke-width:2;animation:nn-out 2.4s ease-in-out infinite}
+@keyframes nn-out{0%,100%{fill:#2B2B2B}55%{fill:#FFE45C}}
+.nn-bub{fill:#2B2B2B}.nn-bub.me{fill:#FFE45C}.nn-txt{fill:rgba(255,255,255,.28)}.nn-bub.me+.nn-txt{fill:rgba(0,0,0,.35)}
+.nn-chat{animation:nn-scroll 6s linear infinite}
+@keyframes nn-scroll{from{transform:translateY(0)}to{transform:translateY(-150px)}}
+.nn-lbl{fill:rgba(255,255,255,.55);font:700 11px 'Noto Sans KR',sans-serif}
+.nn-cap{margin-top:14px}.nn-cap b{display:block;font:900 20px/1.3 'Noto Sans KR',sans-serif;letter-spacing:-.02em}
+.nn-cap span{display:block;margin-top:4px;font:600 13px/1.4 'Noto Sans KR',sans-serif;color:rgba(255,255,255,.6)}
+@media (prefers-reduced-motion:reduce){.nn-pulse,.nn-node,.nn-out,.nn-chat{animation:none}}
 .room{min-height:44px;box-sizing:border-box}
 .dots{min-height:24px;box-sizing:border-box}
 #cardAds{min-height:116px}
@@ -130,7 +147,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
 .rec em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-family:'Black Han Sans',sans-serif;font-size:18px;white-space:nowrap}
 </style>
 <script src="i18n-content.js?v=20261211-17a"></script>
-<script src="i18n.js?v=20261217-cls1"></script>
+<script src="i18n.js?v=20261218-nn1"></script>
 </head>
 <body>
 <svg class="grain" aria-hidden="true"><filter id="bgn"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#bgn)"/></svg>
@@ -172,6 +189,28 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
     location.href='certs.html?room='+key;
   }
   var steps=['대화 정리','기록 측정','장면별 근거 정리','상장 후보 선택','발급 후보 준비'];
+  /* 분석 중: 왼쪽 대화 말풍선이 위로 흘러 신경망(층 4 · 6 · 6 · 4)을 지나 오른쪽 두 판정(말이 되나 · 웃긴가)으로. 실제 계산이 아니라 그림 */
+  function showNN(){
+    var W=340,H=300,L=[[120,4],[170,6],[220,6],[270,4]],out=[[316,110],[316,190]],s='',e='',p='',nodes=[];
+    L.forEach(function(l,li){var n=l[1];for(var k=0;k<n;k++)nodes.push({x:l[0],y:150+(k-(n-1)/2)*38,li:li});});
+    var ins=[[80,90],[80,150],[80,210]];
+    function line(a,b,cls,d){return '<line class="'+cls+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"'+(d!=null?' style="animation-delay:'+d+'s"':'')+'/>';}
+    var layer=function(li){return nodes.filter(function(n){return n.li===li;});};
+    ins.forEach(function(a){layer(0).forEach(function(b){e+=line(a,[b.x,b.y],'nn-edge');});});
+    for(var li=0;li<3;li++)layer(li).forEach(function(a){layer(li+1).forEach(function(b){e+=line([a.x,a.y],[b.x,b.y],'nn-edge');});});
+    layer(3).forEach(function(a){out.forEach(function(b){e+=line([a.x,a.y],b,'nn-edge');});});
+    var seed=7,rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647;};
+    for(var k=0;k<26;k++){var li2=Math.floor(rnd()*4),A=li2===0?ins[Math.floor(rnd()*3)]:(function(){var a=layer(li2-1);var q=a[Math.floor(rnd()*a.length)];return [q.x,q.y];})(),B=li2===3?out[Math.floor(rnd()*2)]:(function(){var b=layer(li2);var q=b[Math.floor(rnd()*b.length)];return [q.x,q.y];})();
+      p+=line(A,B,'nn-pulse',(rnd()*1.6).toFixed(2));}
+    nodes.forEach(function(n,i){s+='<circle class="nn-node" cx="'+n.x+'" cy="'+n.y+'" r="8" style="animation-delay:'+(n.li*0.3+(i%3)*0.15).toFixed(2)+'s"/>';});
+    out.forEach(function(o,i){s+='<circle class="nn-out" cx="'+o[0]+'" cy="'+o[1]+'" r="11" style="animation-delay:'+(1.2+i*0.3)+'s"/>';});
+    var bub='',w=[44,30,52,26,40,34,48,28,44,30,52,26];
+    for(var b=0;b<12;b++){var y=20+b*25,me=b%3===1,bw=w[b],x=me?62-bw:6;bub+='<rect class="nn-bub'+(me?' me':'')+'" x="'+x+'" y="'+y+'" width="'+bw+'" height="18" rx="9"/><rect class="nn-txt" x="'+(x+8)+'" y="'+(y+7)+'" width="'+(bw-16)+'" height="4" rx="2"/>';}
+    var svg='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><defs><clipPath id="nnClip"><rect x="0" y="40" width="70" height="220" rx="12"/></clipPath></defs>'+
+      '<g clip-path="url(#nnClip)"><g class="nn-chat">'+bub+bub.replace(/y="(\d+)"/g,function(m,v){return 'y="'+(+v+300)+'"';})+'</g></g>'+e+p+s+
+      '<text class="nn-lbl" x="316" y="88" text-anchor="middle">말이 되나</text><text class="nn-lbl" x="316" y="222" text-anchor="middle">웃긴가</text></svg>';
+    document.getElementById('track').innerHTML='<div class="card nn" role="status" aria-live="polite">'+svg+'<div class="nn-cap"><b>신경망이 대화를 읽는 중</b><span id="nnStep">대화를 기기 안에서 정리하고 있어요</span></div></div>';
+  }
   var bar=document.getElementById('prog'),stage=document.getElementById('stage'),btn=document.getElementById('go');
   var worker, liveCards=null, rendered=false, finished=false, navigating=false;
   var fail=function(msg){if(worker)worker.terminate();stage.textContent=msg||'심사 오류 · 다시 시도해 주세요';btn.disabled=false;btn.textContent=msg&&msg.includes('다시 올려')?'대화 다시 올리기':'다시 시도';btn.onclick=()=>msg&&msg.includes('다시 올려')?location.assign('index.html'):location.reload();};
@@ -204,6 +243,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
   try{
     data=await new Promise((resolve,reject)=>{
       IB.withIssuanceDB(pool,db=>new Promise((complete,abort)=>{
+        showNN();
         worker=new Worker('analysis-worker.js?v=20261218-story1');
         worker.onerror=()=>{if(!finished)abort(Error('심사 Worker 오류'));};
         worker.onmessage=async ({data:d})=>{
@@ -211,7 +251,7 @@ body{min-height:100svh;background:radial-gradient(120% 90% at 30% 15%,#252525 0%
             if(d.error)throw Error(d.error);
             if(d.stage){
               if(d.stage===1)monetization.recordStart(session);
-              bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];
+              bar.style.width=(d.stage*20)+'%';stage.textContent='인증서 심사 중 · '+d.stage+'/5 '+steps[d.stage-1];var ns=document.getElementById('nnStep');if(ns)ns.textContent=d.stage+'/5 · '+steps[d.stage-1];
             }
             if((d.cards||d.done)&&d.version!==E.SNAPSHOT_VERSION)throw Error('분석 프로그램 버전이 맞지 않습니다. 새로고침해 주세요.');
             if(d.cards){liveCards=d.cards;resolve(d.cards);}

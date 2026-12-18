@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 // 인증서 버튼은 통계 카드를 끝까지 본 뒤에만 열림
 async function statsToEnd(page){
- await page.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk)').length>0);
+ await page.waitForFunction(()=>document.querySelectorAll('#track>.card:not(.sk):not(.nn)').length>0);
  await page.evaluate(()=>{const t=document.getElementById('track');t.style.scrollBehavior='auto';t.scrollLeft=t.scrollWidth;t.dispatchEvent(new Event('scroll'));});
  await page.waitForFunction(()=>!document.getElementById('go').disabled);
 }
