@@ -269,16 +269,22 @@
 
   // 3 fixed cards + up to 5 high-signal cards. All values derived locally.
   const isInvitation=s=>/^(?:초대(?:했습니다|하였습니다|되었습니다)?[.!]?|[^\n]+님이\s+[^\n]*초대(?:했습니다|하였습니다|했어요|하셨습니다)[.!]?|[^\n]+님을\s+초대(?:했습니다|하였습니다)[.!]?|(?:you|.+?) (?:invited|added) .+?(?: to (?:the|this) (?:group|chat))?[.!]?)$/iu.test(String(s??'').trim());
-  const isEmoticonText=s=>{
-    const t=String(s??'').trim();
-    if(/^(?:[\[<(（]\s*)?(?:이모티콘|스티커|emoticon|sticker(?: omitted)?|スタンプ)(?:\s*[\])>）])?$/iu.test(t))return true;
-    return /[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(t)&&/^[\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}\u200d\ufe0e\ufe0f\u20e3\u{e0020}-\u{e007f}0-9#*\s]+$/u.test(t);
-  };
+  // A settlement notice provides an estimate. Count explicitly declared totals only.
+  const CHICKEN_PRICE_WON = 25000;
+  function settlementTotal(text) {
+    if (!/정산|더치\s*페이|[nN엔]\s*빵/u.test(text) ||
+        /취소|정정|환불|[?？]|아니라|인당\s*총/u.test(text)) return 0;
+    const matches = [...text.matchAll(/(?:총\s*(?:정산\s*)?(?:금액|합계|액)?|정산\s*총액|정산\s*합계)\s*[:：=]?\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)\s*(만|천)?\s*원(?!씩)/gu)];
+    if (matches.length !== 1) return 0;
+    const [, number, unit] = matches[0];
+    const won = Number(number.replace(/,/g, '')) * (unit === '만' ? 10000 : unit === '천' ? 1000 : 1);
+    return Number.isSafeInteger(won) && won > 0 ? won : 0;
+  }
   function statCandidates(chat, c=compute(chat), options={}) {
     const msgs=chat.msgs,P=chat.people,N=P.length, n=msgs.length;
     const names=P.map((name,i)=>({name,i}));
-    const chars=Array(N).fill(0),links=Array(N).fill(0),eng=Array(N).fill(0),tags=Array(N).fill(0);
-    const months=new Map(),days=new Map(),photoDays=new Map(),domains=new Map(),words=new Map(),hour=Array(24).fill(0),lengths=[];
+    const chars=Array(N).fill(0),tags=Array(N).fill(0);
+    const months=new Map(),days=new Map(),photoDays=new Map(),words=new Map(),hour=Array(24).fill(0),lengths=[];
     const add=(map,k,v=1)=>map.set(k,(map.get(k)||0)+v);
     const ranked=arr=>names.map(({name,i})=>({name,i,v:arr[i]})).sort((a,b)=>b.v-a.v||a.i-b.i);
     const sorted=map=>[...map].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0])));
@@ -288,10 +294,11 @@
     const when=t=>dateFull(t)+' '+clock(t);
     const pct=(v,total)=>total?100*v/total:0;
     const sum=a=>a.reduce((x,y)=>x+y,0);
-    let kk=0,photos=0,short=0,long=0,longest=null,peak={count:0},left=0,echo=null,echoStart=0,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null,sessionMaxGap=0,sessionMembers=new Set();
+    let kk=0,photos=0,short=0,long=0,longest=null,drip=null,anchor=null,reactors=new Set(),gap=null,sessionStart=0,continuous=null,sessionMaxGap=0,sessionMembers=new Set();
     const tagNames=new Map();
     for(let i=0;i<N;i++){const k=P[i].normalize('NFC').toLowerCase();if(tagNames.has(k))tagNames.set(k,null);else tagNames.set(k,i);}
-    let echoMembers=new Set();
+    let settlementWon=0, settlementCount=0;
+    const lastSettlementBySender=new Map();
     const first=chat.room.firstObserved||msgs[0];
     const validOpening=m=>m&&m.type!=='system'&&(m.type!=='text'||(!isInvitation(m.text)&&String(m.text??'').trim()));
     const firstMessage=[chat.room.firstMessage,first].find(validOpening)||msgs.find(validOpening)||null;
@@ -300,7 +307,7 @@
     const firstDay=Math.floor(first.t/1440);
     const stop=new Set(['그냥','근데','그리고','그래서','진짜','아니','나는','내가','너가','제가','이거','저거','그거','하는','있어','없어','것도','같아','오늘','내일','어제','ㅋㅋ','ㅎㅎ','the','and','you','for','that','this','with','are','was','have']);
     function closeDrip(){
-      if(anchor&&reactors.size>=2&&(!drip||reactors.size>drip.count))drip={...anchor,count:reactors.size};
+      if(anchor&&reactors.size>N/2&&(!drip||reactors.size>drip.count))drip={...anchor,count:reactors.size};
       anchor=null;reactors=new Set();
     }
     function closeContinuous(endIndex){
@@ -314,11 +321,9 @@
     for(let i=0;i<n;i++){
       const m=msgs[i],d=Math.floor(m.t/1440),h=Math.floor(m.t%1440/60),di=dayInfo(d);
       hour[h]++;
-      while(m.t-msgs[left].t>=10)left++;
-      if(i-left+1>peak.count)peak={count:i-left+1,start:msgs[left].t,end:m.t};
       if(i){
         const delta=m.t-msgs[i-1].t;
-        if(!gap||delta>gap.minutes)gap={minutes:delta,t:m.t,name:P[m.a]};
+        if(!gap||delta>gap.minutes)gap={minutes:delta,start:msgs[i-1].t,end:m.t};
         if(delta>10){closeContinuous(i-1);sessionStart=i;sessionMaxGap=0;sessionMembers=new Set();}
         else sessionMaxGap=Math.max(sessionMaxGap,delta);
       }
@@ -326,16 +331,13 @@
       // Distinguish actual photos from generic media placeholders.
       const pc=m.type==='photo'?(Number.isInteger(m.photoCount)?m.photoCount:1):0;
       if(pc>0){photos+=pc;add(photoDays,d,pc);}
-      if(m.type!=='text'){closeDrip();echoStart=i+1;echoMembers=new Set();continue;}
+      if(m.type!=='text'){closeDrip();continue;}
       const s=m.text,L=len(s);
       chars[m.a]+=L;lengths.push(L);add(months,di.mo,L);add(days,d,L);
       kk+=(s.match(/ㅋ/g)||[]).length;
       if(L<=5)short++;else if(L>=60)long++;
-      if(!longest||L>longest.v)longest={v:L,name:P[m.a],t:m.t};
-      const found=s.match(/https?:\/\/[^\s<>"']+|www\.[^\s<>"']+/giu)||[];
-      for(let u of found){try{u=u.replace(/[.,!?;:)\]}]+$/,'');const parsed=new URL(/^www\./i.test(u)?'https://'+u:u);const host=parsed.hostname.toLowerCase().replace(/^www\./,'');if(host){add(domains,host);links[m.a]++;}}catch(_){}}
+      if(L>=150&&L<=1000&&(!longest||L>longest.v))longest={v:L,name:P[m.a],t:m.t};
       const plain=s.replace(/https?:\/\/[^\s]+|www\.[^\s]+/giu,'');
-      eng[m.a]+=(plain.match(/[A-Za-z]/g)||[]).length;
       const lower=plain.normalize('NFC').toLowerCase();
       for(const match of lower.matchAll(/@([\p{L}\p{N}_][\p{L}\p{N}_.-]*)/gu)){
         const target=tagNames.get(match[1]);if(target!==undefined&&target!==null&&target!==m.a)tags[target]++;
@@ -343,53 +345,63 @@
       for(const token of lower.match(/[\p{L}]{2,}/gu)||[]){
         if(token.length<=24&&!stop.has(token)&&!/^([ㅋㅎㅠㅜ])\1*$/.test(token))add(words,token);
       }
-      if(isEmoticonText(s)||isInvitation(s)||!s.trim()){echoStart=i+1;echoMembers=new Set();}
-      else{
-        if(i===0||msgs[i-1].type!=='text'||msgs[i-1].text!==s||echoStart>i){echoStart=i;echoMembers=new Set();}
-        echoMembers.add(m.a);
-        if(echoMembers.size>=2&&(!echo||i-echoStart+1>echo.count))echo={count:i-echoStart+1,t:msgs[echoStart].t,members:echoMembers.size};
+      const won=settlementTotal(plain);
+      if(won){
+        const key=m.a+'|'+plain.trim().replace(/\s+/gu,' ');
+        const previous=lastSettlementBySender.get(key);
+        if(previous==null||m.t-previous>=1440){
+          settlementWon+=won;
+          settlementCount++;
+          lastSettlementBySender.set(key,m.t);
+        }
       }
-      // Consecutive laughter replies within 2 min / 10 messages; no reply metadata => heuristic.
-      if(anchor&&(m.t-anchor.t>2||i-anchor.i>10))closeDrip();
+      // Laughter replies within two minutes. Chat exports lack reliable reply metadata.
+      if(anchor&&m.t-anchor.t>2)closeDrip();
       if(/ㅋ{2,}/u.test(s)&&anchor&&m.a!==anchor.a){reactors.add(m.a);}
-      else if(!/^\s*[ㅋㅎ!?.,~\s]+\s*$/u.test(s)){closeDrip();anchor={i,a:m.a,name:P[m.a],t:m.t};}
+      else if(!/^\s*[ㅋㅎ!?.,~\s]+\s*$/u.test(s)){closeDrip();anchor={a:m.a,name:P[m.a],t:m.t};
+        if(options.withDripQuote){
+          const text=Array.from(s.trim().replace(/\s+/gu,' '));
+          anchor.quote=text.slice(0,180).join('')+(text.length>180?'…':'');
+        }}
     }
     closeDrip();closeContinuous(n-1);
     const totalChars=sum(chars),textCount=lengths.length,activeMonths=[...months].filter(x=>x[1]>0).length,period=activeMonths>=2?'month':'day',periodRows=sorted(period==='month'?months:days);
     const winner=periodRows[0],periodLabel=winner?(period==='month'?winner[0]+'월':dateFull(winner[0]*1440)):'기록 없음';
+    // Distinguish quiet days inside the export from dates outside its observed range.
+    const lastDay=Math.floor(msgs[n-1].t/1440);
+    const peakDays=period==='day'&&winner?Array.from({length:7},(_,index)=>{
+      const day=winner[0]+index-3,{mo,da}=dayInfo(day);
+      return {date:mo+'/'+da,chars:day<firstDay||day>lastDay?null:days.get(day)||0};
+    }):null;
     const fixed=[
       {kind:'opening',room:chat.room.name,people:N,day:dateFull(first.t),dplus:Math.max(0,todayDay-firstDay),asOf:dateFull(todayDay*1440),firstType:firstMessage?.type||'text',firstName:firstMessage?(firstMessage.name||P[firstMessage.a]):null,estimated:true,messages:openingMessages(chat,firstMessage,validOpening)},
-      {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars,monthlyChars:Array.from({length:12},(_,i)=>months.get(i+1)||0)},
-      {kind:'total',total:n,people:N}
+      {kind:'peakPeriod',period,label:periodLabel,chars:winner?.[1]||0,share:pct(winner?.[1]||0,totalChars),totalChars,monthlyChars:Array.from({length:12},(_,i)=>months.get(i+1)||0),...(peakDays?{days:peakDays}:{})},
+      {kind:'total',total:n,people:N,stackMeters:n*0.0091}
     ];
     const pool=[];
     // Score in [0, 100], thresholds reject thin samples. Category diversity penalty is applied by selector.
     function candidate(kind,category,score,ok,data){if(ok)pool.push({kind,category,score:Math.min(100,Math.round(score)),...data});}
-    const charRank=ranked(chars),linkRank=ranked(links),engRank=ranked(eng),tagRank=ranked(tags);
-    const domain=sorted(domains)[0],word=sorted(words)[0],photoDay=sorted(photoDays)[0];
+    const charRank=ranked(chars),tagRank=ranked(tags);
+    const word=sorted(words)[0],photoDay=sorted(photoDays)[0];
     const topHour=Math.max(...hour),topHourIndex=hour.indexOf(topHour);
     const med=median(lengths), shortPct=pct(short,textCount),longPct=pct(long,textCount);
-    candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),totalChars>=1000,{total:totalChars,pages:Math.ceil(totalChars/200)});
+    candidate('chars','volume',Math.min(72,35+8*Math.log10(Math.max(1,totalChars))),totalChars>=1000,{total:totalChars,lineMeters:totalChars*15*0.0254/72});
     candidate('laugh','language',Math.min(85,40+11*Math.log10(Math.max(1,kk))),kk>=100,{total:kk,meters:kk*0.0045});
-    candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),photos>=20,{total:photos});
+    candidate('photos','media',Math.min(78,40+12*Math.log10(Math.max(1,photos))),photos>=100,{total:photos});
     candidate('talker','people',45+Math.min(35,(pct(charRank[0].v,totalChars)-100/N)*1.4),totalChars>=500&&n>=30,{top:charRank.map(x=>({name:x.name,chars:x.v,share:pct(x.v,totalChars),messages:c.M[x.i].msgs})),total:totalChars});
-    candidate('hours','time',40+Math.min(45,pct(topHour,n)),n>=100&&topHour>=10,{hours:hour,peakHour:topHourIndex});
-    candidate('burst','time',55+18*Math.log10(Math.max(1,peak.count)),peak.count>=20,{...peak,label:when(peak.start)});
-    candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),!!drip&&N>=3,{...(drip||{}),label:drip?when(drip.t):''});
+    candidate('hours','time',40+Math.min(45,pct(topHour,n)),n>=120&&topHour>=10,{hours:hour,peakHour:topHourIndex});
+    candidate('drip','language',74+Math.min(25,drip?drip.count*6:0),!!drip,{...(drip||{}),people:N,label:drip?when(drip.t):''});
     candidate('photoDay','media',50+14*Math.log10(Math.max(1,photoDay?.[1]||0)),photos>=10&&photoDay?.[1]>=10,{total:photoDay?.[1]||0,label:photoDay?dateFull(photoDay[0]*1440):'',share:pct(photoDay?.[1]||0,photos)});
     // Global percentile requires a real population baseline; never fabricate.
     const reference=options.reference;
     if(reference?.length>=100){const valid=reference.filter(v=>Number.isFinite(v)&&v>=0);if(valid.length>=100)candidate('percentile','volume',85,true,{topPercent:100*valid.filter(v=>v>=n).length/valid.length,sampleSize:valid.length,metric:'messageCount'});}
     candidate('continuous','time',40+15*Math.log10(Math.max(1,continuous?.minutes||0)),!!continuous,{...continuous,label:continuous?.startLabel||''});
-    candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),word?.[1]>=10&&textCount>=50,{count:word?.[1]});
+    candidate('word','language',Math.min(74,42+10*Math.log10(Math.max(1,word?.[1]||0))),word?.[1]>=10&&textCount>=50,{count:word?.[1],observedDays:Math.floor(msgs[n-1].t/1440)-Math.floor(msgs[0].t/1440)+1,...(options.withWord?{word:word?.[0]}:{})});
     candidate('shortLong','language',42+Math.abs(shortPct-longPct)*.5,textCount>=50&&(short>=10||long>=10),{short:shortPct,long:longPct,middle:Math.max(0,100-shortPct-longPct),shortMax:5,longMin:60});
     candidate('longest','language',40+15*Math.log10(Math.max(1,longest?.v||0)),longest?.v>=150,{...longest,label:longest?when(longest.t):''});
-    candidate('median','language',42+Math.min(20,Math.abs((med||0)-15)),textCount>=100,{median:med});
-    candidate('echo','language',65+Math.min(35,(echo?.count||0)*5),echo?.count>=4&&echo.members>=2,{...echo,label:echo?when(echo.t):''});
-    candidate('domain','links',45+15*Math.log10(Math.max(1,domain?.[1]||0)),domain?.[1]>=5,{count:domain?.[1]});
-    candidate('linker','links',45+15*Math.log10(Math.max(1,linkRank[0].v)),sum(links)>=8&&linkRank[0].v>=5,{name:linkRank[0].name,count:linkRank[0].v});
-    candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),gap?.minutes>=1440,{...gap,label:gap?when(gap.t):''});
-    candidate('english','people',40+15*Math.log10(Math.max(1,engRank[0].v)),engRank[0].v>=100&&sum(eng)>=150,{name:engRank[0].name,letters:engRank[0].v,share:pct(engRank[0].v,sum(eng))});
+    candidate('median','language',42+Math.min(20,Math.abs((med||0)-15)),textCount>=100,{median:med,longestChars:longest?.v||0});
+    candidate('silence','time',40+10*Math.log10(Math.max(1,(gap?.minutes||0)/60)),gap?.minutes>=1440,{minutes:gap?.minutes,startLabel:gap?when(gap.start):'',endLabel:gap?when(gap.end):''});
+    candidate('settlement','volume',75,settlementCount>0,{total:settlementWon,count:settlementCount,price:CHICKEN_PRICE_WON});
     candidate('tagged','people',45+15*Math.log10(Math.max(1,tagRank[0].v)),tagRank[0].v>=5,{name:tagRank[0].name,count:tagRank[0].v});
     return {fixed,pool};
   }
@@ -460,13 +472,13 @@
     const {chat,c,fp,people,battle,evals,isDuo,deferred,recap}=result;
     const cleanBattle=battle?{...battle,rounds:battle.rounds.map(({show,...r})=>({...r,showA:r.a==null?'':show(r.a),showB:r.b==null?'':show(r.b)}))}:null;
     return JSON.parse(JSON.stringify({
-      version:SNAPSHOT_VERSION,cards:cards.map(({excerpt,word,domain,messages,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
+      version:SNAPSHOT_VERSION,cards:cards.map(({excerpt,word,domain,messages,quote,...card})=>card),result:{chat:{room:{name:chat.room.name},people:chat.people,msgs:[{t:chat.msgs[0].t},{t:chat.msgs[chat.msgs.length-1].t}]},
       c:{room:{total:c.room.total}},fp,people,battle:cleanBattle,evals,isDuo,deferred,recap}
     }));
   }
 
   const ELIGIBILITY=Object.freeze({messages:100,days:3});
-  const SNAPSHOT_VERSION=43;
+  const SNAPSHOT_VERSION=44;
   function runRecap(chat,TD,db,{computed,deadline=Infinity,stage=()=>{},withQuotes=false}={}){
     const recap=typeof module!=='undefined'&&module.exports?require('./recap.js'):root.Recap;
     const c=computed||compute(chat),M=c.M,isDuo=chat.people.length===2;
